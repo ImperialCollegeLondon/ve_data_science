@@ -108,7 +108,6 @@ from Globus and read as follow:
 library(arrow)
 library(tidyverse)
 library(scoringutils)
-library(rpart)
 library(GGally)
 library(ggrepel)
 
@@ -364,8 +363,15 @@ observations. We keep proper scores, so I did not pursue this diagram further.
 
 ### Weighted scores
 
-Weights give scores based on closeness to Maliau. Positive differences mean the
-model scores worse at Maliau-like sites.
+Each validation data point also carries a prototype `weight` in [0, 1] that
+captures how similar the source dataset is to the `maliau_2` scenario, so
+re-aggregating scores by this weight approximates how the model would score if
+validation data were drawn only from Maliau-like conditions. We take the same
+pointwise scores from the previous section and compare their unweighted mean
+(MAE, MSE, MAPE as before) against the weighted mean, using `weight` as the
+weighting vector. `MAE_diff`, `MSE_diff` and `MAPE_diff` are the weighted minus
+unweighted score; positive values mean the model scores worse at Maliau-like
+sites, negative values mean it scores better there.
 
 ```text {r}
 #| label: weighted-scores
@@ -409,26 +415,190 @@ weighted_summary_groups <-
 weighted_summary_groups
 ```
 
+Quick look at the element-level summary above, and the variable-level summary
+below:
+
 ```text {r}
 #| label: weighted-summary-variables
 
 weighted_summary_variables
 ```
 
-#### Regression tree
+::: {.callout-note}
 
-Identify high-error variable combinations. Use raw scores.
+## NA and Inf propagate the same way as in the unweighted summary
+
+`weighted.mean()` propagates `NA` exactly like `mean()`, so the
+`soil_respiration` row stays `NA` (the same `riutta_2021` zero-observation issue
+noted earlier) and the two variables with `Inf` MAPE stay `Inf`. This is why the
+C and N element-level rows are `NA`/`Inf` for MAPE even though most of their
+constituent variables are finite --- one affected variable is enough to
+contaminate the whole group.
+:::
+
+In this dataset, `weight` ranges from about 0.94 to 1, so every validation point
+already resembles Maliau fairly closely and the weighted scores barely move:
+`MAE_diff` and `MSE_diff` are negligible relative to the unweighted magnitudes,
+and `MAPE_diff` (the scale-free score, finite for 12 of 15 variables) is below
+0.2 percentage points everywhere. The plot below ranks variables by this shift.
 
 ```text {r}
-#| label: regression-tree
+#| label: weighted-mape-diff
 
-tree <- rpart(
-  ape ~ var_canonical,
-  data = scores |> filter(is.finite(ape)),
-  method = "anova",
-  control = rpart.control(cp = 0.0001)
-)
-
-plot(tree, uniform = TRUE, margin = 0.1)
-text(tree, use.n = TRUE, cex = 0.8)
+weighted_summary_variables |>
+  filter(is.finite(MAPE_diff)) |>
+  mutate(var_canonical = fct_reorder(var_canonical, MAPE_diff)) |>
+  ggplot(aes(MAPE_diff, var_canonical)) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_point(size = 2.5) +
+  labs(x = "MAPE (weighted \u2212 unweighted)", y = NULL) +
+  theme_bw() +
+  theme(panel.grid.minor = element_blank())
 ```
+
+None of the variables flip sign by more than a fraction of a percentage point,
+so weighting does not reorder variables here. This is a property of the current
+weight distribution rather than evidence that weighting is unimportant in
+general: a scenario with more divergent sites (lower weights) would pull the
+weighted scores further from the unweighted ones. The main value of this section
+is therefore the workflow itself --- joining weights onto pointwise scores and
+re-aggregating with `weighted.mean()` --- which we can reuse once weightage
+feeds into calibration as flagged in the previous section.
+
+### Where do the errors come from?
+
+The scores tell us *which* variables score badly, but not *why*. To decide next
+steps, we want to know whether a bad score comes from the data (a harmonisation
+or variable-mapping gap), from the model (a bias or missing variability), or
+from how far ahead VE is forecasting.
+
+I first tried a regression tree of pointwise error on continuous covariates that
+can be joined back to `scores`: forecast horizon (years from the `maliau_2`
+simulation start to the observation), observation window length, environmental
+distance to Maliau (`mean_distance`), and VE predictive spread. The tree
+explained about 80% of the variance, but each leaf was essentially one
+dataset--variable pair, because these covariates are nearly constant within a
+dataset. The tree therefore relabelled datasets rather than revealing new
+structure, so I replaced it with a direct diagnostic per dataset--variable pair:
+
+- **Bias**: median of $\log_{10}(\hat{y}_{q50} / y)$. A value of $-1$ means VE
+  is ten times too low. APE cannot show this because it saturates at 1 for any
+  under-prediction, so it cannot separate a 2-fold from a 1000-fold miss. The
+  absolute log error is still consistent for the predictive median, because the
+  median is unchanged by a log transform.
+- **Dispersion**: $\log_{10}$ of the observed 5--95% range across data points
+  divided by the median VE 5--95% range (spread across grid cells and time steps
+  in the matched window). A value above 0 means the observations vary more than
+  VE does.
+
+```text {r}
+#| label: error-diagnosis
+
+# start_date of data/scenarios/maliau/maliau_2/config/config.toml
+simulation_start <- as.POSIXct("2010-01-01", tz = "UTC")
+
+error_diagnosis <-
+  validation_database |>
+  # log ratios need positive observations; this drops N2O uptake and a few
+  # zero fluxes
+  filter(value_canonical > 0) |>
+  summarise(
+    n = n(),
+    bias = median(log10(value_VE_q50 / value_canonical)),
+    dispersion = log10(
+      diff(quantile(value_canonical, c(0.05, 0.95))) /
+        median(value_VE_q95 - value_VE_q05)
+    ),
+    horizon_years = median(
+      time_length(
+        time_start + (time_end - time_start) / 2 - simulation_start,
+        "years"
+      )
+    ),
+    .by = c(dataset, var_canonical)
+  ) |>
+  left_join(distinct(scores, var_canonical, element), by = "var_canonical") |>
+  arrange(bias)
+
+error_diagnosis
+```
+
+```text {r}
+#| label: error-diagnosis-plot
+#| fig-width: 9
+#| fig-height: 6
+
+error_diagnosis |>
+  ggplot(aes(bias, dispersion, colour = element)) +
+  annotate(
+    "rect",
+    xmin = -1,
+    xmax = 1,
+    ymin = -Inf,
+    ymax = Inf,
+    fill = "grey90"
+  ) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  geom_point(aes(size = n)) +
+  geom_text_repel(
+    aes(label = paste(var_canonical, dataset, sep = "\n")),
+    size = 2.5,
+    lineheight = 0.8,
+    show.legend = FALSE
+  ) +
+  scale_size_area(max_size = 5) +
+  labs(
+    x = "Bias: median log10(VE / observed)",
+    y = "Dispersion: log10(observed range / VE range)"
+  ) +
+  theme_bw() +
+  theme(panel.grid.minor = element_blank())
+```
+
+The grey band marks bias within one order of magnitude. Points outside it split
+into two kinds of gap:
+
+- **Data gaps (harmonisation).** The same variable disagrees by more than an
+  order of magnitude between datasets, even though VE predicts similar values
+  for both: `total_soil_c_per_mass` and `total_soil_n_per_mass`
+  (`drewer_2019_1a` vs `elias_2020`), and `total_soil_n_per_volume`
+  (`dobert_2019` vs `drewer_2019`). The observed medians for `elias_2020` (C
+  about 10, N about 0.66 kg kg^-1^) and for `drewer_2019` C (about 1360 kg
+  m^-3^) are physically impossible, but they look plausible as percentages. I
+  suspect `unit_original` is wrong for these datasets. They also sit high on the
+  dispersion axis because a scale error inflates the observed range as well.
+- **Model or mapping gaps.** Soil respiration is about 60--600 times too low in
+  all four independent datasets, in three different source units. Because the
+  datasets agree with each other, the problem is probably on the VE side (the
+  respiration output or its conversion to canonical units).
+  `dissolved_phosphorus` (`dobert_2019`) is about 300 times too low; its source
+  variable is `soilP`, which may be extractable soil P rather than P in soil
+  solution.
+
+Inside the grey band, nearly every point has dispersion above 0. Observed
+variation is up to about 100 times the VE spread for inorganic N pools, and
+about 10 times for N2O. Most validation points fall outside the `maliau_2` grid,
+so VE predictions pool all cells and cannot reproduce plot-level heterogeneity.
+This is a model gap in variability rather than in the mean, and it inflates
+every score regardless of bias.
+
+Forecast horizon ranges from about 3 to 7.4 years, but each dataset has a single
+horizon (except `drewer_2019_1b`, which spans about one year of sampling), so
+horizon is confounded with dataset. I see no trend of absolute bias with
+horizon, but the database cannot test it yet. The same applies to
+`mean_distance`, which spans a narrow range (see the weighted scores section).
+
+Suggested next steps, in order:
+
+1. Check `unit_original` for `elias_2020` and `drewer_2019` total C and N, then
+   rebuild the database and rescore. This is cheap and changes the C and N
+   element-level scores substantially.
+2. Trace the VE soil respiration output through to `kg m-2 day-1` to separate a
+   conversion bug from a genuine model bias.
+3. Confirm the variable mapping of `dobert_2019` `soilP` to
+   `dissolved_phosphorus`.
+4. Rerun scoring after these fixes and revisit under-dispersion of N pools and
+   N2O, for example by running VE on grids that cover the validation sites.
+5. To test forecast horizon, rerun `maliau_2` with shifted start dates so the
+   same observations are scored at different horizons.
