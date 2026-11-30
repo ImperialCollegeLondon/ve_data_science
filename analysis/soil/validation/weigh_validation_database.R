@@ -66,8 +66,6 @@ validation_profile_path <-
   "data/derived/soil/validation/soil_validation_portfolio.csv"
 scenario_definition_path <-
   "data/derived/site/maliau/maliau_grid_definition.toml"
-validation_weight_path <-
-  "data/derived/soil/validation/soil_validation_weights.csv"
 
 
 # Global profile bounds and covariate weights -------------------------------
@@ -201,9 +199,6 @@ inside_grid <-
 
 # Combine weights -----------------------------------------------------------
 
-# TODO: Apply spatial-distance decay once d0 is estimated (#816).
-# Distance to the boundary is 0 on the grid, so the inside_grid rule holds.
-
 validation_weights <-
   validation_profiles |>
   select(longitude, latitude, time_start, time_end) |>
@@ -213,6 +208,7 @@ validation_weights <-
     weight = if_else(inside_grid, 1, 1 - mean_distance)
   )
 
+# Validate weights
 stopifnot(
   all(
     validation_weights$weight >= 0 & validation_weights$weight <= 1,
@@ -223,4 +219,7 @@ stopifnot(
 
 # Save validation weights ---------------------------------------------------
 
-write_csv(validation_weights, validation_weight_path)
+write_csv(
+  validation_weights,
+  "data/derived/soil/validation/soil_validation_weights.csv"
+)
