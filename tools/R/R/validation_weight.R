@@ -416,9 +416,8 @@ prepare_local_validation_soilgrids <- function(
       return(destination_path)
     }
     cli::cli_warn(
-      "Existing SoilGrids crop does not cover all validation features"
+      "SoilGrids crop does not cover all validation features; rebuilding it"
     )
-    return(NULL)
   }
   if (!file.exists(source_path)) {
     cli::cli_warn("Local SoilGrids crop skipped because its source is missing")

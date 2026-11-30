@@ -379,3 +379,51 @@ test_that("local SoilGrids extraction preserves portfolio shape", {
   expect_equal(indicators[[1L]]$variable, "soc_0_5cm_mean_mean")
   expect_equal(indicators[[1L]]$value, 10)
 })
+
+
+test_that("local SoilGrids crop is rebuilt when features move outside it", {
+  directory <- withr::local_tempdir()
+  source_path <- file.path(directory, "source.tif")
+  destination_path <- file.path(directory, "crop.tif")
+  source <- terra::rast(
+    ncols = 2,
+    nrows = 1,
+    xmin = 0,
+    xmax = 2,
+    ymin = 0,
+    ymax = 1,
+    crs = "EPSG:4326"
+  )
+  terra::values(source) <- c(100, 200)
+  terra::writeRaster(source, source_path, overwrite = TRUE)
+  first_feature <- sf::st_as_sf(
+    data.frame(longitude = 0.5, latitude = 0.5),
+    coords = c("longitude", "latitude"),
+    crs = 4326
+  )
+  both_features <- sf::st_as_sf(
+    data.frame(longitude = c(0.5, 1.5), latitude = c(0.5, 0.5)),
+    coords = c("longitude", "latitude"),
+    crs = 4326
+  )
+
+  prepare_local_validation_soilgrids(
+    first_feature,
+    source_path,
+    destination_path
+  )
+  expect_warning(
+    crop_path <- prepare_local_validation_soilgrids(
+      both_features,
+      source_path,
+      destination_path
+    ),
+    "rebuilding"
+  )
+
+  expect_equal(crop_path, destination_path)
+  expect_equal(
+    terra::ext(terra::rast(destination_path)),
+    terra::ext(source)
+  )
+})
