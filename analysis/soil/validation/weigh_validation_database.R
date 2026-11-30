@@ -3,14 +3,14 @@
 #|
 #| description: |
 #|     This R script calculates environmental similarity weights for soil
-#|     validation profiles against the maliau_2 reference distribution. Each
-#|     profile is compared with every Maliau grid-cell profile using a weighted
-#|     Gower distance scaled by fixed global covariate bounds.
+#|     validation datasets against the maliau_2 reference distribution. Each
+#|     validation profile is compared with every Maliau grid-cell profile using
+#|     a weighted Gower distance scaled by fixed global covariate bounds.
 #|
-#|     The weight is habitat applicability: one minus the distance to the
-#|     nearest Maliau profile. Mean similarity to all Maliau profiles is kept as
-#|     a representativeness diagnostic. Locations inside or on the maliau_2 grid
-#|     receive a weight of 1.
+#|     Applicability is one minus the distance to the nearest Maliau profile;
+#|     representativeness is mean similarity to all Maliau profiles. Missing
+#|     covariates are omitted and remaining weights are rescaled. Locations
+#|     inside or on the maliau_2 grid receive a final weight of 1.
 #|
 #| virtual_ecosystem_module: Soil
 #|
@@ -22,9 +22,15 @@
 #|   - name: maliau_portfolio.csv
 #|     path: data/derived/validation/maliau_portfolio.csv
 #|     description: Maliau grid-cell environmental profiles in long format.
+#|   - name: profile_maliau_2.R
+#|     path: analysis/site/profile_maliau_2.R
+#|     description: Generates the Maliau environmental profile portfolio.
 #|   - name: soil_validation_portfolio.csv
 #|     path: data/derived/soil/validation/soil_validation_portfolio.csv
 #|     description: Validation environmental profiles in long format.
+#|   - name: profile_validation_database.R
+#|     path: analysis/soil/validation/profile_validation_database.R
+#|     description: Generates environmental profiles for soil validation data.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau/maliau_grid_definition.toml
 #|     description: Scenario bounds and CRS.
@@ -33,8 +39,9 @@
 #|   - name: soil_validation_weights.csv
 #|     path: data/derived/soil/validation/soil_validation_weights.csv
 #|     description: |
-#|       Similarity diagnostics and weights for each validation location-date
-#|       window.
+#|       One row per validation location-date window, with longitude, latitude,
+#|       time_start, time_end, applicability, representativeness, inside_grid,
+#|       and final weight.
 #|
 #| source_files:
 #|
@@ -50,13 +57,6 @@
 #|     profile_validation_database.R. Join the output to the validation database
 #|     by longitude, latitude, time_start, and time_end. Spatial-distance decay
 #|     and land-use penalties are not yet applied (see issue #816 and #853).
-#|
-#|     Spatial decay is deferred. The preferred design keeps it out of the
-#|     Gower distance: a bounded kernel s(d) = 1 / (1 + (d / d0)^2) on the
-#|     great-circle distance to the Maliau boundary, multiplied with
-#|     applicability. The decay scale d0 is to be estimated from how
-#|     prediction accuracy declines with distance. Estimate it before
-#|     calibration (e.g. from an uncalibrated run) to avoid circularity.
 #| ---
 
 library(tidyverse)
