@@ -50,7 +50,14 @@
 #|     Run after analysis/site/profile_maliau_2.R and
 #|     profile_validation_database.R. Join the output to the validation database
 #|     by longitude, latitude, time_start, and time_end. Spatial-distance decay
-#|     and land-use penalties are not yet applied (see issue #816).
+#|     and land-use penalties are not yet applied (see issue #816 and #853).
+#|
+#|     Spatial decay is deferred. The preferred design keeps it out of the
+#|     Gower distance: a bounded kernel s(d) = 1 / (1 + (d / d0)^2) on the
+#|     great-circle distance to the Maliau boundary, multiplied with
+#|     applicability. The decay scale d0 is to be estimated from how
+#|     prediction accuracy declines with distance. Estimate it before
+#|     calibration (e.g. from an uncalibrated run) to avoid circularity.
 #| ---
 
 library(tidyverse)
@@ -205,6 +212,9 @@ inside_grid <-
 
 
 # Combine weights -----------------------------------------------------------
+
+# TODO: Multiply by a spatial_similarity column once d0 is estimated (#816).
+# Distance to the boundary is 0 on the grid, so the inside_grid rule holds.
 
 validation_weights <-
   validation_profiles |>
