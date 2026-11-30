@@ -12,7 +12,7 @@ jupyter:
     language: python
     name: python3
     path: C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\share\jupyter\kernels\python3
-title: "Cross-module validation metrics"
+title: "Towards cross-module validation metrics"
 author: Lai, Hao Ran
 date: last-modified
 format: gfm
@@ -357,7 +357,7 @@ $e = y - \hat{y}$, two exact identities hold:
 
 However, both identities need all three scores to use the same point forecast.
 Here, each score uses its own proper forecast: the median for AE, the mean for
-SE, and the $\beta$-median for APE. A combined diagram would therefore be onbly
+SE, and the $\beta$-median for APE. A combined diagram would therefore be only
 approximate. On this database, the gap was under 1% for MSE for most variables,
 but up to 15% for MAPE. The harmonic mean is also undefined for zero
 observations. We keep proper scores, so I did not pursue this diagram further.
@@ -366,22 +366,172 @@ observations. We keep proper scores, so I did not pursue this diagram further.
 ### Weighted scores
 
 Each validation data point also carries a prototype `weight` in [0, 1] that
-captures how similar the source dataset is to the `maliau_2` scenario, so
-re-aggregating scores by this weight approximates how the model would score if
-validation data were drawn only from Maliau-like conditions.
+captures how similar the source dataset is to the `maliau_2` scenario. As such,
+a weighted mean score approximates how the model would fair if validation data
+were drawn only from
+[Maliau-like conditions](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/notes/marginal_validation.md#define-maliau-like).
 
 #### How the weights are built
 
-The weights come from `analysis/soil/validation/weigh_validation_database.R`.
-Each validation location and observation window is profiled with four
+The weights come from `analysis/soil/validation/weigh_validation_database.R`
+(and a few upstream scripts; they will be streamlined soon).
+
+::: {.callout-warning}
+This set of scripts have been somewhat optimised for speed, but their spatial
+extractions take a few minutes to run. That said, this is an one-off
+calculation, so it's not a big deal. For calibration, it won't be a repeated
+computation.
+:::
+
+Both the validation data points and the `maliau_2` grids are profiled with four
 covariates: elevation, human footprint index, monthly precipitation and topsoil
-organic carbon. Time-varying covariates are averaged over the observation
-window. Each validation profile is then compared with every `maliau_2` grid-cell
-profile using a Gower distance, with equal covariate weights. Gower distance
-divides each covariate difference by that covariate's range; here the ranges
-come from fixed global bounds (e.g. NASADEM elevation range). The weight is 1
-minus the mean Gower distance to all Maliau grid cells, and locations inside or
-on the `maliau_2` grid receive a weight of 1.
+organic carbon. These are candidate covariates for demonstration, we can decide
+on the final set later. They are meant to capture *orthogonal* characteristics
+of the scenario site (`maliau_2`). The general idea is to represent `maliau_2`
+as a multivariate cloud of environmental and land-use indicators, do the same
+for each validation data point, and then compare them by calculating a
+similarity index (higher similarity = greater weight).
+
+I deferred spatial coordinates (longitude and latitude) for
+[reasons here](https://github.com/ImperialCollegeLondon/ve_data_science/issues/853).
+I also deferred temporal distance because we decided to only validate data
+points that fall within the scenario simulation period for now.
+
+::: {.callout-note}
+
+### Are the candidate covariates orthogonal?
+
+The covariates used to profile a site should be orthogonal for two main reasons.
+First is about double counting: with equal covariate weights, the similarity
+metrics adds up covariate differences, so two strongly correlated covariates
+would count the same environmental gradient twice. Second is to capture the
+multifaceted nature of the sites, for example omiting human disturbance would
+risk classifying a humid old-growth and humid old-palm plantation as similar.
+
+I checked orthogonality with a pairs plot of the environmental space. The lower
+panels show the validation data points (grey) and the `maliau_2` grid cells
+(black). The upper panels show pooled pairwise Spearman correlations.
+
+```text {r}
+#| label: environment-profiles
+
+# Same averaging as weigh_validation_database.R: one profile per Maliau grid
+# cell and per validation location-date window
+summarise_profiles <- function(profiles, ...) {
+  profiles |>
+    group_by(assetid, ..., variable) |>
+    summarise(value = mean(value, na.rm = TRUE), .groups = "drop") |>
+    pivot_wider(names_from = variable, values_from = value)
+}
+
+source_colours <- c(validation = "grey60", maliau_2 = "black")
+
+covariate_labels <- c(
+  elevation_mean = "Elevation\n(m)",
+  humanfootprint_mean = "Human footprint\n(index)",
+  worldclim_prec_mean = "Precipitation\n(mm month-1)",
+  soc_0_5cm_mean_mean = "Topsoil SOC\n(g kg-1)"
+)
+
+environment_profiles <-
+  bind_rows(
+    validation = here::here(
+      "data/derived/soil/validation/soil_validation_portfolio.csv"
+    ) |>
+      read_csv(show_col_types = FALSE) |>
+      summarise_profiles(longitude, latitude, time_start, time_end),
+    maliau_2 = here::here("data/derived/validation/maliau_portfolio.csv") |>
+      read_csv(show_col_types = FALSE) |>
+      summarise_profiles(),
+    .id = "source"
+  ) |>
+  mutate(source = factor(source, levels = names(source_colours))) |>
+  # draw Maliau on top of the validation points
+  arrange(source)
+```
+
+```text {r}
+#| label: environment-space
+#| fig-width: 8
+#| fig-height: 7
+
+environment_points <- function(data, mapping, ...) {
+  ggplot(data, mapping) +
+    geom_point(aes(colour = source), alpha = 0.5, size = 1) +
+    scale_colour_manual(values = source_colours)
+}
+
+# Histograms instead of densities: constant Maliau precipitation due to
+# WorldClim grid resolution would otherwise produce a misleadingly
+# wide kernel density
+environment_histogram <- function(data, mapping, ...) {
+  ggplot(data, mapping) +
+    geom_histogram(
+      aes(y = after_stat(density), fill = source),
+      bins = 30,
+      position = "identity",
+      alpha = 0.6
+    ) +
+    scale_fill_manual(values = source_colours)
+}
+
+ggpairs(
+  environment_profiles,
+  columns = names(covariate_labels),
+  columnLabels = covariate_labels,
+  lower = list(continuous = environment_points),
+  diag = list(continuous = environment_histogram),
+  upper = list(
+    continuous = wrap(
+      "cor",
+      method = "spearman",
+      title = "Spearman ρ",
+      stars = FALSE,
+      size = 4,
+      colour = "black"
+    )
+  ),
+  legend = c(2, 1)
+) +
+  labs(colour = NULL) +
+  theme_bw() +
+  theme(panel.grid.minor = element_blank(), legend.position = "bottom")
+```
+
+The covariates are not strictly orthogonal, but they are only somewhat
+correlated. Pooled, the largest correlations are elevation--precipitation
+($\rho = 0.49$) and human footprint--topsoil SOC ($\rho = -0.47$). The pooled
+variance inflation factors are all below 1.4, and the first principal component
+explains only 39% of the variance, so no covariate is redundant.
+
+The validation data points (grey) cover the `maliau_2` grid cells (black) in
+elevation, precipitation and topsoil SOC. Human footprint is the exception:
+every Maliau cell has a footprint of about 1.3--1.6, but 98% of the validation
+profiles have a footprint above 3, so most validation sites are more disturbed
+than `maliau_2`.
+:::
+
+Next, each validation profile is then compared with every `maliau_2` grid-cell
+profile using a Gower distance, with equal covariate weights. The similarity
+weight is 1 minus the mean Gower distance to all Maliau grid cells, and
+locations inside or on the `maliau_2` grid receive a fixed weight of 1. This is
+open for discussion.
+
+::: {.callout-note}
+
+## Why Gower distance
+
+The Euclidean or Mahalanobis distance are good candidates, but Gower distance
+handles continuous and categorical covariates in the same calculation, each
+scaled to its own range. Such a flexibility matters here because future
+covariate sets may mix continuous variables (e.g. elevation, precipitation) with
+categorical ones (e.g. soil type, land-use class) without needing a separate
+distance metric per variable type.
+
+## Scaling decision
+
+Gower distance normalises each covariate difference by that covariate's range;
+here the ranges come from fixed global bounds.
 
 ```text {r}
 #| label: weights-by-dataset
@@ -415,22 +565,6 @@ emission, which shifted by about 18 percentage points against a MAPE of several
 hundred percent. So tighter bounds alone do not make the weighting matter much:
 all validation sites are environmentally similar to Maliau on these four
 covariates.
-
-::: {.callout-important}
-
-## The current weights are a placeholder
-
-The current `weight` reflects environmental similarity only. Two planned
-components are not applied yet: spatial-distance decay
-([#853](https://github.com/ImperialCollegeLondon/ve_data_science/issues/853))
-and land-use penalties
-([#816](https://github.com/ImperialCollegeLondon/ve_data_science/issues/816)).
-The preferred design in #853 multiplies the environmental weight by a bounded
-distance kernel, $s(d) = 1 / (1 + (d / d_0)^2)$, where $d$ is the great-circle
-distance to the Maliau boundary. That would add the contrast between nearby and
-distant datasets that the current weights lack. Until #853 is resolved, treat
-the weighted scores below as a demonstration of the workflow, not as final
-Maliau-specific scores.
 :::
 
 ### Weighted versus unweighted scores
