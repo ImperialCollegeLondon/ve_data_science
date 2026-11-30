@@ -5,11 +5,6 @@ with the help of Copilot. It is intended to be a living document that will be
 updated as the model and its outputs evolve, as well as new validation datasets
 are identified. Currently, the document is written for Maliau and SAFE scenarios.
 
-Notes:
-
-- Perhaps some of the sections can be split into smaller sections or subsections
-  with fewer variables?
-
 ## 1. Scope and rules
 
 1. Animal-model validation only, including cross-module outputs when they
@@ -39,24 +34,30 @@ class and diet class where available.
 TODO: Align with Arne how we approach verifying against spatially variable density.
 
 *Datasets needed:* Site-level abundance or density datasets, biomass density
-datasets, including live-mammal trapping data from Chapman et al. (2018),
-camera-trap data from Wearn et al. (2016) and Wearn et al. (2017), and the
-2011-13 density estimate from Wearn et al. (2022). Sarah Luke has termite
-density data <https://zenodo.org/records/1198833>. Sri Rao's thesis (PDF)
-includes earthworm density data <https://zenodo.org/records/3857210>. For the
-above and other invertebrates, we have the Maliau Quantitative Inventory
-<https://zenodo.org/records/5562260>, which contains Coleoptera abundance data for
-density calculations.
+datasets. These include:
 
-SCREEN datasets currently included on this branch for section 2.1 are Wearn et
-al. (2022) camera-trap density (doi:10.1111/2041-210X.13930), Rao (2020)
-earthworm abundance and biomass (doi:10.5281/zenodo.1198564), Bishop and Ewers
-(2018) soil-living ant abundance (doi:10.5281/zenodo.1198838), Ashton et al.
-(2019) leaf-litter invertebrate density (doi:10.5281/zenodo.3265745), and Ewers
-and Gray (2020) control-quadrat invertebrate density
-(doi:10.5281/zenodo.3975972).
+1) Live-mammal trapping data from Chapman et al. (2018)
 
-TODO: contact Ollie Wearn and Phil Chapman.
+2) Camera-trap data 2011-13 density estimate from Wearn et al. (2022)
+very possibly an aggregate of the density data from Malhi et al. (2022)
+  which has posterior density estimates from 7 years
+
+3) Termite density data from Sarah Luke <https://zenodo.org/records/1198833>
+
+4) Earthworm density data from Sri Rao's thesis (PDF) <https://zenodo.org/records/3857210>,
+
+5) Maliau Quantitative Inventory <https://zenodo.org/records/5562260> for Coleoptera
+density.
+
+Recently screened datasets:
+
+1) Earthworm abundance and biomass from Rao (2020) (doi:10.5281/zenodo.1198564)
+
+2) Soil-living ant abundance from Bishop and Ewers (2018) (doi:10.5281/zenodo.1198838)
+
+3) Leaf-litter invertebrate density from Ashton et al. (2019) (doi:10.5281/zenodo.3265745)
+
+4) Control-quadrat invertebrate density from Ewers and Gray (2020) (doi:10.5281/zenodo.3975972)
 
 ### 2.2 Nutrient-return flux contributions from animals
 
@@ -104,14 +105,12 @@ versus old-growth forest rows.
 
 *Datasets needed:* Resource-specific intake studies, assimilation efficiency
 datasets, animal energy-budget studies, stoichiometric balance datasets. For example,
-
-1) Malhi supplementary habitat-, guild-, and food-group energetics tables.
-2) Josh Twinning thesis on energy flows in beetles. Email for raw data.
+Josh Twinning thesis on energy flows in beetles. Email for raw data.
 
 For SCREEN datasets currently included on this branch, use the termite feeding
 activity component from Ashton et al. (2019)
 (doi:10.5281/zenodo.3265745) as a relative validation proxy for wood-resource
-consumption patterns.
+consumption patterns.This is lower on priority but can be interesting.
 
 ### 2.4 Coupled plant-animal productivity linkage
 
@@ -132,8 +131,9 @@ already exported as areal daily uptake rates, so no rooting-depth conversion is
 required.
 
 *Datasets needed:* Plant productivity datasets, herbivory impact datasets,
-coupled plant-animal interaction studies. Malhi supplementary has NPP kJm^-2 day^-1
-(5 SAFE plots, 2 Maliau plots, 1 oil palm plot) and habitat energetics tables.
+coupled plant-animal interaction studies. Malhi supplementary NPPs are estimates
+calculated from density so it will be redundant to use if the density data is
+already used to validate section 2.1.
 
 ### 2.5 Space-use and territory-use realism
 
@@ -500,8 +500,8 @@ by local dynamics.
 
 ### 6.1 Temporary SCREEN dataset decision summary
 
-This temporary subsection summarises SCREEN records on this branch for review
-with the PI. Here, Included corresponds to a screening decision of proceed,
+This temporary subsection summarises SCREEN records on this branch for review.
+Here, Included corresponds to a screening decision of proceed,
 and Defer corresponds to a screening decision of defer.
 
 Included datasets:
@@ -510,7 +510,6 @@ Included datasets:
 
 | Record / DOI | Decision | Proposed target section(s) | Integration note |
 | --- | --- | --- | --- |
-| doi-10-1111-2041-210x-13930 | Included | 2.1 | Camera-trap density estimates aligned to functional-group density comparisons. |
 | doi-10-5281-zenodo-1198564 | Included | 2.1 | Earthworm abundance and biomass density from topsoil and litter. |
 | doi-10-5281-zenodo-1198838 | Included | 2.1 | Soil-living ant abundance for invertebrate density benchmarking. |
 | doi-10-5281-zenodo-3265745 | Included | 2.1, 2.3 | Leaf-litter invertebrate density and termite feeding activity proxy for consumption partitions. |
@@ -518,14 +517,14 @@ Included datasets:
 
 Deferred datasets:
 
-| Record / DOI | Decision | Proposed target section(s) | Main blocker or decision question |
+| Record / DOI | Decision | Proposed target section(s) | blocker note |
 | --- | --- | --- | --- |
 | doi-10-5281-zenodo-1198471 | Defer | 2.1 | Twig-nesting ant colonies require assumptions to convert colony counts to ant abundance. |
 | doi-10-5281-zenodo-1303009 | Defer | 2.1 | Leaf-litter amphibian dataset lacks clear quadrat metadata for robust density estimates. |
 | doi-10-5281-zenodo-3247484 | Defer | 2.3 | Ant attendance and bait-removal interpretation requires clearer mapping to model resource pools. |
 | doi-10-5281-zenodo-3247492 | Defer | 2.2 | Unclear whether to compare dung removal with constants or derived scavenging rates. |
 | doi-10-5281-zenodo-3265747 | Defer | 2.3 | Bait types and exclusion treatments need clearer model-pool alignment and priority setting. |
-| doi-10-5281-zenodo-3906117 | Defer | 2.2 | Same dung-removal comparability question as 2011 data set. |
+| doi-10-5281-zenodo-3906117 | Defer | 2.2 | Same dung-removal comparability question same as 2011 data set. |
 | doi-10-5281-zenodo-3908117 | Defer | 2.3 | Seed and mealworm metrics require assumptions and include seed pools not yet explicit in model outputs. |
 
 <!-- markdownlint-enable MD013 -->
