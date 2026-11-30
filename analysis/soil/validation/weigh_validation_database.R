@@ -39,13 +39,11 @@
 #| source_files:
 #|
 #| package_dependencies:
-#|   - cluster
 #|   - cli
-#|   - dplyr
+#|   - proxy
+#|   - tidyverse
 #|   - RcppTOML
-#|   - readr
 #|   - sf
-#|   - tidyr
 #|
 #| usage_notes: |
 #|     Run after analysis/site/profile_maliau_2.R and
@@ -81,8 +79,7 @@ validation_weight_path <-
 # Global profile bounds and covariate weights -------------------------------
 
 # Gower distance divides each covariate difference by the covariate range.
-# cluster::daisy() takes that range from the supplied data, so fixed global
-# bounds are added as anchor rows to keep distances comparable across
+# Fixed global bounds set that range to keep distances comparable across
 # validation databases. Precipitation and SOC have no published global range;
 # their empirical global maxima are rounded up.
 # NOTE: Global bounds shrink distances because Maliau and the validation sites
@@ -127,7 +124,7 @@ covariates <- names(global_profile_bounds)
 maliau_matrix <- as.matrix(maliau_profiles[covariates])
 validation_matrix <- as.matrix(validation_profiles[covariates])
 
-# Values outside the bounds would silently widen the daisy() range.
+# Values outside the bounds would give covariate distances above 1.
 outside_bounds <- map2_lgl(
   as.data.frame(rbind(maliau_matrix, validation_matrix)),
   global_profile_bounds,
@@ -142,24 +139,17 @@ if (any(outside_bounds)) {
 
 # Calculate environmental similarity ----------------------------------------
 
-# Returns a reference-by-profile distance matrix. Covariates missing from a
-# profile are dropped and the remaining weights rescaled.
-gower_distance <- function(profiles, reference, bounds, weights) {
-  combined <- rbind(
-    as.data.frame(bounds),
-    as.data.frame(reference),
-    as.data.frame(profiles)
-  )
-  distances <- as.matrix(
-    cluster::daisy(combined, metric = "gower", weights = weights[names(bounds)])
-  )
-  reference_rows <- nrow(bounds) + seq_len(nrow(reference))
-  profile_rows <- nrow(bounds) + nrow(reference) + seq_len(nrow(profiles))
-  distances[reference_rows, profile_rows, drop = FALSE]
-}
-
+# Reference-by-profile Gower distances scaled by the fixed global bounds.
+# Covariates missing from a profile are dropped and the remaining weights
+# rescaled.
 calculate_similarity <- function(profiles, reference, bounds, weights) {
-  distances <- gower_distance(profiles, reference, bounds, weights)
+  distances <- proxy::dist(
+    reference,
+    profiles,
+    method = "Gower",
+    weights = weights[names(bounds)],
+    ranges = map_dbl(bounds, \(x) diff(range(x)))
+  )
   tibble(
     applicability = 1 - apply(distances, 2, min),
     representativeness = 1 - colMeans(distances)
