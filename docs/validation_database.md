@@ -17,6 +17,7 @@ flowchart TD
   E -- Yes --> G["5. get_ve_variables.R<br/>Register the canonical variable and add its compute function"]
   G --> F
   F --> H["7. join_ve_outputs()<br/>Join VE outputs"]
+  H --> I["8. weigh_validation_database.R<br/>Weigh observations by similarity to the simulation grid"]
 ```
 
 <!-- markdownlint-enable MD013 -->
@@ -650,7 +651,7 @@ are excluded, the build stops.
 [Back to workflow overview](#workflow-overview).
 
 Use
-[analysis/soil/validation/combine_validation_database.R](analysis/soil/validation/combine_validation_database.R)
+[analysis/soil/validation/build_soil_validation_database.R](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/build_soil_validation_database.R)
 as a reference workflow.
 
 `join_ve_outputs()` takes the validation database and VE scenario outputs from a
@@ -672,6 +673,157 @@ The current implementation supports:
   (`spatial_outside_temporal_within`)
 
 Other spatiotemporal classes return `NA` quantiles with a warning.
+
+## 8) Weigh validation observations
+
+[Back to workflow overview](#workflow-overview).
+
+Weights show how well each validation observation represents the environment of
+the `maliau_2` simulation grid. Each location-date window gets a weight between
+0 and 1. Observations inside the grid get a weight of 1. Outside the grid, a
+lower weight means a less similar environment.
+
+!!! note
+    The weighting workflow is a prototype for the soil module. Spatial-distance
+    decay and land-use penalties are not yet applied (issues #816 and #853).
+
+### Weighting pipeline
+
+<!-- markdownlint-disable MD013 -->
+
+```mermaid
+flowchart TD
+  A["profile_maliau_2.R<br/>Profile each maliau_2 grid cell"] --> D
+  B["build_soil_validation_database.R<br/>Validation database joined to VE outputs"] --> C["profile_validation_database.R<br/>Profile each validation location-date window"]
+  C --> D["weigh_validation_database.R<br/>Calculate weights and join them to the database"]
+  B --> D
+  D --> E["database_combined_weighted"]
+```
+
+| Order | Script | Main output |
+| --- | --- | --- |
+| 1 | [`analysis/site/profile_maliau_2.R`](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/site/profile_maliau_2.R) | `data/derived/validation/maliau_portfolio.csv` |
+| 2 | [`analysis/soil/validation/build_soil_validation_database.R`](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/build_soil_validation_database.R) | `data/derived/soil/validation/database_combined/` |
+| 3 | [`analysis/soil/validation/profile_validation_database.R`](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/profile_validation_database.R) | `data/derived/soil/validation/soil_validation_portfolio.csv` |
+| 4 | [`analysis/soil/validation/weigh_validation_database.R`](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/weigh_validation_database.R) | `data/derived/soil/validation/database_combined_weighted/` |
+
+<!-- markdownlint-enable MD013 -->
+
+Steps 1 and 2 are independent. Run each script from the repository root:
+
+```bash
+Rscript analysis/site/profile_maliau_2.R
+Rscript analysis/soil/validation/build_soil_validation_database.R
+Rscript analysis/soil/validation/profile_validation_database.R
+Rscript analysis/soil/validation/weigh_validation_database.R
+```
+
+### Profile the environment
+
+Both profiling scripts source
+[`tools/R/R/validation_weight.R`](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/tools/R/R/validation_weight.R).
+Its main function, `profile_validation_environment()`, does these steps:
+
+- Accepts polygons, points, or longitude and latitude vectors in EPSG:4326.
+- Buffers points by `point_radius_m` (default 5 m), because
+  `mapme.biodiversity` accepts only polygons. The buffer is an extraction
+  adapter, not a sampling footprint.
+- Downloads and summarises remote-sensing resources with `mapme.biodiversity`.
+  It caches the resources in `mapme.outdir` (`data/primary/validation`).
+- Restricts temporal indicators to each observation window
+  `[time_start, time_end)` in `time_zone`. Profiles without a window use the
+  years 2010–2020.
+- With `grid_rasters` from `read_validation_profile_grids()`, profiles features
+  that share the same raster cells and time periods only once.
+- With `soilgrids_path` from `prepare_local_validation_soilgrids()`, extracts
+  SoilGrids values from a local crop instead of the global VRT. The first crop
+  is slow; later runs reuse it.
+
+The scripts then use `mapme.biodiversity::portfolio_long()` to flatten the
+profiles to a long CSV, and `mapme.biodiversity::write_portfolio()` to save a
+GeoPackage.
+
+`profile_maliau_2.R` treats each 100 m grid cell as one profile. This keeps
+the spatial combinations of covariates within the grid.
+
+`profile_validation_database.R` keeps only observations whose window lies inside
+the `maliau_2` simulation period. It then profiles each unique combination of
+`longitude`, `latitude`, `time_start`, and `time_end`. With a full cache, 854
+observations need 616 extraction requests and take about 17 minutes.
+
+### Covariates and global bounds
+
+Gower distance divides each covariate difference by the covariate range.
+`weigh_validation_database.R` uses fixed global bounds as this range. This keeps
+distances comparable across validation databases.
+
+<!-- markdownlint-disable MD013 -->
+
+| Covariate | Unit | Global bounds | Basis |
+| --- | --- | --- | --- |
+| `elevation_mean` | m | -512 to 8768 | NASADEM minimum and maximum |
+| `humanfootprint_mean` | index | 0 to 50 | Index range (Mu et al. 2022) |
+| `worldclim_prec_mean` | mm month⁻¹ | 0 to 3500 | 2010–2020 global maximum 3339, rounded up |
+| `soc_0_5cm_mean_mean` | g kg⁻¹ | 0 to 500 | SoilGrids ~4 km global maximum 466, rounded up |
+
+<!-- markdownlint-enable MD013 -->
+
+All covariates have equal weight in `covariate_weights`. Change these values to
+give more weight to a covariate or group of covariates.
+
+!!! note
+    Maliau and the validation sites cover a small part of each global range.
+    Global bounds therefore give small distances and high weights. The choice of
+    `global_profile_bounds` is still open for discussion (issue #816).
+
+### Calculate the weights
+
+1. Average each covariate over time within each profile.
+2. Calculate the Gower distance from each validation profile to every Maliau
+   grid cell with `proxy::dist(method = "Gower")`.
+3. Average these distances over all grid cells to get `mean_distance`.
+4. Check whether the observation lies inside the `maliau_2` bounding box from
+   `maliau_grid_definition.toml` (`inside_grid`).
+5. Calculate the final weight.
+
+```text
+gower_distance = sum_k(w_k * |x_k - y_k| / range_k) / sum_k(w_k)
+mean_distance  = mean of gower_distance over all maliau_2 grid cells
+weight         = 1                    if inside_grid
+               = 1 - mean_distance    otherwise
+```
+
+Here, `x_k` and `y_k` are the values of covariate `k` for the validation profile
+and the grid cell. `w_k` is the covariate weight and `range_k` is the width of
+the global bounds.
+
+### Checks
+
+The script stops with an error when:
+
+- a profile value falls outside `global_profile_bounds`
+- a Maliau grid cell has a mean distance to the grid outside `[0, 1]`
+- a weight is missing or outside `[0, 1]`
+- a row in `database_combined` has no weight
+
+The last check catches observations outside the simulation window.
+`profile_validation_database.R` does not profile them, so they cannot get a
+weight. Remove or profile these rows before you run the script again.
+
+### Outputs
+
+<!-- markdownlint-disable MD013 -->
+
+| Output | Content |
+| --- | --- |
+| `data/derived/soil/validation/soil_validation_weights.csv` | One row per location-date window with `mean_distance`, `inside_grid`, and `weight` |
+| `data/derived/soil/validation/database_combined_weighted/` | `database_combined` with the three weight columns, as Parquet partitioned by `dataset` |
+
+<!-- markdownlint-enable MD013 -->
+
+!!! warning
+    These outputs are ignored by Git. Upload them via Globus when you need to
+    share them.
 
 ## Notes for users
 
