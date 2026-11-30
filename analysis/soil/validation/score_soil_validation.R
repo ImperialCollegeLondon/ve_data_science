@@ -12,10 +12,11 @@
 #| status: final
 #|
 #| input_files:
-#|   - name: database_combined
+#|   - name: database_combined_weighted
 #|     path: data/derived/soil/validation/
 #|     description: |
-#|       Parquet dataset containing observations and matched model outputs.
+#|       Parquet dataset containing observations, matched model outputs, and
+#|       validation weights.
 #|
 #| output_files: []
 #|
@@ -27,8 +28,10 @@
 #|   - scoringutils
 #|
 #| usage_notes: |
-#|   Build database_combined first. Its median, beta-median, and mean
+#|   Run weigh_validation_database.R first to build
+#|   database_combined_weighted. Its median, beta-median, and mean
 #|   predictions are used for absolute, percentage, and squared errors.
+#|   Its weights give scores weighted by closeness to Maliau.
 #| ---
 
 library(arrow)
@@ -40,7 +43,7 @@ library(rpart)
 # Load the combined validation database ---------------------------------------
 
 validation_database <-
-  open_dataset("data/derived/soil/validation/database_combined") |>
+  open_dataset("data/derived/soil/validation/database_combined_weighted") |>
   collect()
 
 
@@ -102,7 +105,62 @@ scores_summary_groups <- summarise_scores(scores, by = "element")
 
 pairs(scores_summary_variables[, -1], log = "xy")
 
-# Weighted scores based on closeness to Maliau
+# Weighted scores based on closeness to Maliau --------------------------------
+
+validation_weights <-
+  validation_database |>
+  select(all_of(forecast_unit), weight)
+
+scores_weighted <-
+  scores |>
+  left_join(
+    validation_weights,
+    by = forecast_unit,
+    relationship = "one-to-one",
+    unmatched = "error"
+  )
+
+stopifnot(!anyNA(scores_weighted$weight))
+
+summarise_weighted_scores <- function(scores, by) {
+  scores |>
+    group_by(across(all_of(by))) |>
+    summarise(
+      across(c(ae_point, se_point, ape), \(x) weighted.mean(x, weight)),
+      .groups = "drop"
+    )
+}
+
+weighted_summary_variables <-
+  summarise_weighted_scores(scores_weighted, "var_canonical")
+weighted_summary_groups <-
+  summarise_weighted_scores(scores_weighted, "element")
+
+# Positive differences mean the model scores worse at Maliau-like sites
+compare_weighted_scores <- function(unweighted, weighted, by) {
+  left_join(
+    unweighted,
+    weighted,
+    by = by,
+    suffix = c("_unweighted", "_weighted")
+  ) |>
+    mutate(
+      ae_diff = ae_point_weighted - ae_point_unweighted,
+      se_diff = se_point_weighted - se_point_unweighted,
+      ape_diff = ape_weighted - ape_unweighted
+    )
+}
+
+compare_weighted_scores(
+  scores_summary_variables,
+  weighted_summary_variables,
+  "var_canonical"
+)
+compare_weighted_scores(
+  scores_summary_groups,
+  weighted_summary_groups,
+  "element"
+)
 
 # Regression tree
 tree <- rpart(
