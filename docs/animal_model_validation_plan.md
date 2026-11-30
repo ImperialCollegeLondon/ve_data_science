@@ -15,6 +15,9 @@ are identified. Currently, the document is written for Maliau and SAFE scenarios
   a) site-specific emergent or derived targets and
   b) global emergent pattern checks (Madingley based).
 
+> **Current focus:** Validate densities in section 2.1 where we have
+> concrete empirical data first.
+
 ## 2. Secondary validation targets (emergent or derived from outputs)
 
 Targets in this section are site-specific.
