@@ -22,6 +22,8 @@ execute:
   fig-dpi: 300
 ---
 
+## Abstract
+
 ## Background
 
 We need to choose a standard set of validation metrics across VE modules to
@@ -366,12 +368,78 @@ observations. We keep proper scores, so I did not pursue this diagram further.
 Each validation data point also carries a prototype `weight` in [0, 1] that
 captures how similar the source dataset is to the `maliau_2` scenario, so
 re-aggregating scores by this weight approximates how the model would score if
-validation data were drawn only from Maliau-like conditions. We take the same
-pointwise scores from the previous section and compare their unweighted mean
-(MAE, MSE, MAPE as before) against the weighted mean, using `weight` as the
-weighting vector. `MAE_diff`, `MSE_diff` and `MAPE_diff` are the weighted minus
-unweighted score; positive values mean the model scores worse at Maliau-like
-sites, negative values mean it scores better there.
+validation data were drawn only from Maliau-like conditions.
+
+#### How the weights are built
+
+The weights come from `analysis/soil/validation/weigh_validation_database.R`.
+Each validation location and observation window is profiled with four
+covariates: elevation, human footprint index, monthly precipitation and topsoil
+organic carbon. Time-varying covariates are averaged over the observation
+window. Each validation profile is then compared with every `maliau_2` grid-cell
+profile using a Gower distance, with equal covariate weights. Gower distance
+divides each covariate difference by that covariate's range; here the ranges
+come from fixed global bounds (e.g. NASADEM elevation range). The weight is 1
+minus the mean Gower distance to all Maliau grid cells, and locations inside or
+on the `maliau_2` grid receive a weight of 1.
+
+```text {r}
+#| label: weights-by-dataset
+
+validation_database |>
+  group_by(dataset) |>
+  summarise(
+    n = n(),
+    n_inside_grid = sum(inside_grid),
+    weight_min = min(weight),
+    weight_median = median(weight),
+    weight_max = max(weight)
+  )
+```
+
+Every dataset has weights between about 0.94 and 1, and only one location (12
+rows of `dobert_2019`) lies inside the grid. The main reason for this narrow
+spread is the global bounds. Maliau and the validation sites together span only
+5--22% of each global covariate range, so every covariate difference is divided
+by a range 5--20 times wider than the spread we actually observe. Even Maliau
+grid cells compared with each other have a mean Gower distance of only about
+0.007. I kept global bounds because they keep weights comparable across
+validation databases, but the choice is still open
+([#816](https://github.com/ImperialCollegeLondon/ve_data_science/issues/816)).
+
+As a sensitivity check (not shown), I replaced the global bounds with the
+observed range of the Maliau and validation profiles. The weights then spread to
+about 0.60--0.94, but the weighted MAPE (on finite pointwise APE) still shifted
+by less than 3 percentage points for most variables. The exception was N~2~O
+emission, which shifted by about 18 percentage points against a MAPE of several
+hundred percent. So tighter bounds alone do not make the weighting matter much:
+all validation sites are environmentally similar to Maliau on these four
+covariates.
+
+::: {.callout-important}
+
+## The current weights are a placeholder
+
+The current `weight` reflects environmental similarity only. Two planned
+components are not applied yet: spatial-distance decay
+([#853](https://github.com/ImperialCollegeLondon/ve_data_science/issues/853))
+and land-use penalties
+([#816](https://github.com/ImperialCollegeLondon/ve_data_science/issues/816)).
+The preferred design in #853 multiplies the environmental weight by a bounded
+distance kernel, $s(d) = 1 / (1 + (d / d_0)^2)$, where $d$ is the great-circle
+distance to the Maliau boundary. That would add the contrast between nearby and
+distant datasets that the current weights lack. Until #853 is resolved, treat
+the weighted scores below as a demonstration of the workflow, not as final
+Maliau-specific scores.
+:::
+
+### Weighted versus unweighted scores
+
+We take the same pointwise scores from the previous section and compare their
+unweighted mean (MAE, MSE, MAPE as before) against the weighted mean, using
+`weight` as the weighting vector. `MAE_diff`, `MSE_diff` and `MAPE_diff` are the
+weighted minus unweighted score; positive values mean the model scores worse at
+Maliau-like sites, negative values mean it scores better there.
 
 ```text {r}
 #| label: weighted-scores
@@ -436,11 +504,27 @@ constituent variables are finite --- one affected variable is enough to
 contaminate the whole group.
 :::
 
-In this dataset, `weight` ranges from about 0.94 to 1, so every validation point
-already resembles Maliau fairly closely and the weighted scores barely move:
+Because the weights barely vary (see above), the weighted scores barely move:
 `MAE_diff` and `MSE_diff` are negligible relative to the unweighted magnitudes,
 and `MAPE_diff` (the scale-free score, finite for 12 of 15 variables) is below
 0.2 percentage points everywhere. The plot below ranks variables by this shift.
+
+::: {.callout-note}
+
+## Why near-constant weights cannot move the scores
+
+For pointwise scores $x_i$ and weights $w_i$, the weighted minus unweighted mean
+is exactly
+
+$$
+\frac{\sum_i w_i x_i}{\sum_i w_i} - \bar{x} = \frac{\text{Cov}(w, x)}{\bar{w}},
+$$
+
+where $\text{Cov}$ is the population covariance. The difference is small when
+weights barely vary or when they are unrelated to the scores. Here the weights
+have a standard deviation of only about 0.005, so the covariance, and therefore
+every `_diff` column, is close to zero regardless of how large the errors are.
+:::
 
 ```text {r}
 #| label: weighted-mape-diff
@@ -458,12 +542,13 @@ weighted_summary_variables |>
 
 None of the variables flip sign by more than a fraction of a percentage point,
 so weighting does not reorder variables here. This is a property of the current
-weight distribution rather than evidence that weighting is unimportant in
-general: a scenario with more divergent sites (lower weights) would pull the
-weighted scores further from the unweighted ones. The main value of this section
-is therefore the workflow itself --- joining weights onto pointwise scores and
-re-aggregating with `weighted.mean()` --- which we can reuse once weightage
-feeds into calibration as flagged in the previous section.
+weights rather than evidence that weighting is unimportant in general: a
+weighting with more contrast between datasets (e.g. with the spatial-distance
+decay planned in #853) would pull the weighted scores further from the
+unweighted ones. The main value of this section is therefore the workflow
+itself --- joining weights onto pointwise scores and re-aggregating with
+`weighted.mean()` --- which we can reuse once weightage feeds into calibration
+as flagged in the previous section.
 
 ### Where do the errors come from?
 
