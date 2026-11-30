@@ -19,6 +19,7 @@ format: gfm
 execute:
   warning: false
   message: false
+  fig-dpi: 300
 ---
 
 ## Background
@@ -108,6 +109,8 @@ library(arrow)
 library(tidyverse)
 library(scoringutils)
 library(rpart)
+library(GGally)
+library(ggrepel)
 
 validation_database <-
   open_dataset(
@@ -197,7 +200,8 @@ discussing.
 ::: {.callout-note}
 There are 11 of 3750 rows with NA `value_VE_med_neg1` ($\beta$-median). All are
 `soil_respiration` from `riutta_2021`, and every `riutta_2021` soil-respiration
-row is affected. The cause is exact zeros in the VE `soil_respiration` output.
+row is affected. The cause is exact zeros in the VE `soil_respiration` output. I
+am not sure if we should simply remove these zero observations.
 :::
 
 Next, we summarise scores by variable. I also summarised scores by elements (C,
@@ -246,11 +250,117 @@ higher magnitudes than N and P, as expected from the much higher amount of C in
 the soil. Note also that MAPE is prone to `Inf` and `NA` results due to `NA`
 pointwise scores.
 
-```text {r}
-#| label: score-pairs
+Because MAE and MSE carry each variable's units, their raw values are not very
+comparable. Instead, I rank the variables within each score (1 = best) and check
+how well the rankings agree. Ranking also keeps the `Inf` MAPE values (tied as
+worst); the `NA` MAPE of `soil_respiration` is dropped from MAPE comparisons.
+The upper panels show Spearman's $\rho$ (Pearson correlation of the ranks); the
+lower panels show the ranks against the 1:1 line.
 
-pairs(scores_summary_variables[, -1], log = "xy")
+```text {r}
+#| label: score-rank-pairs
+
+score_ranks <-
+  scores_summary_variables |>
+  as_tibble() |>
+  mutate(across(c(MAE, MSE, MAPE), \(x) rank(x, na.last = "keep")))
+
+n_variables <- nrow(score_ranks)
+
+rank_scatter <- function(data, mapping, ...) {
+  ggplot(data, mapping) +
+    geom_abline(linetype = "dashed", colour = "grey60") +
+    geom_point(size = 2) +
+    scale_x_continuous(breaks = c(1, 5, 10, 15), limits = c(1, n_variables)) +
+    scale_y_continuous(breaks = c(1, 5, 10, 15), limits = c(1, n_variables))
+}
+
+ggpairs(
+  score_ranks,
+  columns = c("MAE", "MSE", "MAPE"),
+  lower = list(continuous = rank_scatter),
+  upper = list(
+    continuous = wrap(
+      "cor",
+      method = "spearman",
+      title = "Spearman ρ",
+      stars = FALSE,
+      size = 5,
+      colour = "black"
+    )
+  ),
+  diag = list(continuous = "blankDiag"),
+  xlab = "Rank (1 = best)",
+  ylab = "Rank (1 = best)"
+) +
+  theme_bw() +
+  theme(panel.grid.minor = element_blank())
 ```
+
+MAE and MSE rank the variables almost identically, but both disagree with MAPE.
+The bump chart below shows which variables change rank between scores.
+
+```text {r}
+#| label: score-rank-bump
+#| fig-width: 9
+#| fig-height: 5.5
+
+score_ranks_long <-
+  score_ranks |>
+  pivot_longer(c(MAE, MSE, MAPE), names_to = "score", values_to = "rank") |>
+  mutate(score = factor(score, levels = c("MAE", "MSE", "MAPE")))
+
+label_layer <- function(score_value, hjust, nudge_x) {
+  geom_text_repel(
+    data = filter(score_ranks_long, score == score_value),
+    aes(label = var_canonical),
+    direction = "y",
+    hjust = hjust,
+    nudge_x = nudge_x,
+    size = 3,
+    segment.colour = NA
+  )
+}
+
+ggplot(score_ranks_long, aes(score, rank, group = var_canonical)) +
+  geom_line(linewidth = 0.8, alpha = 0.5) +
+  geom_point(size = 2.5) +
+  label_layer("MAE", hjust = 1, nudge_x = -0.1) +
+  label_layer("MAPE", hjust = 0, nudge_x = 0.1) +
+  scale_y_reverse(breaks = c(1, 5, 10, 15)) +
+  scale_x_discrete(expand = expansion(add = c(1.5, 1.5))) +
+  labs(x = NULL, y = "Rank (1 = best)") +
+  theme_minimal() +
+  theme(panel.grid.minor = element_blank())
+```
+
+Small-magnitude variables (e.g. inorganic N pools, N~2~O emission) rank best
+under MAE and MSE simply because their units are small. Under MAPE, most of them
+drop, and some large-magnitude variables (e.g. `total_soil_c_per_volume`) rise.
+
+::: {.callout-note}
+
+## Can MAE, MSE and MAPE share one Taylor-like diagram?
+
+Out of curiosity, I checked whether the three scores could replace the pair plot
+with a single diagram, similar to a Taylor diagram. For one vector of errors
+$e = y - \hat{y}$, two exact identities hold:
+
+- $\text{RMSE}^2 = \text{MAE}^2 + \text{SD}(\lvert e \rvert)^2$, a right
+  triangle with MAE and $\text{SD}(\lvert e \rvert)$ as the legs and RMSE as the
+  hypotenuse. The angle encodes MAE/RMSE, which indicates how heavy-tailed the
+  errors are.
+- $\text{MAPE} = \text{MAE}/H + \text{Cov}(\lvert e \rvert, 1/\lvert y \rvert)$,
+  where $H$ is the harmonic mean of $\lvert y \rvert$. After scaling by $H$, all
+  three scores are unitless and fit on one plot.
+
+However, both identities need all three scores to use the same point forecast.
+Here, each score uses its own proper forecast: the median for AE, the mean for
+SE, and the $\beta$-median for APE. A combined diagram would therefore be onbly
+approximate. On this database, the gap was under 1% for MSE for most variables,
+but up to 15% for MAPE. The harmonic mean is also undefined for zero
+observations. We keep proper scores, so I did not pursue this diagram further.
+:::
 
 ### Weighted scores
 
