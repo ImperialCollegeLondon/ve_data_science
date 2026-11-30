@@ -1,11 +1,10 @@
 #| ---
-#| title: Profile and read validation dataset environments
+#| title: Profile validation dataset environments
 #|
 #| description: |
 #|     Profiles validation dataset polygons or coordinates with global
-#|     remote-sensing resources and loads saved environmental reference
-#|     portfolios. Optional request deduplication and local SoilGrids extraction
-#|     reduce runtime.
+#|     remote-sensing resources. Optional request deduplication and local
+#|     SoilGrids extraction reduce runtime.
 #|
 #| virtual_ecosystem_module: All
 #|
@@ -755,23 +754,4 @@ prepare_mapme_polygons <- function(
   }
 
   datasets
-}
-
-#' Read a validation environment portfolio
-#'
-#' Loads a portfolio written by [mapme.biodiversity::write_portfolio()].
-#'
-#' @param path Path to the GeoPackage portfolio.
-#'
-#' @returns An `sf` object containing one feature per reference cell and nested
-#'   indicator data.
-
-read_validation_portfolio <- function(
-  path = "data/derived/validation/maliau_portfolio.gpkg"
-) {
-  if (!file.exists(path)) {
-    cli::cli_abort("Validation portfolio does not exist: {.file {path}}")
-  }
-
-  mapme.biodiversity::read_portfolio(path)
 }

@@ -1,15 +1,5 @@
 source(here::here("tools/R/R/validation_weight.R"))
 
-test_that("read_validation_portfolio requires a generated portfolio", {
-  path <- file.path(tempdir(), "missing_validation_portfolio.gpkg")
-
-  expect_error(
-    read_validation_portfolio(path),
-    "Validation portfolio does not exist"
-  )
-})
-
-
 test_that("validation coordinates become polygon datasets", {
   datasets <- prepare_mapme_polygons(
     longitude = c(116.96, 116.97),
