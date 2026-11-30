@@ -100,6 +100,8 @@ scores <-
 
 stopifnot(!anyNA(scores$element))
 
+# Summarised se_point is MSE. RMSE = sqrt(MSE) is monotone, so it preserves
+# ranks, but MSE is kept because it averages per-observation scores.
 scores_summary_variables <- summarise_scores(scores, by = "var_canonical")
 scores_summary_groups <- summarise_scores(scores, by = "element")
 
