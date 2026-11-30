@@ -40,6 +40,7 @@
 #|
 #| package_dependencies:
 #|   - cluster
+#|   - cli
 #|   - dplyr
 #|   - RcppTOML
 #|   - readr
@@ -133,9 +134,8 @@ outside_bounds <- map2_lgl(
   \(values, bounds) any(values < bounds[1] | values > bounds[2], na.rm = TRUE)
 )
 if (any(outside_bounds)) {
-  stop(
-    "Profiles fall outside global_profile_bounds: ",
-    paste(names(which(outside_bounds)), collapse = ", ")
+  cli::cli_abort(
+    "Profiles fall outside {.var global_profile_bounds}: {.field {names(which(outside_bounds))}}"
   )
 }
 
