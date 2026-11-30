@@ -166,6 +166,7 @@ stopifnot(
   all(maliau_check$mean_distance >= 0 & maliau_check$mean_distance <= 1)
 )
 
+# Calculate for the validation datasets
 validation_distance <- calculate_mean_distance(
   validation_matrix,
   maliau_matrix,
