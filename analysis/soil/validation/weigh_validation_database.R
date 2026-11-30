@@ -210,10 +210,7 @@ validation_weights <-
 
 # Validate weights
 stopifnot(
-  all(
-    validation_weights$weight >= 0 & validation_weights$weight <= 1,
-    na.rm = TRUE
-  )
+  all(validation_weights$weight >= 0 & validation_weights$weight <= 1)
 )
 
 
