@@ -80,6 +80,8 @@ validation_profile_path <-
 scenario_definition_path <-
   "data/derived/site/maliau/maliau_grid_definition.toml"
 validation_database_path <- "data/derived/soil/validation/database_combined"
+weighted_database_path <-
+  "data/derived/soil/validation/database_combined_weighted"
 
 
 # Global profile bounds and covariate weights -------------------------------
@@ -265,10 +267,8 @@ if (nrow(unweighted_rows) > 0) {
   ))
 }
 
-# write the weighted database
+# Clear old partitions so removed or renamed datasets do not persist
+unlink(weighted_database_path, recursive = TRUE)
 validation_database_weighted |>
   group_by(dataset) |>
-  write_dataset(
-    "data/derived/soil/validation/database_combined_weighted",
-    format = "parquet"
-  )
+  write_dataset(weighted_database_path, format = "parquet")
