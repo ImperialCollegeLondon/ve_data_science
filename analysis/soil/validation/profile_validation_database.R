@@ -142,11 +142,7 @@ validation_profiles <- portfolio_long(
 )
 
 
-# Save prepared profiles ---------------------------------------------------
-
-if (file.exists(validation_portfolio_path)) {
-  unlink(validation_portfolio_path)
-}
+# Save validation dataset profiles --------------------------------------------
 
 write_portfolio(validation_portfolio, validation_portfolio_path)
 write_csv(validation_profiles, validation_profile_path)
