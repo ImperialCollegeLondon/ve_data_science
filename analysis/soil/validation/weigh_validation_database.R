@@ -2,15 +2,13 @@
 #| title: Weigh soil validation observations
 #|
 #| description: |
-#|     This R script calculates environmental similarity weights for soil
+#|     This R script calculates distance-based weights for soil
 #|     validation datasets against the maliau_2 reference distribution. Each
 #|     validation dataset is compared with every Maliau grid-cell profile using
-#|     a Gower distance scaled by fixed global covariate bounds.
-#|
-#|     Applicability is one minus the distance to the nearest Maliau profile;
-#|     representativeness is mean similarity to all Maliau profiles. Missing
-#|     covariates are omitted and remaining weights are rescaled. Locations
-#|     inside or on the maliau_2 grid receive a final weight of 1.
+#|     a Gower distance scaled by fixed global covariate bounds, the weighed by
+#|     1 - mean Gower distance = mean Gower similarity.
+#|     Mean distance is the average Gower distance to all Maliau grids.
+#|     Locations inside or on the maliau_2 grid receive a final weight of 1.
 #|
 #| virtual_ecosystem_module: Soil
 #|
@@ -38,8 +36,7 @@
 #|     path: data/derived/soil/validation/soil_validation_weights.csv
 #|     description: |
 #|       One row per validation location-date window, with longitude, latitude,
-#|       time_start, time_end, applicability, representativeness, inside_grid,
-#|       and final weight.
+#|       time_start, time_end, mean_distance, inside_grid, and final weight.
 #|
 #| source_files:
 #|
@@ -52,9 +49,8 @@
 #|
 #| usage_notes: |
 #|     Run after analysis/site/profile_maliau_2.R and
-#|     profile_validation_database.R. Join the output to the validation database
-#|     by longitude, latitude, time_start, and time_end. Spatial-distance decay
-#|     and land-use penalties are not yet applied (see issue #816 and #853).
+#|     analysis/site/profile_validation_database.R. Spatial-distance decay
+#|     and land-use penalties are not yet applied (see Issue #816 and #853).
 #| ---
 
 library(tidyverse)
@@ -76,13 +72,14 @@ validation_weight_path <-
 
 # Global profile bounds and covariate weights -------------------------------
 
-# Gower distance divides each covariate difference by the covariate range.
+# Gower distance normalises each covariate difference by the covariate range.
 # Fixed global bounds set that range to keep distances comparable across
 # validation databases. Precipitation and SOC have no published global range;
 # their empirical global maxima are rounded up.
 # NOTE: Global bounds shrink distances because Maliau and the validation sites
-# span a small part of each range, so most applicability values are close to 1.
-# The choice of global_profile_bounds remains open for discussion (issue #816).
+# span a small part of each global range. The choice of global_profile_bounds
+# remains open for discussion (issue #816).
+
 global_profile_bounds <- tibble(
   elevation_mean = c(-512, 8768), # m; NASADEM estimated min and max
   humanfootprint_mean = c(0, 50), # index range (Mu et al. 2022)
@@ -99,9 +96,14 @@ covariate_weights <- c(
 )
 
 
-# Summarise one profile per asset -------------------------------------------
+# Summarise one profile per data point ---------------------------------------
 
-# Temporal indicators are averaged over each asset's observation window.
+# Temporal indicators are averaged over each data point's observation window.
+# I considered not averaging across time but deferred this to simplify the
+# prototyping of validation weights now; see more thoughts in
+# https://github.com/ImperialCollegeLondon/ve_data_science/issues/816#issuecomment-7266300452
+
+# helper function
 summarise_profiles <- function(profiles, ...) {
   profiles |>
     group_by(assetid, ..., variable) |>
@@ -110,6 +112,7 @@ summarise_profiles <- function(profiles, ...) {
     pivot_wider(names_from = variable, values_from = value)
 }
 
+# average Maliau 2 and validation dataset profiles
 maliau_profiles <-
   read_csv(maliau_profile_path, show_col_types = FALSE) |>
   summarise_profiles()
@@ -122,7 +125,8 @@ covariates <- names(global_profile_bounds)
 maliau_matrix <- as.matrix(maliau_profiles[covariates])
 validation_matrix <- as.matrix(validation_profiles[covariates])
 
-# Values outside the bounds would give covariate distances above 1.
+# Values outside the bounds would give covariate distances above 1 (invalid).
+# Check and stop if any data point fall outside the bounds.
 outside_bounds <- map2_lgl(
   as.data.frame(rbind(maliau_matrix, validation_matrix)),
   global_profile_bounds,
@@ -135,12 +139,12 @@ if (any(outside_bounds)) {
 }
 
 
-# Calculate environmental similarity ----------------------------------------
+# Calculate environmental distance ------------------------------------------
 
-# Reference-by-profile Gower distances scaled by the fixed global bounds.
-# Covariates missing from a profile are dropped and the remaining weights
-# rescaled.
-calculate_similarity <- function(profiles, reference, bounds, weights) {
+# Validation dataset-to-Maliau Gower distances
+
+# helper function
+calculate_mean_distance <- function(profiles, reference, bounds, weights) {
   distances <- proxy::dist(
     reference,
     profiles,
@@ -149,26 +153,22 @@ calculate_similarity <- function(profiles, reference, bounds, weights) {
     ranges = map_dbl(bounds, \(x) diff(range(x)))
   )
   tibble(
-    applicability = 1 - apply(distances, 2, min),
-    representativeness = 1 - colMeans(distances)
+    mean_distance = colMeans(distances)
   )
 }
 
-# Every Maliau cell matches itself, so applicability must be exactly 1.
-maliau_check <- calculate_similarity(
+# Check: Mean distances to the Maliau portfolio if self must be between 0 and 1.
+maliau_check <- calculate_mean_distance(
   maliau_matrix,
   maliau_matrix,
   global_profile_bounds,
   covariate_weights
 )
 stopifnot(
-  all(maliau_check$applicability == 1),
-  all(
-    maliau_check$representativeness > 0 & maliau_check$representativeness <= 1
-  )
+  all(maliau_check$mean_distance >= 0 & maliau_check$mean_distance <= 1)
 )
 
-validation_similarity <- calculate_similarity(
+validation_distance <- calculate_mean_distance(
   validation_matrix,
   maliau_matrix,
   global_profile_bounds,
@@ -201,16 +201,16 @@ inside_grid <-
 
 # Combine weights -----------------------------------------------------------
 
-# TODO: Multiply by a spatial_similarity column once d0 is estimated (#816).
+# TODO: Apply spatial-distance decay once d0 is estimated (#816).
 # Distance to the boundary is 0 on the grid, so the inside_grid rule holds.
 
 validation_weights <-
   validation_profiles |>
   select(longitude, latitude, time_start, time_end) |>
-  bind_cols(validation_similarity) |>
+  bind_cols(validation_distance) |>
   mutate(
     inside_grid = inside_grid,
-    weight = if_else(inside_grid, 1, applicability)
+    weight = if_else(inside_grid, 1, 1 - mean_distance)
   )
 
 stopifnot(
