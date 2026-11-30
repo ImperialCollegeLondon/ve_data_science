@@ -650,7 +650,7 @@ are excluded, the build stops.
 [Back to workflow overview](#workflow-overview).
 
 Use
-[analysis/soil/validation/combine_validation_database.R](analysis/soil/validation/combine_validation_database.R)
+[analysis/soil/validation/build_soil_validation_database.R](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/build_soil_validation_database.R)
 as a reference workflow.
 
 `join_ve_outputs()` takes the validation database and VE scenario outputs from a
