@@ -34,7 +34,7 @@
 #|
 #| source_files:
 #|   - name: validation_weight.R
-#|     path: tools/R/R/
+#|     path: tools/R/R/validation_weight.R
 #|     description: Environmental profiling functions.
 #|
 #| package_dependencies:

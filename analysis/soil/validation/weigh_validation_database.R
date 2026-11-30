@@ -5,8 +5,8 @@
 #|     This R script calculates distance-based weights for soil
 #|     validation datasets against the maliau_2 reference distribution. Each
 #|     validation dataset is compared with every Maliau grid-cell profile using
-#|     a Gower distance scaled by fixed global covariate bounds, the weighed by
-#|     1 - mean Gower distance = mean Gower similarity.
+#|     a Gower distance scaled by fixed global covariate bounds, then weighted
+#|     by 1 - mean Gower distance = mean Gower similarity.
 #|     Mean distance is the average Gower distance to all Maliau grids.
 #|     Locations inside or on the maliau_2 grid receive a final weight of 1.
 #|
@@ -60,8 +60,9 @@
 #|
 #| usage_notes: |
 #|     Run after analysis/site/profile_maliau_2.R and
-#|     analysis/site/profile_validation_database.R. Spatial-distance decay
-#|     and land-use penalties are not yet applied (see Issue #816 and #853).
+#|     analysis/soil/validation/profile_validation_database.R. Spatial-distance
+#|     decay and land-use penalties are not yet applied (see Issue #816 and
+#|     #853).
 #| ---
 
 library(tidyverse)
@@ -137,7 +138,7 @@ maliau_matrix <- as.matrix(maliau_profiles[covariates])
 validation_matrix <- as.matrix(validation_profiles[covariates])
 
 # Values outside the bounds would give covariate distances above 1 (invalid).
-# Check and stop if any data point fall outside the bounds.
+# Check and stop if any data point falls outside the bounds.
 outside_bounds <- map2_lgl(
   as.data.frame(rbind(maliau_matrix, validation_matrix)),
   global_profile_bounds,
@@ -168,7 +169,8 @@ calculate_mean_distance <- function(profiles, reference, bounds, weights) {
   )
 }
 
-# Check: Mean distances to the Maliau portfolio if self must be between 0 and 1.
+# Check: Mean distances of the Maliau portfolio to itself must be between 0
+# and 1.
 maliau_check <- calculate_mean_distance(
   maliau_matrix,
   maliau_matrix,
@@ -247,6 +249,21 @@ validation_database_weighted <-
     relationship = "many-to-one",
     unmatched = "error"
   )
+
+# `unmatched = "error"` only checks the weights table. Database rows outside
+# the simulation window are not profiled, so the left join leaves them NA.
+unweighted_rows <- filter(validation_database_weighted, is.na(weight))
+if (nrow(unweighted_rows) > 0) {
+  cli::cli_abort(c(
+    "{nrow(unweighted_rows)} database row{?s} {?has/have} no weight.",
+    "i" = paste(
+      "{.file profile_validation_database.R} profiles only observations",
+      "inside the {.val {scenario}} simulation window."
+    ),
+    "i" = "Affected dataset{?s}: {.val {unique(unweighted_rows$dataset)}}.",
+    "x" = "Remove or profile these rows before writing the weighted database."
+  ))
+}
 
 # write the weighted database
 validation_database_weighted |>
