@@ -1,4 +1,80 @@
 # Change log of maliau_2 scenario input data and config
+
+2026-11-27
+- Module: Animal
+- Author: Siti Nor Baizurah
+- Files changed:
+  - data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level5.csv
+- Changes made:
+  - herbivorous_subterranean_semelparous_nymphs: diet changed from wood to
+    detritus, with vertical_occupancy soil. A wood-only diet matches no food
+    resource in VE and stops the model at setup.
+  - herbivorous_terrestrial_termites, herbivorous_terrestrial_subterranean_larvae
+    and detrital_soil_macrofauna: diet changed from detritus_wood to detritus.
+    VE has no wood pool, but wood counts as a separate herbivory foraging
+    channel, so these FGs lost half their foraging time with
+    no food.
+  - All other FG definitions unchanged.
+- References:
+  - virtual_ecosystem Issue #1953
+  - virtual_ecosystem PR #1971 (foraging time split by channel)
+
+2026-11-23
+
+2026-12-01
+- Module: Soil
+- Author: Hao Ran Lai
+- Files changed:
+  - data/scenarios/maliau/maliau_2/config/main/soil_config.toml
+- Changes made:
+  - Move the microbial and enzyme data paths to come before the core data paths
+    so they are read as soil, not core, data
+- References:
+  - NA
+
+- Module: Plant
+- Author: Arne Scheire
+- Files changed:
+  - data/scenarios/maliau/maliau_2/config/main/plant_config
+- Changes made:
+  - The paths to plant data files in plant_config were changed from  ../data to ../../data/main.
+- References:
+  - Issue #815
+
+2026-11-25
+- Module: Soil
+- Author: Hao Ran Lai
+- Files changed:
+  - data/scenarios/maliau/maliau_2/config/main/soil_config.toml
+- Changes made:
+  - Updated microbial config file paths so that the correctly points to the
+    right data files in `../../data/main/`
+- References:
+  - PR #835
+
+2026-11-24
+- Module: Animal
+- Author: Siti Nor Baizurah
+- Files changed:
+  - data/scenarios/maliau/maliau_2/data/animal_functional_groups_Maliau_level1.csv
+  - data/scenarios/maliau/maliau_2/data/animal_functional_groups_Maliau_level2.csv
+  - data/scenarios/maliau/maliau_2/data/animal_functional_groups_Maliau_level3.csv
+  - data/scenarios/maliau/maliau_2/data/animal_functional_groups_Maliau_level5.csv
+  - data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level1.csv
+  - data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level2.csv
+  - data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level3.csv
+  - data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level5.csv
+  - data/scenarios/maliau/maliau_2/config/animal_config.toml
+  - data/scenarios/maliau/maliau_2/config/main/animal_config.toml
+- Changes made:
+  - Animal functional group input data files (levels 1, 2, 3 and 5) were
+    moved from data to data/main folder. File contents unchanged.
+  - Animal config file was moved from config to config/main folder.
+  - Updated functional_group_definitions_path in animal_config.toml to
+    "../../data/main/animal_functional_groups_Maliau_level5.csv".
+- References:
+  - PR #760
+
 2026-11-24
 - Module: Abiotic, hydrology, soil, litter
 - Author: Lelavathy, Hao Ran Lai
