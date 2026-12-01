@@ -20,6 +20,18 @@
   - virtual_ecosystem PR #1971 (foraging time split by channel)
 
 2026-11-23
+
+2026-12-01
+- Module: Soil
+- Author: Hao Ran Lai
+- Files changed:
+  - data/scenarios/maliau/maliau_2/config/main/soil_config.toml
+- Changes made:
+  - Move the microbial and enzyme data paths to come before the core data paths
+    so they are read as soil, not core, data
+- References:
+  - NA
+
 - Module: Plant
 - Author: Arne Scheire
 - Files changed:
