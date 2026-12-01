@@ -569,26 +569,42 @@ data points that fall within the scenario simulation period for now.
 
 Next, each validation profile is then compared with every `maliau_2`
 grid-cell profile using a Gower distance, with equal covariate weights.
-The similarity weight is 1 minus the mean Gower distance to all Maliau
-grid cells, and locations inside or on the `maliau_2` grid receive a
-fixed weight of 1. This is open for discussion.
+The similarity weight is **1 minus the mean Gower distance** to all
+Maliau grid cells, and locations inside or on the `maliau_2` grid
+receive a fixed weight of 1. This is open for discussion.
 
 > [!NOTE]
 >
 > ### Why Gower distance
 >
-> The Euclidean or Mahalanobis distance are good candidates, but Gower
-> distance handles continuous and categorical covariates in the same
-> calculation, each scaled to its own range. Such a flexibility matters
-> here because future covariate sets may mix continuous variables
-> (e.g. elevation, precipitation) with categorical ones (e.g. soil type,
-> land-use class) without needing a separate distance metric per
-> variable type.
+> Euclidean and Mahalanobis distances are also good candidates, but
+> Gower distance handles continuous and categorical covariates in the
+> same calculation, each scaled to its own range. Such a flexibility
+> matters here because future covariate sets may mix continuous
+> variables (e.g. elevation, precipitation) with categorical ones
+> (e.g. soil type, land-use class) without needing a separate distance
+> metric per variable type.
 >
 > # Scaling decision
 >
-> Gower distance normalises each covariate difference by that
-> covariate’s range; here the ranges come from fixed global bounds.
+> Gower distance $d_{ij}$ normalises the difference in each $k$-th
+> covariate $x_{.k}$ by that covariate’s range $R_k$: $$
+> d_{ij} = \frac{1}{p} \sum_{k=1}^{p} \frac{|x_{ik} - x_{jk}|}{R_k}
+> $$ where $p$ is the number of covariates. We have two choices for the
+> normalisation range $R_k$, and it matters as explained below. First,
+> we could define $R_k$ as the empirical range within the validation
+> database. For example, if the validation database contains
+> observations under monthly rainfall or 100–300 mm, then $R_k$ for
+> rainfall is 200 mm. However, we will need to update this normalisation
+> range as soon as we add a new validation data point *outside* of this
+> range, i.e., this approach is not stable. A second alternative is to
+> use a global range, e.g., the rainfall range of all terrestrial grid;
+> this range will accommodate any validation data point that we may add
+> in the future. However, a huge downside of using the global range is
+> that it shrinks every site’s Gower distance to very small values
+> (close to zero), because the global range $R_k$ tends to be large;
+> large denominator shrinks the values. This means that Gower
+> *similarity* tends to be very large (close to 1).
 >
 > ``` r
 > validation_database |>
@@ -616,35 +632,28 @@ fixed weight of 1. This is open for discussion.
 >      9 nottingham_2021    14             0      0.969         0.969      0.969
 >     10 riutta_2021        22             0      0.954         0.976      0.994
 >
-> Every dataset has weights between about 0.94 and 1, and only one
-> location (12 rows of `dobert_2019`) lies inside the grid. The main
-> reason for this narrow spread is the global bounds. Maliau and the
-> validation sites together span only 5–22% of each global covariate
-> range, so every covariate difference is divided by a range 5–20 times
-> wider than the spread we actually observe. Even Maliau grid cells
-> compared with each other have a mean Gower distance of only about
-> 0.007. I kept global bounds because they keep weights comparable
-> across validation databases, but the choice is still open
+> The global range is what I used in this prototype. As a result, every
+> dataset has weights between about 0.94 and 1, and only one location
+> (12 rows of `dobert_2019`) lies inside the grid. The main reason for
+> this narrow spread is the global bounds. Maliau and the validation
+> sites together span only 5–22% of each global covariate range, so
+> every covariate difference is divided by a range 5–20 times wider than
+> the spread we actually observe. I kept global bounds because they keep
+> weights comparable across validation databases, but the choice is
+> still open
 > ([\#816](https://github.com/ImperialCollegeLondon/ve_data_science/issues/816)).
 >
-> As a sensitivity check (not shown), I replaced the global bounds with
-> the observed range of the Maliau and validation profiles. The weights
-> then spread to about 0.60–0.94, but the weighted MAPE (on finite
-> pointwise APE) still shifted by less than 3 percentage points for most
-> variables. The exception was N<sub>2</sub>O emission, which shifted by
-> about 18 percentage points against a MAPE of several hundred percent.
-> So tighter bounds alone do not make the weighting matter much: all
-> validation sites are environmentally similar to Maliau on these four
-> covariates.
+> I don’t think changing to another (dis)similarity index can circumvent
+> this decision point. Euclidean and Mahalanobis distances, for example,
+> also require some scaling to place all covariates in the same
+> multivariate space.
 
 #### Weighted versus unweighted scores
 
 We take the same pointwise scores from the previous section and compare
 their unweighted mean (MAE, MSE, MAPE as before) against the weighted
-mean, using `weight` as the weighting vector. `MAE_diff`, `MSE_diff` and
-`MAPE_diff` are the weighted minus unweighted score; positive values
-mean the model scores worse at Maliau-like sites, negative values mean
-it scores better there.
+mean, using `weight` as the weighting vector. This step is reproducible
+if we change the normalisation range of Gower.
 
 ``` r
 scores_weighted <-
@@ -655,8 +664,6 @@ scores_weighted <-
     relationship = "one-to-one",
     unmatched = "error"
   )
-
-stopifnot(!anyNA(scores_weighted$weight))
 
 summarise_weighted_scores <- function(scores, by) {
   scores |>
@@ -670,11 +677,6 @@ summarise_weighted_scores <- function(scores, by) {
         )
       ),
       .groups = "drop"
-    ) |>
-    mutate(
-      MAE_diff = MAE_weighted - MAE_unweighted,
-      MSE_diff = MSE_weighted - MSE_unweighted,
-      MAPE_diff = MAPE_weighted - MAPE_unweighted
     )
 }
 
@@ -683,109 +685,81 @@ weighted_summary_variables <-
 weighted_summary_groups <-
   summarise_weighted_scores(scores_weighted, "element")
 
-weighted_summary_groups
-```
+score_order <- c("MAE", "MSE", "MAPE")
 
-```text
-# A tibble: 3 × 10
-  element MAE_unweighted MAE_weighted MSE_unweighted  MSE_weighted
-  <chr>            <dbl>        <dbl>          <dbl>         <dbl>
-1 C            102.         102.       388147.       389502.      
-2 N              4.44         4.43        919.          920.      
-3 P              0.00602      0.00604       0.000656      0.000658
-# ℹ 5 more variables: MAPE_unweighted <dbl>, MAPE_weighted <dbl>,
-#   MAE_diff <dbl>, MSE_diff <dbl>, MAPE_diff <dbl>
-```
+weighted_summary_variables_long <-
+  weighted_summary_variables |>
+  left_join(
+    distinct(scores, var_canonical, element),
+    by = "var_canonical",
+    relationship = "one-to-one"
+  ) |>
+  pivot_longer(
+    -c(var_canonical, element),
+    names_to = c("score", "weighting"),
+    names_sep = "_"
+  ) |>
+  pivot_wider(names_from = weighting) |>
+  mutate(score = factor(score, levels = score_order))
 
-Quick look at the element-level summary above, and the variable-level
-summary below:
+weighted_summary_groups_long <-
+  weighted_summary_groups |>
+  pivot_longer(
+    -element,
+    names_to = c("score", "weighting"),
+    names_sep = "_"
+  ) |>
+  pivot_wider(names_from = weighting) |>
+  mutate(score = factor(score, levels = score_order))
 
-``` r
-weighted_summary_variables
-```
-
-```text
-# A tibble: 15 × 10
-   var_canonical         MAE_unweighted MAE_weighted MSE_unweighted MSE_weighted
-   <chr>                          <dbl>        <dbl>          <dbl>        <dbl>
- 1 dissolved_phosphorus      0.0125          1.25e-2       1.36e- 3     1.36e- 3
- 2 soil_n_pool_ammonium…     0.00000851      8.50e-6       1.54e- 9     1.54e- 9
- 3 soil_n_pool_inorgani…     0.000838        8.38e-4       1.15e- 6     1.15e- 6
- 4 soil_n_pool_nitrate_…     0.00000254      2.54e-6       1.49e-11     1.49e-11
- 5 soil_nitrous_oxide_e…     0.00000133      1.33e-6       1.35e-11     1.34e-11
- 6 soil_p_pool_labile_p…     0.00000284      2.84e-6       1.54e-11     1.54e-11
- 7 soil_respiration          0.00366         3.66e-3       1.35e- 5     1.35e- 5
- 8 soil_respiration_CO2…     0.00314         3.14e-3       1.47e- 5     1.47e- 5
- 9 soil_respiration_CO2…     0.416           4.16e-1       1.86e- 1     1.86e- 1
-10 total_soil_c_per_area     4.33            4.33e+0       2.58e+ 1     2.59e+ 1
-11 total_soil_c_per_mass     4.08            4.08e+0       8.94e+ 1     8.96e+ 1
-12 total_soil_c_per_vol…  2058.              2.06e+3       7.85e+ 6     7.89e+ 6
-13 total_soil_n_per_mass     0.211           2.11e-1       1.90e- 1     1.91e- 1
-14 total_soil_n_per_vol…    25.1             2.50e+1       5.21e+ 3     5.19e+ 3
-15 total_soil_p_per_mass     0.000145        1.45e-4       4.17e- 8     4.18e- 8
-# ℹ 5 more variables: MAPE_unweighted <dbl>, MAPE_weighted <dbl>,
-#   MAE_diff <dbl>, MSE_diff <dbl>, MAPE_diff <dbl>
-```
-
-> [!NOTE]
->
-> ### NA and Inf propagate the same way as in the unweighted summary
->
-> `weighted.mean()` propagates `NA` exactly like `mean()`, so the
-> `soil_respiration` row stays `NA` (the same `riutta_2021`
-> zero-observation issue noted earlier) and the two variables with `Inf`
-> MAPE stay `Inf`. This is why the C and N element-level rows are
-> `NA`/`Inf` for MAPE even though most of their constituent variables
-> are finite — one affected variable is enough to contaminate the whole
-> group.
-
-Because the weights barely vary (see above), the weighted scores barely
-move: `MAE_diff` and `MSE_diff` are negligible relative to the
-unweighted magnitudes, and `MAPE_diff` (the scale-free score, finite for
-12 of 15 variables) is below 0.2 percentage points everywhere. The plot
-below ranks variables by this shift.
-
-> [!NOTE]
->
-> ### Why near-constant weights cannot move the scores
->
-> For pointwise scores $x_i$ and weights $w_i$, the weighted minus
-> unweighted mean is exactly
->
-> $$ \frac{\sum_i w_i x_i}{\sum_i w_i} - \bar{x} = \frac{\text{Cov}(w, x)}{\bar{w}}, $$
->
-> where $\text{Cov}$ is the population covariance. The difference is
-> small when weights barely vary or when they are unrelated to the
-> scores. Here the weights have a standard deviation of only about
-> 0.005, so the covariance, and therefore every `_diff` column, is close
-> to zero regardless of how large the errors are.
-
-``` r
-weighted_summary_variables |>
-  filter(is.finite(MAPE_diff)) |>
-  mutate(var_canonical = fct_reorder(var_canonical, MAPE_diff)) |>
-  ggplot(aes(MAPE_diff, var_canonical)) +
-  geom_vline(xintercept = 0, colour = "grey60") +
-  geom_point(size = 2.5) +
-  labs(x = "MAPE (weighted \u2212 unweighted)", y = NULL) +
+ggplot(
+  weighted_summary_variables_long,
+  aes(unweighted, weighted, colour = element)
+) +
+  geom_abline(linetype = "dashed", colour = "grey60") +
+  geom_point(alpha = 0.7, size = 2.5) +
+  geom_text_repel(
+    aes(label = var_canonical),
+    size = 2.5,
+    colour = "grey30",
+    segment.colour = "grey70",
+    show.legend = FALSE
+  ) +
+  geom_point(
+    data = weighted_summary_groups_long,
+    aes(fill = element),
+    shape = 21,
+    size = 5,
+    colour = "black",
+    stroke = 1
+  ) +
+  geom_text_repel(
+    data = weighted_summary_groups_long,
+    aes(label = element),
+    colour = "black",
+    show.legend = FALSE
+  ) +
+  scale_x_log10() +
+  scale_y_log10() +
+  facet_wrap(vars(score), scales = "free") +
+  labs(x = "Unweighted score", y = "Weighted score", colour = "Element") +
+  guides(fill = "none") +
   theme_bw() +
-  theme(panel.grid.minor = element_blank())
+  theme(panel.grid.minor = element_blank(), legend.position = "bottom")
 ```
 
-![](weighted-mape-diff-1.png)
+![](weighted-scores-1.png)
 
-None of the variables flip sign by more than a fraction of a percentage
-point, so weighting does not reorder variables here. This is a property
+Since the weights barely vary (very close to the 1:1 lines), weighting
+does not meaningfully change or reorder the scores. This is a property
 of the current weights rather than evidence that weighting is
-unimportant in general: a weighting with more contrast between datasets
-(e.g. with the spatial-distance decay planned in \#853) would pull the
-weighted scores further from the unweighted ones. The main value of this
-section is therefore the workflow itself — joining weights onto
-pointwise scores and re-aggregating with `weighted.mean()` — which we
-can reuse once weightage feeds into calibration as flagged in the
-previous section.
+unimportant in general. The main value of this section is therefore the
+workflow itself — joining weights onto pointwise scores and
+re-aggregating with `weighted.mean()` — which we can reuse once
+weightage feeds into calibration. It also reveals that the weight’s
+normalisation range requires a group discussion.
 
-### Where do the errors come from?
+## Where do the errors come from?
 
 The scores tell us *which* variables score badly, but not *why*. To
 decide next steps, we want to know whether a bad score comes from the
