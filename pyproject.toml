@@ -37,12 +37,12 @@ dependencies = [
   "matplotlib>=3.10,<4",
   "numpy>=2.5.2,<3",
   "pre-commit>=4.6.2,<5",
-  "pymupdf4llm>=0.0.27,<2.2",
+  "pymupdf4llm>=0.0.27,<2.3",
   "pyproj>=3.7.1,<4",
   "pyprojroot>=0.3.0",
   "pytest>=9.1.1",
   "pyyaml>=6.0.2,<7",
-  "radian>=0.6.13,<0.8",
+  "radian>=0.6.13,<0.9",
   "rasterio>=1.5.1,<2",
   "rioxarray>=0.23.0,<0.24",
   "requests>=2.32.5,<3",
@@ -76,10 +76,6 @@ dev = ["virtual-ecosystem"]
 # useful outside of testing and development; this will likely be removed once
 # the release version on PyPI is always tested to be stable
 dev-pinned = ["virtual-ecosystem"]
-# a specific PR version of VE by GitHub commit hash, this is used to test
-# if the PR version of VE is working with the newly prepared input data
-dev-PR1889 = ["virtual-ecosystem"]
-
 [tool.ruff]
 line-length = 88
 
@@ -118,7 +114,6 @@ conflicts = [
   [
     { group = "dev" },
     { group = "dev-pinned" },
-    { group = "dev-PR1889" },
   ],
 ]
 
@@ -126,5 +121,4 @@ conflicts = [
 virtual-ecosystem = [
   { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git", group = "dev" },
   { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git", rev = "2febd6bd0732eeda6f70f7aa413e40b560d74c54", group = "dev-pinned" },
-  { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git", rev = "72f8724629ee8fbbddadac460a2c2abd6c483f68", group = "dev-PR1889" },
 ]
