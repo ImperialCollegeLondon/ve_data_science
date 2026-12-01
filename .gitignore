@@ -18,6 +18,8 @@
 data/primary/*
 !data/primary/site/
 !data/primary/site/gazetteer.geojson
+!data/primary/animal/
+!data/primary/animal/functional_group/
 !data/primary/animal/functional_group/TraitMatrix_SAFE_Functional_Groups_template.csv
 
 # Derived data

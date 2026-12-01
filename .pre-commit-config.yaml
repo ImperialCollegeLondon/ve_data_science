@@ -17,6 +17,7 @@ repos:
         files: ^mkdocs\.yml$
         args: [--unsafe]
       - id: check-added-large-files
+        exclude: ^data/primary/animal/functional_group/TraitMatrix_SAFE_Functional_Groups_template\.csv$
       - id: check-merge-conflict
       - id: debug-statements
   - repo: https://github.com/astral-sh/ruff-pre-commit
