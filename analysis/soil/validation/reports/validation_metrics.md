@@ -544,7 +544,7 @@ sets may mix continuous variables (e.g. elevation, precipitation) with
 categorical ones (e.g. soil type, land-use class) without needing a separate
 distance metric for each variable type.
 
-## Scaling decision
+### Scaling decision
 
 Gower distance $d_{ij}$ normalises the difference in each kth covariate $x_{.k}$
 by that covariate's range $R_k$:
@@ -596,7 +596,7 @@ decision point. Euclidean and Mahalanobis distances, for example, also require
 some scaling to place all covariates in the same multivariate space.
 :::
 
-### Weighted versus unweighted scores
+#### Weighted versus unweighted scores
 
 We take the same pointwise scores from the previous section and compare their
 unweighted mean (MAE, MSE, and MAPE, as before) with the weighted mean, using

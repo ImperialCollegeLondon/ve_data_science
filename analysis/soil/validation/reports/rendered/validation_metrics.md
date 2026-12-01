@@ -602,7 +602,7 @@ receive a fixed weight of 1. This is open for discussion.
 > (e.g. soil type, land-use class) without needing a separate distance
 > metric for each variable type.
 >
-> # Scaling decision
+> ### Scaling decision
 >
 > Gower distance $d_{ij}$ normalises the difference in each kth
 > covariate $x_{.k}$ by that covariate’s range $R_k$:
