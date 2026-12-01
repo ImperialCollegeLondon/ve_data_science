@@ -1,9 +1,24 @@
-# Towards cross-module validation metrics
+# Towards cross-module (weighted) validation metrics
 
 Lai, Hao Ran
 2026-12-01
 
 ## Abstract
+
+1. **Start with absolute error, square error, and absolute percentage
+   error** as complementary **proper** scores.
+2. Absolute percentage error is proper and can compare across modules
+   or variables, but downsides is positive-support only. Other
+   relativised scores suffer from the same issue, or may not be proper.
+3. Weighted score pipeline is in place, but need to decide on the range
+   normalisation of Gower similarity.
+4. Decisions needed:
+
+- [ ] Zero and negative VE data variables
+- [ ] Aggregation level of scores: per variable, module, or others
+- [ ] Select weighting covariates
+- [ ] Gower scaling range
+- [ ] Spatial distance in weighting
 
 ## Background
 
@@ -758,169 +773,3 @@ workflow itself — joining weights onto pointwise scores and
 re-aggregating with `weighted.mean()` — which we can reuse once
 weightage feeds into calibration. It also reveals that the weight’s
 normalisation range requires a group discussion.
-
-## Where do the errors come from?
-
-The scores tell us *which* variables score badly, but not *why*. To
-decide next steps, we want to know whether a bad score comes from the
-data (a harmonisation or variable-mapping gap), from the model (a bias
-or missing variability), or from how far ahead VE is forecasting.
-
-I first tried a regression tree of pointwise error on continuous
-covariates that can be joined back to `scores`: forecast horizon (years
-from the `maliau_2` simulation start to the observation), observation
-window length, environmental distance to Maliau (`mean_distance`), and
-VE predictive spread. The tree explained about 80% of the variance, but
-each leaf was essentially one dataset–variable pair, because these
-covariates are nearly constant within a dataset. The tree therefore
-relabelled datasets rather than revealing new structure, so I replaced
-it with a direct diagnostic per dataset–variable pair:
-
-- **Bias**: median of $\log_{10}(\hat{y}_{q50} / y)$. A value of $-1$
-  means VE is ten times too low. APE cannot show this because it
-  saturates at 1 for any under-prediction, so it cannot separate a
-  2-fold from a 1000-fold miss. The absolute log error is still
-  consistent for the predictive median, because the median is unchanged
-  by a log transform.
-- **Dispersion**: $\log_{10}$ of the observed 5–95% range across data
-  points divided by the median VE 5–95% range (spread across grid cells
-  and time steps in the matched window). A value above 0 means the
-  observations vary more than VE does.
-
-``` r
-# start_date of data/scenarios/maliau/maliau_2/config/config.toml
-simulation_start <- as.POSIXct("2010-01-01", tz = "UTC")
-
-error_diagnosis <-
-  validation_database |>
-  # log ratios need positive observations; this drops N2O uptake and a few
-  # zero fluxes
-  filter(value_canonical > 0) |>
-  summarise(
-    n = n(),
-    bias = median(log10(value_VE_q50 / value_canonical)),
-    dispersion = log10(
-      diff(quantile(value_canonical, c(0.05, 0.95))) /
-        median(value_VE_q95 - value_VE_q05)
-    ),
-    horizon_years = median(
-      time_length(
-        time_start + (time_end - time_start) / 2 - simulation_start,
-        "years"
-      )
-    ),
-    .by = c(dataset, var_canonical)
-  ) |>
-  left_join(distinct(scores, var_canonical, element), by = "var_canonical") |>
-  arrange(bias)
-
-error_diagnosis
-```
-
-```text
-# A tibble: 20 × 7
-   dataset         var_canonical      n    bias dispersion horizon_years element
-   <chr>           <chr>          <int>   <dbl>      <dbl>         <dbl> <chr>  
- 1 nottingham_2021 soil_respirat…    14 -2.80        1.85           6.06 C      
- 2 elias_2020      total_soil_n_…    20 -2.71        3.14           6.71 N      
- 3 dobert_2019     dissolved_pho…   297 -2.53        3.37           3.08 P      
- 4 elias_2020      total_soil_c_…    20 -2.44        3.27           6.71 C      
- 5 riutta_2021     soil_respirat…    11 -2.42        1.26           5.09 C      
- 6 drewer_2019_1b  soil_respirat…   298 -2.20        1.68           7.37 C      
- 7 drewer_2019     total_soil_n_…    56 -1.96        2.47           6.00 N      
- 8 drewer_2019_b   soil_respirat…   672 -1.81        1.50           6.00 C      
- 9 drewer_2019     total_soil_c_…    56 -1.53        2.46           6.00 C      
-10 drewer_2019_1b  soil_n_pool_n…   298 -0.957       2.10           7.37 N      
-11 drewer_2019_1b  soil_n_pool_a…   302 -0.698       1.91           7.37 N      
-12 miyamoto_2015   soil_n_pool_i…     3 -0.614       1.35           4.45 N      
-13 dobert_2019     total_soil_n_…   297 -0.221       0.688          3.08 N      
-14 burslem_2025    soil_p_pool_l…   300 -0.176       0.447          6.79 P      
-15 drewer_2019_1a  total_soil_n_…    47 -0.0584      0.300          7.37 N      
-16 riutta_2021     total_soil_c_…    11  0.232       0.236          5.09 C      
-17 drewer_2019_1b  soil_nitrous_…   295  0.242       0.790          7.37 N      
-18 drewer_2019_b   soil_nitrous_…   596  0.373       1.01           6.00 N      
-19 drewer_2019_1a  total_soil_c_…    47  0.489       0.219          7.37 C      
-20 elias_2020      total_soil_p_…    20  0.638       0.237          6.71 P      
-```
-
-``` r
-error_diagnosis |>
-  ggplot(aes(bias, dispersion, colour = element)) +
-  annotate(
-    "rect",
-    xmin = -1,
-    xmax = 1,
-    ymin = -Inf,
-    ymax = Inf,
-    fill = "grey90"
-  ) +
-  geom_vline(xintercept = 0, colour = "grey60") +
-  geom_hline(yintercept = 0, colour = "grey60") +
-  geom_point(aes(size = n)) +
-  geom_text_repel(
-    aes(label = paste(var_canonical, dataset, sep = "\n")),
-    size = 2.5,
-    lineheight = 0.8,
-    show.legend = FALSE
-  ) +
-  scale_size_area(max_size = 5) +
-  labs(
-    x = "Bias: median log10(VE / observed)",
-    y = "Dispersion: log10(observed range / VE range)"
-  ) +
-  theme_bw() +
-  theme(panel.grid.minor = element_blank())
-```
-
-![](error-diagnosis-plot-1.png)
-
-The grey band marks bias within one order of magnitude. Points outside
-it split into two kinds of gap:
-
-- **Data gaps (harmonisation).** The same variable disagrees by more
-  than an order of magnitude between datasets, even though VE predicts
-  similar values for both: `total_soil_c_per_mass` and
-  `total_soil_n_per_mass` (`drewer_2019_1a` vs `elias_2020`), and
-  `total_soil_n_per_volume` (`dobert_2019` vs `drewer_2019`). The
-  observed medians for `elias_2020` (C about 10, N about 0.66 kg
-  kg<sup>-1</sup>) and for `drewer_2019` C (about 1360 kg
-  m<sup>-3</sup>) are physically impossible, but they look plausible as
-  percentages. I suspect `unit_original` is wrong for these datasets.
-  They also sit high on the dispersion axis because a scale error
-  inflates the observed range as well.
-- **Model or mapping gaps.** Soil respiration is about 60–600 times too
-  low in all four independent datasets, in three different source units.
-  Because the datasets agree with each other, the problem is probably on
-  the VE side (the respiration output or its conversion to canonical
-  units). `dissolved_phosphorus` (`dobert_2019`) is about 300 times too
-  low; its source variable is `soilP`, which may be extractable soil P
-  rather than P in soil solution.
-
-Inside the grey band, nearly every point has dispersion above 0.
-Observed variation is up to about 100 times the VE spread for inorganic
-N pools, and about 10 times for N2O. Most validation points fall outside
-the `maliau_2` grid, so VE predictions pool all cells and cannot
-reproduce plot-level heterogeneity. This is a model gap in variability
-rather than in the mean, and it inflates every score regardless of bias.
-
-Forecast horizon ranges from about 3 to 7.4 years, but each dataset has
-a single horizon (except `drewer_2019_1b`, which spans about one year of
-sampling), so horizon is confounded with dataset. I see no trend of
-absolute bias with horizon, but the database cannot test it yet. The
-same applies to `mean_distance`, which spans a narrow range (see the
-weighted scores section).
-
-Suggested next steps, in order:
-
-1. Check `unit_original` for `elias_2020` and `drewer_2019` total C and
-   N, then rebuild the database and rescore. This is cheap and changes
-   the C and N element-level scores substantially.
-2. Trace the VE soil respiration output through to `kg m-2 day-1` to
-   separate a conversion bug from a genuine model bias.
-3. Confirm the variable mapping of `dobert_2019` `soilP` to
-   `dissolved_phosphorus`.
-4. Rerun scoring after these fixes and revisit under-dispersion of N
-   pools and N2O, for example by running VE on grids that cover the
-   validation sites.
-5. To test forecast horizon, rerun `maliau_2` with shifted start dates
-   so the same observations are scored at different horizons.
