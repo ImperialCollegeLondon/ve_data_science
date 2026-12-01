@@ -24,19 +24,19 @@ execute:
 
 ## Abstract
 
-1. **Start with absolute error, square error, and absolute percentage error** as
-   complementary **proper** scores.
+1. **Start with absolute error, squared error, and absolute percentage error**
+   as complementary **proper** scores.
 2. Absolute percentage error is proper and can compare across modules or
-   variables, but downsides is positive-support only. Other relativised scores
-   suffer from the same issue, or may not be proper.
-3. Weighted score pipeline is in place, but need to decide on the range
+   variables, but it requires positive-support data. Other relativised scores
+   suffer from the same issue or may not be proper.
+3. The weighted-score pipeline is in place, but we need to decide on the range
    normalisation of Gower similarity.
 4. Decisions needed:
-   - [ ] Zero and negative VE data variables
-   - [ ] Aggregation level of scores: per variable, module, or others
-   - [ ] Select weighting covariates
-   - [ ] Gower scaling range
-   - [ ] Spatial distance in weighting
+    - [ ] Zero and negative VE data variables
+    - [ ] Aggregation level of scores: per variable, module, or others
+    - [ ] Select weighting covariates
+    - [ ] Gower scaling range
+    - [ ] Spatial distance in weighting
 
 ## Background
 
@@ -45,16 +45,16 @@ compare results. While it's easy to select metrics for a single variable, it's
 much harder for multiple variables or multiple modules because of their vastly
 different scales. This report focuses on the latter problem.
 
-I will refer to "validation metrics" more formally as "scores" from hereon.
+I will refer to "validation metrics" more formally as "scores" from here on.
 
-Scoring validations is the last step in the validation workflow. Ideally, this
-step fulfils the following criteria:
+Scoring validation results is the last step in the validation workflow. Ideally,
+this step fulfils the following criteria:
 
 - Builds on published packages: less bespoke, less error-prone, more established
-- The packages can flexibly extend from point forecast to distributional
-  forecast: we are doing point forecast (scoring point predictions to point
-  observations), but VE is slightly stochastic, so we want the flexibility in
-  case we want to score sample predictions to point observations
+- The packages can flexibly extend from point forecasts to distributional
+  forecasts: we currently score point predictions against point observations,
+  but VE is somewhat stochastic, so we want the option to score predictive
+  samples against point observations
 - Scores should be **proper**, if not strictly proper
 
 ::: {.callout-note}
@@ -69,21 +69,21 @@ forecasts report that summary of the predictive distribution. For example, a
 score designed for the mean rewards forecasting the mean --- not the median.
 Otherwise, comparisons are misleading.
 
-Must we use a score that is proper? No, but over the past few years I am seeing
-a trend in ecology that picks up such a criterion from more mature fields, such
-as metereology and epidemiology. I think limiting ourselves to proper scores
+Must we use a proper score? No, but over the past few years, I have seen a trend
+in ecology towards adopting this criterion from more mature fields, such as
+meteorology and epidemiology. I think limiting ourselves to proper scores
 future-proofs our work.
 :::
 
 These criteria led me to the R package
 [`scoringutils`](https://epiforecasts.io/scoringutils/), which builds on the
-trusted `scoringRules` package. This family of packages contain scores that are
-based on the body of work by Tilmann Gneiting et al. (e.g.,
+trusted `scoringRules` package. This family of packages contains scores based on
+the body of work by Tilmann Gneiting et al. (e.g.,
 [Gneiting and Raftery 2007](https://doi.org/10.1198/016214506000001437) and
 [Gneiting 2011](https://doi.org/10.1198/jasa.2011.r10138)), making them highly
 defensible.
 
-For point forecasts, the `scoringutils` package defaults to three scores:
+For point forecasts, the `scoringutils` package uses three default scores:
 
 | Score | Formula | Appropriate point forecast | Interpretation |
 | --- | --- | --- | --- |
@@ -93,30 +93,31 @@ For point forecasts, the `scoringutils` package defaults to three scores:
 
 Here, $y$ is the observation and $\hat{y}$ is the prediction. Lower scores are
 better (negative orientation). The three scores complement each other. Absolute
-error and squared error properly correspond to predictive median and mean,
-respectively; median is robust against skewed predictive distribution, whereas
-mean is analytically related to the sum. We include absolute percentage error to
-the mix to account for scale differences among variables, because this score
-relativises by $y$.
+error and squared error properly correspond to the predictive median and mean,
+respectively; the median is robust against a skewed predictive distribution,
+whereas the mean is analytically related to the sum. We include absolute
+percentage error in the mix to account for scale differences among variables
+because this score relativises by $y$.
 
 ::: {.callout-note}
 
 ## What about other relative scores?
 
 There are several scores that are log-transformed, relativised, standardised (by
-scales), or normalised (by range). For now, I settled on the absolute percentage
-error because I haven't been able to find any other that are proper. These
-not-sure-if-proper scores include the normalised RMSE, standardised RMSE (which
-I have personally used in [this study](https://doi.org/10.1111/ele.13784)), RMSE
-or MAE after log-transformation (which does not work for all VE data variables
-due to non-positive values).
+scales), or normalised (by range). For now, I have settled on the absolute
+percentage error because I haven't been able to find another proper score in
+these categories. Scores whose propriety is unclear include the normalised RMSE,
+standardised RMSE (which I have personally used in
+[this study](https://doi.org/10.1111/ele.13784)), and RMSE or MAE after
+log-transformation (which does not work for all VE data variables because of
+non-positive values).
 :::
 
 ### Workflow and Results
 
 Here I focus on the soil--litter validation database before we have a
-cross-module database. The database is a parquet format that you need to get
-from Globus and read as follow:
+cross-module database. The database is in Parquet format; you can get it from
+Globus and read it as follows:
 
 ```text {r}
 #| label: setup
@@ -151,21 +152,21 @@ Examining the first few rows of `validation_database`, the key columns are:
 
 - `dataset`: dataset ID
 - `ID`: unique ID per data point
-- `var_canonical`: standardised name following VE convention
+- `var_canonical`: standardised name following the VE convention
 - `unit_canonical`: harmonised unit
 - `value_canonical`: harmonised observed value
 - `value_VE_q50`: harmonised predictive median
 - `value_VE_mean`: harmonised predictive mean
 - `value_VE_med_neg1`: harmonised predictive $\beta$-median
-- `weight`: weightage ranging [0, 1] (more on this later)
+- `weight`: weight ranging from 0 to 1 (more on this later)
 
 #### Unweighted scores
 
-First we calculate the unweighted scores. I have also prototyped a weightage
-workflow that weights each validation data points by their similarity to the
-`maliau_2` scenario, but let's leave it to the next section. (I think we need to
-explore weightage ASAP because validation benefits calibration, which also needs
-weightage.)
+First, we calculate the unweighted scores. I have also prototyped a weighting
+workflow that weights each validation data point by its similarity to the
+`maliau_2` scenario, but let's leave that for the next section. (I think we need
+to explore weighting ASAP because validation benefits calibration, which also
+needs weights.)
 
 ```text {r}
 #| label: score-point-forecasts
@@ -184,7 +185,7 @@ score_point <- function(predicted, score_name) {
 }
 
 scores <-
-  # calculate each default score for point forecase and combine them
+  # calculate each default score for point forecasts and combine them
   score_point("value_VE_q50", "ae_point") |>
   left_join(score_point("value_VE_mean", "se_point"), by = forecast_unit) |>
   left_join(score_point("value_VE_med_neg1", "ape"), by = forecast_unit) |>
@@ -207,24 +208,24 @@ scores
 
 The `scoringutils` package returns a `datatable` object, which shows the first
 and last five rows by default. Our three validation scores are the `ae_point`
-(absolute error), `se_point` (square error) and `ape` (absolute percentage
+(absolute error), `se_point` (squared error), and `ape` (absolute percentage
 error) columns. Note that there are some NAs in the APE column due to
 non-positive predictions --- this is a limitation of the relative score worth
 discussing.
 
 ::: {.callout-note}
-There are 11 of 3750 rows with NA `value_VE_med_neg1` ($\beta$-median). All are
-`soil_respiration` from `riutta_2021`, and every `riutta_2021` soil-respiration
-row is affected. The cause is exact zeros in the VE `soil_respiration` output. I
-am not sure if we should simply remove these zero observations.
+There are 11 of the 3,750 rows with an NA in `value_VE_med_neg1`
+($\beta$-median). All are `soil_respiration` rows from `riutta_2021`, and every
+soil-respiration row from `riutta_2021` is affected. The cause is exact zeros in
+the VE `soil_respiration` output. I am not sure whether we should simply remove
+these zero observations.
 :::
 
-Next, we summarise scores by variable. I also summarised scores by elements (C,
-N and P) to show that scores can be summarised / aggregated at any level,
-including of course the module level when we eventually have a cross-module
-validation database. We will take the mean per group, so we score each group by
-the mean absolute error (MAE), mean square error (MSE), and mean absolute
-percentage error (MAPE).
+Next, we summarise scores by variable. I also summarised scores by element (C,
+N, and P) to show that scores can be summarised or aggregated at any level,
+including the module level once we have a cross-module validation database. We
+will take the mean per group, so we score each group by the mean absolute error
+(MAE), mean squared error (MSE), and mean absolute percentage error (MAPE).
 
 ::: {.callout-note}
 
@@ -246,31 +247,31 @@ scores_summary_groups <-
   rename(MAE = ae_point, MSE = se_point, MAPE = ape)
 ```
 
-Quick look at the variable-level summary:
+A quick look at the variable-level summary:
 
 ```text {r}
 scores_summary_variables
 ```
 
-And quick look at the element-level summary:
+And a quick look at the element-level summary:
 
 ```text {r}
 scores_summary_groups
 ```
 
-Note how the variables vary widely in MAE and MSE due to very different
-measurement scales, but much less so with the relativised MAPE. This is more
-obvious with the element-level summary, where carbon (C) scores have a much
+Note how the variables vary widely in MAE and MSE because of their very
+different measurement scales, but much less so with the relativised MAPE. This
+is more obvious in the element-level summary, where carbon (C) scores have much
 higher magnitudes than N and P, as expected from the much higher amount of C in
-the soil. Note also that MAPE is prone to `Inf` and `NA` results due to `NA`
+the soil. Note also that MAPE is prone to `Inf` and `NA` results because of `NA`
 pointwise scores.
 
 Because MAE and MSE carry each variable's units, their raw values are not very
-comparable. Instead, I rank the variables within each score (1 = best) and check
+comparable. Instead, I rank the variables for each score (1 = best) and check
 how well the rankings agree. Ranking also keeps the `Inf` MAPE values (tied as
-worst); the `NA` MAPE of `soil_respiration` is dropped from MAPE comparisons.
-The upper panels show Spearman's $\rho$ (Pearson correlation of the ranks); the
-lower panels show the ranks against the 1:1 line.
+worst); the `NA` MAPE value for `soil_respiration` is dropped from MAPE
+comparisons. The upper panels show Spearman's $\rho$ (the Pearson correlation of
+the ranks); the lower panels show the ranks against the 1:1 line.
 
 ```text {r}
 #| label: score-rank-pairs
@@ -379,10 +380,10 @@ observations. We keep proper scores, so I did not pursue this diagram further.
 
 ### Weighted scores
 
-Each validation data point also carries a prototype `weight` in [0, 1] that
-captures how similar the source dataset is to the `maliau_2` scenario. As such,
-a weighted mean score approximates how the model would fair if validation data
-were drawn only from
+Each validation data point also carries a prototype `weight` between 0 and 1
+that captures how similar the source dataset is to the `maliau_2` scenario. As
+such, a weighted mean score approximates how the model would fare if validation
+data were drawn only from
 [Maliau-like conditions](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/notes/marginal_validation.md#define-maliau-like).
 
 #### How the weights are built
@@ -391,15 +392,14 @@ The weights come from `analysis/soil/validation/weigh_validation_database.R`
 (and a few upstream scripts; they will be streamlined soon).
 
 ::: {.callout-warning}
-This set of scripts have been somewhat optimised for speed, but their spatial
-extractions take a few minutes to run. That said, this is an one-off
-calculation, so it's not a big deal. For calibration, it won't be a repeated
-computation.
+These scripts have been somewhat optimised for speed, but their spatial
+extractions take a few minutes to run. That said, this is a one-off calculation,
+so it's not a big deal. For calibration, it won't be a repeated computation.
 :::
 
 Both the validation data points and the `maliau_2` grids are profiled with four
-covariates: elevation, human footprint index, monthly precipitation and topsoil
-organic carbon. These are candidate covariates for demonstration, we can decide
+covariates: elevation, human footprint index, monthly precipitation, and topsoil
+organic carbon. These are candidate covariates for demonstration; we can decide
 on the final set later. They are meant to capture *orthogonal* characteristics
 of the scenario site (`maliau_2`). The general idea is to represent `maliau_2`
 as a multivariate cloud of environmental and land-use indicators, do the same
@@ -416,13 +416,14 @@ points that fall within the scenario simulation period for now.
 ### Are the candidate covariates orthogonal?
 
 The covariates used to profile a site should be orthogonal for two main reasons.
-First is about double counting: with equal covariate weights, the similarity
-metrics adds up covariate differences, so two strongly correlated covariates
-would count the same environmental gradient twice. Second is to capture the
-multifaceted nature of the sites, for example omiting human disturbance would
-risk classifying a humid old-growth and humid old-palm plantation as similar.
+The first is to avoid double counting: with equal covariate weights, the
+similarity metric adds up covariate differences, so two strongly correlated
+covariates would count the same environmental gradient twice. The second is to
+capture the multifaceted nature of sites. For example, omitting human
+disturbance would risk classifying a humid old-growth forest and a humid
+old-palm plantation as similar.
 
-I checked orthogonality with a pairs plot of the environmental space. The lower
+I checked orthogonality using a pairs plot of the environmental space. The lower
 panels show the validation data points (grey) and the `maliau_2` grid cells
 (black). The upper panels show pooled pairwise Spearman correlations.
 
@@ -513,20 +514,21 @@ ggpairs(
 ```
 
 The covariates are not strictly orthogonal, but they are only somewhat
-correlated. Pooled, the largest correlations are elevation--precipitation
-($\rho = 0.49$) and human footprint--topsoil SOC ($\rho = -0.47$). The pooled
-variance inflation factors are all below 1.4, and the first principal component
-explains only 39% of the variance, so no covariate is redundant.
+correlated. In the pooled data, the largest correlations are
+elevation--precipitation ($\rho = 0.49$) and human footprint--topsoil SOC
+($\rho = -0.47$). The pooled variance inflation factors are all below 1.4, and
+the first principal component explains only 39% of the variance, so no covariate
+is redundant.
 
 The validation data points (grey) cover the `maliau_2` grid cells (black) in
-elevation, precipitation and topsoil SOC. Human footprint is the exception:
+elevation, precipitation, and topsoil SOC. Human footprint is the exception:
 every Maliau cell has a footprint of about 1.3--1.6, but 98% of the validation
 profiles have a footprint above 3, so most validation sites are more disturbed
 than `maliau_2`.
 :::
 
-Next, each validation profile is then compared with every `maliau_2` grid-cell
-profile using a Gower distance, with equal covariate weights. The similarity
+Next, each validation profile is compared with every `maliau_2` grid-cell
+profile using Gower distance, with equal covariate weights. The similarity
 weight is **1 minus the mean Gower distance** to all Maliau grid cells, and
 locations inside or on the `maliau_2` grid receive a fixed weight of 1. This is
 open for discussion.
@@ -536,30 +538,34 @@ open for discussion.
 ## Why Gower distance
 
 Euclidean and Mahalanobis distances are also good candidates, but Gower distance
-handles continuous and categorical covariates in the same calculation, each
-scaled to its own range. Such a flexibility matters here because future
-covariate sets may mix continuous variables (e.g. elevation, precipitation) with
+handles continuous and categorical covariates in the same calculation, with each
+scaled to its own range. This flexibility matters here because future covariate
+sets may mix continuous variables (e.g. elevation, precipitation) with
 categorical ones (e.g. soil type, land-use class) without needing a separate
-distance metric per variable type.
+distance metric for each variable type.
 
 ## Scaling decision
 
-Gower distance $d_{ij}$ normalises the difference in each $k$-th covariate
-$x_{.k}$ by that covariate's range $R_k$: $$
+Gower distance $d_{ij}$ normalises the difference in each kth covariate $x_{.k}$
+by that covariate's range $R_k$:
+
+$$
 d_{ij} = \frac{1}{p} \sum_{k=1}^{p} \frac{|x_{ik} - x_{jk}|}{R_k}
-$$ where $p$ is the number of covariates. We have two choices for the
-normalisation range $R_k$, and it matters as explained below. First, we could
-define $R_k$ as the empirical range within the validation database. For example,
-if the validation database contains observations under monthly rainfall or
-100--300 mm, then $R_k$ for rainfall is 200 mm. However, we will need to update
-this normalisation range as soon as we add a new validation data point *outside*
-of this range, i.e., this approach is not stable. A second alternative is to use
-a global range, e.g., the rainfall range of all terrestrial grid; this range
-will accommodate any validation data point that we may add in the future.
-However, a huge downside of using the global range is that it shrinks every
+$$
+
+where $p$ is the number of covariates. We have two choices for the normalisation
+range $R_k$, and the choice matters, as explained below. First, we could define
+$R_k$ as the empirical range within the validation database. For example, if
+monthly rainfall observations in the validation database range from 100 to 300
+mm, then $R_k$ for rainfall is 200 mm. However, we would need to update this
+normalisation range as soon as we add a new validation data point *outside* this
+range; this approach is therefore not stable. A second alternative is to use a
+global range, e.g., the rainfall range across all terrestrial grid cells. This
+range will accommodate any validation data point that we may add in the future.
+However, a major downside of using the global range is that it shrinks every
 site's Gower distance to very small values (close to zero), because the global
-range $R_k$ tends to be large; large denominator shrinks the values. This means
-that Gower *similarity* tends to be very large (close to 1).
+range $R_k$ tends to be large. A large denominator shrinks the values. This
+means that Gower *similarity* tends to be very large (close to 1).
 
 ```text {r}
 #| label: weights-by-dataset
@@ -578,11 +584,11 @@ validation_database |>
 The global range is what I used in this prototype. As a result, every dataset
 has weights between about 0.94 and 1, and only one location (12 rows of
 `dobert_2019`) lies inside the grid. The main reason for this narrow spread is
-the global bounds. Maliau and the validation sites together span only 5--22% of
-each global covariate range, so every covariate difference is divided by a range
-5--20 times wider than the spread we actually observe. I kept global bounds
-because they keep weights comparable across validation databases, but the choice
-is still open
+the use of global bounds. Maliau and the validation sites together span only
+5--22% of each global covariate range, so every covariate difference is divided
+by a range 5--20 times wider than the spread we actually observe. I kept global
+bounds because they keep weights comparable across validation databases, but the
+choice is still open
 ([#816](https://github.com/ImperialCollegeLondon/ve_data_science/issues/816)).
 
 I don't think changing to another (dis)similarity index can circumvent this
@@ -593,8 +599,8 @@ some scaling to place all covariates in the same multivariate space.
 ### Weighted versus unweighted scores
 
 We take the same pointwise scores from the previous section and compare their
-unweighted mean (MAE, MSE, MAPE as before) against the weighted mean, using
-`weight` as the weighting vector. This step is reproducible if we change the
+unweighted mean (MAE, MSE, and MAPE, as before) with the weighted mean, using
+`weight` as the weighting vector. We can repeat this step if we change the
 normalisation range of Gower.
 
 ```text {r}
@@ -694,10 +700,10 @@ ggplot(
   theme(panel.grid.minor = element_blank(), legend.position = "bottom")
 ```
 
-Since the weights barely vary (very close to the 1:1 lines), weighting does not
-meaningfully change or reorder the scores. This is a property of the current
-weights rather than evidence that weighting is unimportant in general. The main
-value of this section is therefore the workflow itself --- joining weights onto
-pointwise scores and re-aggregating with `weighted.mean()` --- which we can
-reuse once weightage feeds into calibration. It also reveals that the weight's
-normalisation range requires a group discussion.
+Since the weights barely vary, the weighted scores remain very close to the 1:1
+lines and weighting does not meaningfully change or reorder the scores. This is
+a property of the current weights rather than evidence that weighting is
+unimportant in general. The main value of this section is therefore the workflow
+itself --- joining weights onto pointwise scores and re-aggregating with
+`weighted.mean()` --- which we can reuse once weights feed into calibration. It
+also reveals that the weight normalisation range requires a group discussion.
