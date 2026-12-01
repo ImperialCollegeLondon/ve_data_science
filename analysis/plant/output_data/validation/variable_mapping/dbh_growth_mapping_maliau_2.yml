@@ -5,7 +5,6 @@ variable_mappings:
   - observed:
       file: "../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv"
       variable: "dbh_growth_11_14_mm_yr_mean"
-      se_variable: null
       sd_variable: "dbh_growth_11_14_mm_yr_sd"
     predicted:
       file: "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv"
@@ -14,7 +13,6 @@ variable_mappings:
   - observed:
       file: "../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv"
       variable: "dbh_growth_14_15_mm_yr_mean"
-      se_variable: null
       sd_variable: "dbh_growth_14_15_mm_yr_sd"
     predicted:
       file: "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv"
@@ -23,7 +21,6 @@ variable_mappings:
   - observed:
       file: "../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv"
       variable: "dbh_growth_15_17_mm_yr_mean"
-      se_variable: null
       sd_variable: "dbh_growth_15_17_mm_yr_sd"
     predicted:
       file: "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv"
@@ -32,7 +29,6 @@ variable_mappings:
   - observed:
       file: "../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv"
       variable: "dbh_growth_17_19_mm_yr_mean"
-      se_variable: null
       sd_variable: "dbh_growth_17_19_mm_yr_sd"
     predicted:
       file: "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv"
@@ -41,7 +37,6 @@ variable_mappings:
   - observed:
       file: "../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv"
       variable: "total_basal_area_11_plot_m2_ha"
-      se_variable: null
       date_variable: "Date_2011"
     predicted:
       file: "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv"
@@ -51,7 +46,6 @@ variable_mappings:
   - observed:
       file: "../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv"
       variable: "total_basal_area_14_plot_m2_ha"
-      se_variable: null
       date_variable: "Date_2014"
     predicted:
       file: "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv"
@@ -61,7 +55,6 @@ variable_mappings:
   - observed:
       file: "../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv"
       variable: "total_basal_area_15_plot_m2_ha"
-      se_variable: null
       date_variable: "Date_2015"
     predicted:
       file: "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv"
@@ -71,7 +64,6 @@ variable_mappings:
   - observed:
       file: "../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv"
       variable: "total_basal_area_17_plot_m2_ha"
-      se_variable: null
       date_variable: "Date_2017"
     predicted:
       file: "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv"
@@ -81,7 +73,6 @@ variable_mappings:
   - observed:
       file: "../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv"
       variable: "total_basal_area_19_plot_m2_ha"
-      se_variable: null
       date_variable: "Date_2019"
     predicted:
       file: "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv"

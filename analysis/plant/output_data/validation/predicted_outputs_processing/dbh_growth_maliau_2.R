@@ -225,9 +225,10 @@
 #| usage_notes: |
 #|   Cohorts present in timestep 0 records after excluding rows without
 #|   whole_crown_gpp are retained to compare with the 2011 census cohort.
-#|   Census-interval growth uses the DBH change from the start of the timestep
-#|   containing the first census date to the end of the timestep containing
-#|   the second, weighted by surviving cohort abundance at the interval end.
+#|   Census-interval growth sums cohort delta_dbh from the timestep containing
+#|   the first census date through the timestep containing the second, weighted
+#|   by surviving cohort abundance at the interval end. Export rounding and
+#|   model limits on DBH may make summed increments differ from DBH change.
 #|   Interval SD describes variation between trees. A cell is assigned the
 #|   first matching observed plot;
 #|   unmatched cells have missing plot and census-specific values.
@@ -564,15 +565,13 @@ for (column in date_columns) {
 #####
 
 # For each cell-plot group, find the timesteps containing the census dates.
-# Calculate growth from the start of the first census-matched timestep to the
-# end of the second.
+# Sum growth from the first census-matched timestep through the second.
 # The result is written only to rows whose timestep falls within that range;
 # rows outside the period are left as NA.
 summarise_interval_dbh_growth <- function(
   time_index,
   cohort_id,
-  dbh,
-  dbh_value,
+  delta_dbh,
   n_individuals,
   start_timestep,
   end_timestep
@@ -585,24 +584,44 @@ summarise_interval_dbh_growth <- function(
     return(c(mean = NA_real_, sd = NA_real_))
   }
 
-  start_rows <- which(time_index == start_timestep)
   end_rows <- which(time_index == end_timestep)
-  start_matches <- match(cohort_id[end_rows], cohort_id[start_rows])
-  start_dbh <- dbh[start_rows][start_matches]
-  end_dbh <- dbh_value[end_rows]
+  interval_rows <- which(
+    time_index >= start_timestep & time_index <= end_timestep
+  )
+  cohort_increments <- data.table(
+    cohort_id = cohort_id[interval_rows],
+    time_index = time_index[interval_rows],
+    delta_dbh = delta_dbh[interval_rows]
+  )[,
+    .(
+      total_growth = sum(delta_dbh),
+      n_records = .N,
+      n_timesteps = uniqueN(time_index)
+    ),
+    by = cohort_id
+  ]
+  end_cohorts <- cohort_id[end_rows]
+  cohort_matches <- match(end_cohorts, cohort_increments$cohort_id)
   weights <- n_individuals[end_rows]
   if (any(!is.finite(weights) | weights < 0)) {
     stop("Invalid surviving cohort abundance at the census timestep.")
   }
-  valid <- !is.na(cohort_id[end_rows]) &
-    is.finite(start_dbh) &
-    is.finite(end_dbh) &
-    weights > 0
-  growth <- (end_dbh[valid] - start_dbh[valid]) / interval_years
+  valid <- !is.na(end_cohorts) &
+    is.finite(cohort_increments$total_growth[cohort_matches]) &
+    cohort_increments$n_records[cohort_matches] ==
+      end_timestep - start_timestep + 1 &
+    cohort_increments$n_timesteps[cohort_matches] ==
+      end_timestep - start_timestep + 1
+  if (any(weights > 0 & !valid)) {
+    warning("Some surviving cohorts have incomplete interval DBH increments.")
+  }
+  valid <- valid & weights > 0
+  growth <- cohort_increments$total_growth[cohort_matches[valid]] /
+    interval_years
   weights <- weights[valid]
   n_trees <- sum(weights)
   if (n_trees == 0) {
-    warning("No surviving trees with DBH values at both census timesteps.")
+    warning("No surviving trees with complete interval DBH increments.")
     return(c(mean = NA_real_, sd = NA_real_))
   }
 
@@ -632,8 +651,7 @@ plants_cohort_data[
     period_growth <- summarise_interval_dbh_growth(
       time_index,
       cohort_id,
-      dbh,
-      dbh_value,
+      delta_dbh,
       n_individuals,
       start_timestep,
       end_timestep
@@ -669,8 +687,7 @@ plants_cohort_data[
     period_growth <- summarise_interval_dbh_growth(
       time_index,
       cohort_id,
-      dbh,
-      dbh_value,
+      delta_dbh,
       n_individuals,
       start_timestep,
       end_timestep
@@ -700,8 +717,7 @@ plants_cohort_data[
     period_growth <- summarise_interval_dbh_growth(
       time_index,
       cohort_id,
-      dbh,
-      dbh_value,
+      delta_dbh,
       n_individuals,
       start_timestep,
       end_timestep
@@ -731,8 +747,7 @@ plants_cohort_data[
     period_growth <- summarise_interval_dbh_growth(
       time_index,
       cohort_id,
-      dbh,
-      dbh_value,
+      delta_dbh,
       n_individuals,
       start_timestep,
       end_timestep
