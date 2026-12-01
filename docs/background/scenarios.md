@@ -61,15 +61,16 @@ data/scenarios/maliau/
     config/
       config.toml               configuration stored on GitHub
       main/                     configuration for the VE main branch, on Globus
-      release_<version>/        configuration for the latest VE release, on Globus
+      release_<version>/        configuration for each VE release, on Globus
     data/
       main/                     input data for the VE main branch, on Globus
-      release_<version>/        input data for the latest VE release, on Globus
+      release_<version>/        input data for each VE release, on Globus
 ```
 
 The `config` and `data` folders on Globus hold one subfolder for each version of the
-Virtual Ecosystem they work with: `main` for the development version, one for the
-latest release, and sometimes one for a VE pull request being tested.
+Virtual Ecosystem they work with: `main` for the development version, one for each
+release (built up over time as new versions are released), and sometimes one for a VE
+pull request being tested.
 [Managing scenario versions](../managing_scenario_versions.md) explains how these
 folders are kept up to date and how to add a new version. See
 [Data with Globus](../using_globus.md) for how to download the files, and the
@@ -97,10 +98,15 @@ scenario's `change_log.txt`. Add new entries at the top, in this form:
 ```
 
 The data and configuration files on Globus are not tracked by Git, so the change log
-is the only record of what changed in them. It is also the quickest way to find out why
-results from a scenario differ between two dates.
-[Managing scenario versions](../managing_scenario_versions.md) explains how to copy the
-updated change log to Globus.
+is the only record of what changed in them. To find out whether a scenario's input or
+configuration files have changed since an earlier run, check the change log. Results
+can also differ between runs because of changes to the VE code or variability between
+model runs, which the change log does not record.
+
+Always read the change log in the VE Data Science repository on GitHub, rather than the
+copy on Globus, which may be out of date.
+[Managing scenario versions](../managing_scenario_versions.md) explains why, and how to
+copy the updated change log to Globus.
 
 ## Model configuration
 
