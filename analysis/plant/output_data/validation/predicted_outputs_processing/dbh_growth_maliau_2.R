@@ -37,7 +37,9 @@
 #|   - name: dbh_growth_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/predicted_outputs_processing
 #|     description: |
-#|       Add.
+#|       Cell-level annualised mean DBH growth, its standard deviation and total
+#|       basal area at each timestep, with census-interval growth summaries and
+#|       census-date basal area for cells matched to observed plots.
 #|     variables:
 #|       - name: cell_id
 #|         type: integer
@@ -57,12 +59,6 @@
 #|         spatial_extent: Cell centre.
 #|         temporal_extent: null
 #|         description: Cell centre northing in the grid CRS.
-#|       - name: cohort_id
-#|         type: character
-#|         units: dimensionless
-#|         spatial_extent: Individual cohort within a cell.
-#|         temporal_extent: null
-#|         description: Virtual Ecosystem identifier for the plant cohort.
 #|       - name: timestep_start_date
 #|         type: date
 #|         units: ISO 8601 date
@@ -76,65 +72,27 @@
 #|         temporal_extent: Exact model timestep.
 #|         description: End date of the model timestep.
 #|       - name: time_index
-#|         type: integer
+#|         type: numeric
 #|         units: dimensionless
 #|         spatial_extent: Single Maliau-2 grid cell.
 #|         temporal_extent: Model timestep index.
 #|         description: Zero-based Virtual Ecosystem timestep index.
-#|       - name: pft_name
-#|         type: character
-#|         units: dimensionless
-#|         spatial_extent: Single Maliau-2 grid cell.
-#|         temporal_extent: Exact model timestep.
-#|         description: Plant functional type for per-PFT growth and basal area.
-#|       - name: n_individuals
+#|       - name: mean_dbh_growth_mm_yr
 #|         type: numeric
-#|         units: count
-#|         spatial_extent: Individual cohort within a cell.
-#|         temporal_extent: Exact model timestep.
-#|         description: Number of individuals represented by the cohort.
-#|       - name: whole_crown_gpp
-#|         type: numeric
-#|         units: null
-#|         spatial_extent: Individual cohort within a cell.
-#|         temporal_extent: Exact model timestep.
-#|         description: Whole-crown gross primary productivity from the source data.
-#|       - name: dbh
-#|         type: numeric
-#|         units: m
-#|         spatial_extent: Individual cohort within a cell.
-#|         temporal_extent: Exact model timestep.
-#|         description: DBH field from the source cohort data.
-#|       - name: delta_dbh
-#|         type: numeric
-#|         units: m
-#|         spatial_extent: Individual cohort within a cell.
-#|         temporal_extent: Exact model timestep.
-#|         description: Delta DBH field from the source cohort data.
-#|       - name: cohort_dbh_growth_m_yr
-#|         type: numeric
-#|         units: m year-1
-#|         spatial_extent: Single Maliau-2 grid cell.
-#|         temporal_extent: Annualised model timestep.
-#|         description: |
-#|           The annualised dbh growth for each of the initial cohorts, for each
-#|           cell and each timestep.
-#|       - name: mean_dbh_growth_m_yr
-#|         type: numeric
-#|         units: m year-1
+#|         units: mm year-1
 #|         spatial_extent: Single Maliau-2 grid cell.
 #|         temporal_extent: Annualised model timestep.
 #|         description: |
 #|           The mean annualised dbh growth across PFTs, weighted by cohort
 #|           abundance, for each cell and each timestep.
-#|       - name: mean_dbh_growth_per_pft_m_yr
+#|       - name: sd_dbh_growth_mm_yr
 #|         type: numeric
-#|         units: m year-1
+#|         units: mm year-1
 #|         spatial_extent: Single Maliau-2 grid cell.
 #|         temporal_extent: Annualised model timestep.
 #|         description: |
-#|           The mean annualised dbh growth per pft_name, weighted by cohort
-#|           abundance, for each cell and each timestep.
+#|           Sample standard deviation of tree growth rates, weighted by cohort
+#|           abundance, for each cell and timestep.
 #|       - name: basal_area_m2_ha
 #|         type: numeric
 #|         units: m2 ha-1
@@ -142,14 +100,6 @@
 #|         temporal_extent: Each model timestep.
 #|         description: |
 #|           Total basal area across PFTs, standardised to per
-#|           hectare, for each cell and each timestep.
-#|       - name: basal_area_per_pft_m2_ha
-#|         type: numeric
-#|         units: m2 ha-1
-#|         spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
-#|         temporal_extent: Each model timestep.
-#|         description: |
-#|           Total basal area per PFT, standardised to per
 #|           hectare, for each cell and each timestep.
 #|       - name: PlotID
 #|         type: character
@@ -187,6 +137,84 @@
 #|         spatial_extent: Matched observed plot, if present.
 #|         temporal_extent: 2019 census date.
 #|         description: Plot-specific 2019 census date.
+#|       - name: mean_dbh_growth_11_14_mm_yr
+#|         type: numeric
+#|         units: mm year-1
+#|         spatial_extent: Matched cell and observed plot.
+#|         temporal_extent: Timesteps spanning the 2011 to 2014 census interval.
+#|         description: Mean annualised cell-level DBH growth across the interval.
+#|       - name: sd_dbh_growth_11_14_mm_yr
+#|         type: numeric
+#|         units: mm year-1
+#|         spatial_extent: Matched cell and observed plot.
+#|         temporal_extent: Timesteps spanning the 2011 to 2014 census interval.
+#|         description: Standard deviation of surviving trees' interval growth rates.
+#|       - name: mean_dbh_growth_14_15_mm_yr
+#|         type: numeric
+#|         units: mm year-1
+#|         spatial_extent: Matched cell and observed plot.
+#|         temporal_extent: Timesteps spanning the 2014 to 2015 census interval.
+#|         description: Mean annualised cell-level DBH growth across the interval.
+#|       - name: sd_dbh_growth_14_15_mm_yr
+#|         type: numeric
+#|         units: mm year-1
+#|         spatial_extent: Matched cell and observed plot.
+#|         temporal_extent: Timesteps spanning the 2014 to 2015 census interval.
+#|         description: Standard deviation of surviving trees' interval growth rates.
+#|       - name: mean_dbh_growth_15_17_mm_yr
+#|         type: numeric
+#|         units: mm year-1
+#|         spatial_extent: Matched cell and observed plot.
+#|         temporal_extent: Timesteps spanning the 2015 to 2017 census interval.
+#|         description: Mean annualised cell-level DBH growth across the interval.
+#|       - name: sd_dbh_growth_15_17_mm_yr
+#|         type: numeric
+#|         units: mm year-1
+#|         spatial_extent: Matched cell and observed plot.
+#|         temporal_extent: Timesteps spanning the 2015 to 2017 census interval.
+#|         description: Standard deviation of surviving trees' interval growth rates.
+#|       - name: mean_dbh_growth_17_19_mm_yr
+#|         type: numeric
+#|         units: mm year-1
+#|         spatial_extent: Matched cell and observed plot.
+#|         temporal_extent: Timesteps spanning the 2017 to 2019 census interval.
+#|         description: Mean annualised cell-level DBH growth across the interval.
+#|       - name: sd_dbh_growth_17_19_mm_yr
+#|         type: numeric
+#|         units: mm year-1
+#|         spatial_extent: Matched cell and observed plot.
+#|         temporal_extent: Timesteps spanning the 2017 to 2019 census interval.
+#|         description: Standard deviation of surviving trees' interval growth rates.
+#|       - name: basal_area_2011_m2_ha
+#|         type: numeric
+#|         units: m2 ha-1
+#|         spatial_extent: Matched cell, standardised to one hectare.
+#|         temporal_extent: Timestep containing the 2011 census date.
+#|         description: Total cell basal area at the matched census timestep.
+#|       - name: basal_area_2014_m2_ha
+#|         type: numeric
+#|         units: m2 ha-1
+#|         spatial_extent: Matched cell, standardised to one hectare.
+#|         temporal_extent: Timestep containing the 2014 census date.
+#|         description: Total cell basal area at the matched census timestep.
+#|       - name: basal_area_2015_m2_ha
+#|         type: numeric
+#|         units: m2 ha-1
+#|         spatial_extent: Matched cell, standardised to one hectare.
+#|         temporal_extent: Timestep containing the 2015 census date.
+#|         description: Total cell basal area at the matched census timestep.
+#|       - name: basal_area_2017_m2_ha
+#|         type: numeric
+#|         units: m2 ha-1
+#|         spatial_extent: Matched cell, standardised to one hectare.
+#|         temporal_extent: Timestep containing the 2017 census date.
+#|         description: Total cell basal area at the matched census timestep.
+#|       - name: basal_area_2019_m2_ha
+#|         type: numeric
+#|         units: m2 ha-1
+#|         spatial_extent: Matched cell, standardised to one hectare.
+#|         temporal_extent: Timestep containing the 2019 census date.
+#|         description: Total cell basal area at the matched census timestep.
 #|
 #| package_dependencies:
 #|   - data.table
@@ -197,8 +225,13 @@
 #| usage_notes: |
 #|   Cohorts present in timestep 0 records after excluding rows without
 #|   whole_crown_gpp are retained to compare with the 2011 census cohort.
-#|   Mean DBH growth values are calculated per timestep; census interval
-#|   values average the annualised timestep means.
+#|   Census-interval growth uses the DBH change from the start of the timestep
+#|   containing the first census date to the end of the timestep containing
+#|   the second, weighted by surviving cohort abundance at the interval end.
+#|   Interval SD describes variation between trees. A cell is assigned the
+#|   first matching observed plot;
+#|   unmatched cells have missing plot and census-specific values.
+#|   The local Python environment must provide pint for timing conversion.
 #| ---
 
 library(data.table)
@@ -456,6 +489,24 @@ plants_cohort_data[,
   by = .(cell_id, time_index)
 ]
 
+plants_cohort_data[,
+  sd_dbh_growth_m_yr := {
+    measured <- !is.na(cohort_dbh_growth_m_yr)
+    growth <- cohort_dbh_growth_m_yr[measured]
+    weights <- n_individuals[measured]
+    n_trees <- sum(weights)
+    if (n_trees < 2) {
+      NA_real_
+    } else {
+      sqrt(
+        sum(weights * (growth - weighted.mean(growth, weights))^2) /
+          (n_trees - 1)
+      )
+    }
+  },
+  by = .(cell_id, time_index)
+]
+
 # Calculate mean_dbh_growth_per_pft_m_yr (mean annualised dbh growth per
 # pft_name, for each cell and each timestep)
 plants_cohort_data[,
@@ -485,12 +536,10 @@ plants_cohort_data[,
 
 ##########
 
-# Next, calculate mean_dbh_growth_11_14_m_yr (which is similar to the approach
-# to calculate mean_dbh_growth_m_yr but calculates mean growth across the
-# simulation period - i.e. from the start of timestep matching previous census
-# up until the timestep that included the date of the "current" census). The
-# timestep growth values are already annualised, so their mean is also an
-# annualised dbh growth rate for the census period.
+# Next, calculate mean_dbh_growth_11_14_m_yr, which is similar to the approach
+# to calculate mean_dbh_growth_m_yr but calculates mean growth between the
+# timesteps containing the previous and current census dates. Cohort DBH changes
+# are annualised and weighted by the number of surviving trees.
 
 # Add census dates to plants_cohort_data from observed_data
 
@@ -515,13 +564,60 @@ for (column in date_columns) {
 #####
 
 # For each cell-plot group, find the timesteps containing the census dates.
-# Average the annualised cell-level growth values across that inclusive range.
-# Both boundary timesteps are counted in full.
+# Calculate growth from the start of the first census-matched timestep to the
+# end of the second.
 # The result is written only to rows whose timestep falls within that range;
 # rows outside the period are left as NA.
+summarise_interval_dbh_growth <- function(
+  time_index,
+  cohort_id,
+  dbh,
+  dbh_value,
+  n_individuals,
+  start_timestep,
+  end_timestep
+) {
+  interval_years <- (end_timestep - start_timestep + 1) *
+    timestep_interval_in_days /
+    365.25
+  if (!is.finite(interval_years) || interval_years <= 0) {
+    warning("Cannot calculate DBH growth for the matched census timesteps.")
+    return(c(mean = NA_real_, sd = NA_real_))
+  }
+
+  start_rows <- which(time_index == start_timestep)
+  end_rows <- which(time_index == end_timestep)
+  start_matches <- match(cohort_id[end_rows], cohort_id[start_rows])
+  start_dbh <- dbh[start_rows][start_matches]
+  end_dbh <- dbh_value[end_rows]
+  weights <- n_individuals[end_rows]
+  if (any(!is.finite(weights) | weights < 0)) {
+    stop("Invalid surviving cohort abundance at the census timestep.")
+  }
+  valid <- !is.na(cohort_id[end_rows]) &
+    is.finite(start_dbh) &
+    is.finite(end_dbh) &
+    weights > 0
+  growth <- (end_dbh[valid] - start_dbh[valid]) / interval_years
+  weights <- weights[valid]
+  n_trees <- sum(weights)
+  if (n_trees == 0) {
+    warning("No surviving trees with DBH values at both census timesteps.")
+    return(c(mean = NA_real_, sd = NA_real_))
+  }
+
+  mean_growth <- weighted.mean(growth, weights)
+  sd_growth <- if (n_trees < 2) {
+    NA_real_
+  } else {
+    sqrt(sum(weights * (growth - mean_growth)^2) / (n_trees - 1))
+  }
+  c(mean = mean_growth, sd = sd_growth)
+}
+
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2011) & !is.na(Date_2014),
-  mean_dbh_growth_11_14_m_yr := {
+  c("mean_dbh_growth_11_14_m_yr", "sd_dbh_growth_11_14_m_yr") := {
     start_timestep <- min(time_index[
       time_index >= 0 &
         timestep_start_date < Date_2011[1] &
@@ -533,9 +629,19 @@ plants_cohort_data[
         Date_2014[1] <= timestep_end_date
     ])
     in_period <- time_index >= start_timestep & time_index <= end_timestep
-    timestep_rows <- match(seq.int(start_timestep, end_timestep), time_index)
-    period_growth <- mean(mean_dbh_growth_m_yr[timestep_rows])
-    ifelse(in_period, period_growth, NA_real_)
+    period_growth <- summarise_interval_dbh_growth(
+      time_index,
+      cohort_id,
+      dbh,
+      dbh_value,
+      n_individuals,
+      start_timestep,
+      end_timestep
+    )
+    list(
+      ifelse(in_period, period_growth["mean"], NA_real_),
+      ifelse(in_period, period_growth["sd"], NA_real_)
+    )
   },
   by = .(cell_id, PlotID)
 ]
@@ -548,7 +654,7 @@ plants_cohort_data[
 
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2014) & !is.na(Date_2015),
-  mean_dbh_growth_14_15_m_yr := {
+  c("mean_dbh_growth_14_15_m_yr", "sd_dbh_growth_14_15_m_yr") := {
     start_timestep <- min(time_index[
       time_index >= 0 &
         timestep_start_date < Date_2014[1] &
@@ -560,16 +666,26 @@ plants_cohort_data[
         Date_2015[1] <= timestep_end_date
     ])
     in_period <- time_index >= start_timestep & time_index <= end_timestep
-    timestep_rows <- match(seq.int(start_timestep, end_timestep), time_index)
-    period_growth <- mean(mean_dbh_growth_m_yr[timestep_rows])
-    ifelse(in_period, period_growth, NA_real_)
+    period_growth <- summarise_interval_dbh_growth(
+      time_index,
+      cohort_id,
+      dbh,
+      dbh_value,
+      n_individuals,
+      start_timestep,
+      end_timestep
+    )
+    list(
+      ifelse(in_period, period_growth["mean"], NA_real_),
+      ifelse(in_period, period_growth["sd"], NA_real_)
+    )
   },
   by = .(cell_id, PlotID)
 ]
 
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2015) & !is.na(Date_2017),
-  mean_dbh_growth_15_17_m_yr := {
+  c("mean_dbh_growth_15_17_m_yr", "sd_dbh_growth_15_17_m_yr") := {
     start_timestep <- min(time_index[
       time_index >= 0 &
         timestep_start_date < Date_2015[1] &
@@ -581,16 +697,26 @@ plants_cohort_data[
         Date_2017[1] <= timestep_end_date
     ])
     in_period <- time_index >= start_timestep & time_index <= end_timestep
-    timestep_rows <- match(seq.int(start_timestep, end_timestep), time_index)
-    period_growth <- mean(mean_dbh_growth_m_yr[timestep_rows])
-    ifelse(in_period, period_growth, NA_real_)
+    period_growth <- summarise_interval_dbh_growth(
+      time_index,
+      cohort_id,
+      dbh,
+      dbh_value,
+      n_individuals,
+      start_timestep,
+      end_timestep
+    )
+    list(
+      ifelse(in_period, period_growth["mean"], NA_real_),
+      ifelse(in_period, period_growth["sd"], NA_real_)
+    )
   },
   by = .(cell_id, PlotID)
 ]
 
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2017) & !is.na(Date_2019),
-  mean_dbh_growth_17_19_m_yr := {
+  c("mean_dbh_growth_17_19_m_yr", "sd_dbh_growth_17_19_m_yr") := {
     start_timestep <- min(time_index[
       time_index >= 0 &
         timestep_start_date < Date_2017[1] &
@@ -602,9 +728,19 @@ plants_cohort_data[
         Date_2019[1] <= timestep_end_date
     ])
     in_period <- time_index >= start_timestep & time_index <= end_timestep
-    timestep_rows <- match(seq.int(start_timestep, end_timestep), time_index)
-    period_growth <- mean(mean_dbh_growth_m_yr[timestep_rows])
-    ifelse(in_period, period_growth, NA_real_)
+    period_growth <- summarise_interval_dbh_growth(
+      time_index,
+      cohort_id,
+      dbh,
+      dbh_value,
+      n_individuals,
+      start_timestep,
+      end_timestep
+    )
+    list(
+      ifelse(in_period, period_growth["mean"], NA_real_),
+      ifelse(in_period, period_growth["sd"], NA_real_)
+    )
   },
   by = .(cell_id, PlotID)
 ]
@@ -683,6 +819,7 @@ output_columns <- c(
   "timestep_end_date",
   #"cohort_dbh_growth_m_yr",
   "mean_dbh_growth_m_yr",
+  "sd_dbh_growth_m_yr",
   #"mean_dbh_growth_per_pft_m_yr",
   "basal_area_m2_ha",
   #"basal_area_per_pft_m2_ha",
@@ -692,9 +829,13 @@ output_columns <- c(
   "Date_2017",
   "Date_2019",
   "mean_dbh_growth_11_14_m_yr",
+  "sd_dbh_growth_11_14_m_yr",
   "mean_dbh_growth_14_15_m_yr",
+  "sd_dbh_growth_14_15_m_yr",
   "mean_dbh_growth_15_17_m_yr",
+  "sd_dbh_growth_15_17_m_yr",
   "mean_dbh_growth_17_19_m_yr",
+  "sd_dbh_growth_17_19_m_yr",
   "basal_area_2011_m2_ha",
   "basal_area_2014_m2_ha",
   "basal_area_2015_m2_ha",
@@ -705,6 +846,59 @@ output_columns <- c(
 predicted_data <- predicted_data[, output_columns, with = FALSE]
 
 predicted_data <- unique(predicted_data) # Since summary doesn't include cohorts
+
+# Change the final units to those matching the observed data (mm instead of m)
+# Also rename the growth vars to reflect this, and omit the ones with m units.
+predicted_data$mean_dbh_growth_m_yr <-
+  predicted_data$mean_dbh_growth_m_yr * 1000
+predicted_data$sd_dbh_growth_m_yr <-
+  predicted_data$sd_dbh_growth_m_yr * 1000
+predicted_data$mean_dbh_growth_11_14_m_yr <-
+  predicted_data$mean_dbh_growth_11_14_m_yr * 1000
+predicted_data$sd_dbh_growth_11_14_m_yr <-
+  predicted_data$sd_dbh_growth_11_14_m_yr * 1000
+predicted_data$mean_dbh_growth_14_15_m_yr <-
+  predicted_data$mean_dbh_growth_14_15_m_yr * 1000
+predicted_data$sd_dbh_growth_14_15_m_yr <-
+  predicted_data$sd_dbh_growth_14_15_m_yr * 1000
+predicted_data$mean_dbh_growth_15_17_m_yr <-
+  predicted_data$mean_dbh_growth_15_17_m_yr * 1000
+predicted_data$sd_dbh_growth_15_17_m_yr <-
+  predicted_data$sd_dbh_growth_15_17_m_yr * 1000
+predicted_data$mean_dbh_growth_17_19_m_yr <-
+  predicted_data$mean_dbh_growth_17_19_m_yr * 1000
+predicted_data$sd_dbh_growth_17_19_m_yr <-
+  predicted_data$sd_dbh_growth_17_19_m_yr * 1000
+
+setnames(
+  predicted_data,
+  old = c(
+    "mean_dbh_growth_m_yr",
+    "sd_dbh_growth_m_yr",
+    "mean_dbh_growth_11_14_m_yr",
+    "sd_dbh_growth_11_14_m_yr",
+    "mean_dbh_growth_14_15_m_yr",
+    "sd_dbh_growth_14_15_m_yr",
+    "mean_dbh_growth_15_17_m_yr",
+    "sd_dbh_growth_15_17_m_yr",
+    "mean_dbh_growth_17_19_m_yr",
+    "sd_dbh_growth_17_19_m_yr"
+  ),
+  new = c(
+    "mean_dbh_growth_mm_yr",
+    "sd_dbh_growth_mm_yr",
+    "mean_dbh_growth_11_14_mm_yr",
+    "sd_dbh_growth_11_14_mm_yr",
+    "mean_dbh_growth_14_15_mm_yr",
+    "sd_dbh_growth_14_15_mm_yr",
+    "mean_dbh_growth_15_17_mm_yr",
+    "sd_dbh_growth_15_17_mm_yr",
+    "mean_dbh_growth_17_19_mm_yr",
+    "sd_dbh_growth_17_19_mm_yr"
+  )
+)
+
+# Save
 
 output_dir <-
   "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing"
