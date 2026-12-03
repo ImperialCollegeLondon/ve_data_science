@@ -68,12 +68,9 @@ and folders in the collection and can open folders to explore the data.
 
 !!! alert "Collection paths"
 
-    When you open the VE Data Science collection, you will see that it shows a path at the
-    top: `ve_data_science/data`. This is because the collection shares _all_ of the files
-    in our Research Data Store. This includes a clone of the `ve_data_science` repo but
-    also some other data resources. We are managing access to the files using a GLOBUS
-    group ('VE Data Science team') that only has access to the files under the
-    `ve_data_science/data` path, so you can't see the other data on that drive.
+    In the VE Data Science collection, open `ve_data_science/` to access the project
+    root on the Research Data Store. The `VE Data Science team` Globus group has access
+    to the project root, which includes the `data/` subdirectory.
 
 ### File Manager actions
 
@@ -163,26 +160,40 @@ To transfer files or folders between collections:
 
 ### Terminal workflow
 
-The `globus` CLI can compare and transfer the repository data directory without using
-the web interface. Install and log in to the Globus CLI, then set the remote collection
-UUID:
+The wrapper requires the `globus` executable from the
+[`globus-cli`](https://docs.globus.org/cli/) package. From the repository root, install
+the project dependencies with `uv sync`, then log in and set the remote collection UUID:
 
+    uv sync
+    uv run globus login
     export GLOBUS_REMOTE_ENDPOINT="<remote-collection-uuid>"
 
-The wrapper reads the local endpoint with `globus endpoint local-id` and defaults to
-the repository's `data/` directory and the remote `ve_data_science/data` path. Override
-the local endpoint with `GLOBUS_LOCAL_ENDPOINT`, the local path with `GLOBUS_LOCAL_PATH`,
-or the remote path with `GLOBUS_REMOTE_PATH` if your collection settings differ.
+The wrapper reads the local endpoint with `globus endpoint local-id` and defaults to the
+repository root (`<repo-root>`) and the remote `ve_data_science/` path. Override the
+local endpoint with `GLOBUS_LOCAL_ENDPOINT`, the local path with `GLOBUS_LOCAL_PATH`, or
+the remote path with `GLOBUS_REMOTE_PATH` if your collection settings differ.
+The local path must be inside this checkout, where the wrapper reads Git's ignore
+rules and tracked-file index. Remote relative paths must match that local directory.
 
 Run the wrapper from the repository root:
 
-    python tools/python/src/ve_data_tools/globus_sync.py status
-    python tools/python/src/ve_data_tools/globus_sync.py push
-    python tools/python/src/ve_data_tools/globus_sync.py pull
+    uv run python tools/python/src/ve_data_tools/globus_sync.py status
+    uv run python tools/python/src/ve_data_tools/globus_sync.py push
+    uv run python tools/python/src/ve_data_tools/globus_sync.py pull
 
-`status` lists local-only, remote-only, and newer files based on modification times.
-Matching modification times do not guarantee matching file contents. `push` and `pull`
-are separate one-way transfers; each transfers files with newer modification times,
-preserves timestamps, skips hidden files and `MANIFEST.yaml`, and does not delete extra
-files at the destination. Review `status` before choosing a direction. The local Globus
-Connect Personal collection must be running and able to access the configured path.
+`status`, `push`, and `pull` select only files ignored by local Git rules and not
+tracked in the local checkout. This includes ignored `data/` files but excludes code
+and data tracked in Git, even when an ignore pattern matches them. The same local
+rules apply to remote-only files. Hidden paths and `MANIFEST.yaml` remain excluded.
+Keep the local checkout current so its tracked-file list matches the shared checkout.
+Use Git, not Globus, to update tracked files.
+
+`status` lists local-only, remote-only, and newer eligible files based on modification
+times. Matching modification times do not guarantee matching file contents. `push` and
+`pull` are separate one-way transfers; each copies missing or newer eligible files,
+preserves timestamps, and does not delete destination-only files. Wait progress is
+shown in the terminal. Use `--depth N` with any command to limit directory traversal
+(default: 64). Use the same depth for preview and transfer.
+
+Review `status` before choosing a direction. The local Globus Connect Personal
+collection must be running and able to access the configured path.

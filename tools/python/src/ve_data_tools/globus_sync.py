@@ -3,8 +3,8 @@
 title: Globus-cli sync wrapper.
 
 description: |
-  Compare the repository data directory with its remote Globus collection and
-  run one-way transfers through the Globus CLI.
+  Compare ignored, untracked files under the repository root with the remote
+  Globus project directory and run one-way transfers through the Globus CLI.
 
 virtual_ecosystem_module: All
 
@@ -26,6 +26,7 @@ package_dependencies:
   - os
   - pathlib
   - re
+  - shlex
   - subprocess
   - sys
   - uuid
@@ -43,6 +44,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -51,13 +53,13 @@ from pathlib import Path, PurePosixPath
 from uuid import UUID
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
-REMOTE_PATH_DEFAULT = "ve_data_science/data"
+REMOTE_PATH_DEFAULT = "ve_data_science"
 DEFAULT_LIST_DEPTH = 64
 
 
 @dataclass(frozen=True)
 class SyncConfig:
-    """Globus endpoints and their corresponding data paths."""
+    """Globus endpoints and their corresponding sync paths."""
 
     local_endpoint: str
     remote_endpoint: str
@@ -65,11 +67,18 @@ class SyncConfig:
     remote_path: str
 
 
-def run_globus(arguments: list[str]) -> str:
+def run_globus(
+    arguments: list[str],
+    input_text: str | None = None,
+    *,
+    capture_output: bool = True,
+) -> str:
     """Run a Globus CLI command and return standard output.
 
     Args:
         arguments: Arguments passed to the ``globus`` executable.
+        input_text: Optional standard input for Globus batch commands.
+        capture_output: Capture standard output instead of streaming to the terminal.
 
     Returns:
         The command's standard output.
@@ -82,8 +91,9 @@ def run_globus(arguments: list[str]) -> str:
     try:
         result = subprocess.run(
             ["globus", *arguments],
-            capture_output=True,
+            stdout=subprocess.PIPE if capture_output else None,
             check=False,
+            input=input_text,
             text=True,
         )
     except FileNotFoundError as excep:
@@ -91,13 +101,10 @@ def run_globus(arguments: list[str]) -> str:
         raise RuntimeError(message) from excep
 
     if result.returncode:
-        detail = result.stderr.strip() or result.stdout.strip()
+        detail = (result.stdout or "").strip()
         raise RuntimeError(detail or f"Globus CLI failed: {' '.join(arguments)}")
 
-    if result.stderr:
-        print(result.stderr, end="", file=sys.stderr)
-
-    return result.stdout.strip()
+    return (result.stdout or "").strip()
 
 
 def _validate_endpoint(endpoint: str, label: str) -> str:
@@ -163,7 +170,7 @@ def load_config(
 
     selected_local_path = local_path or os.environ.get("GLOBUS_LOCAL_PATH")
     if selected_local_path is None:
-        selected_local_path = str(PROJECT_ROOT / "data")
+        selected_local_path = str(PROJECT_ROOT)
 
     return SyncConfig(
         local_endpoint=_validate_endpoint(selected_local_endpoint, "Local endpoint"),
@@ -278,8 +285,55 @@ def get_listing(endpoint: str, path: str, depth: int) -> dict[str, datetime]:
     return parse_listing(run_globus(_listing_command(endpoint, path, depth)))
 
 
+def ignored_files(files: dict[str, datetime], local_path: str) -> dict[str, datetime]:
+    """Keep only files ignored and not tracked by the local repository.
+
+    Args:
+        files: Endpoint file timestamps keyed by relative path.
+        local_path: Corresponding local directory within this repository.
+
+    Returns:
+        Files accepted by Git's ignore rules, excluding tracked paths.
+
+    Raises:
+        ValueError: If the local directory or a candidate resolves outside the repo.
+        RuntimeError: If Git cannot check the paths.
+
+    """
+
+    root = PROJECT_ROOT.resolve()
+    directory = Path(local_path).resolve()
+    prefix = directory.relative_to(root)
+    candidates = {}
+    for path in files:
+        (directory / path).resolve().relative_to(root)
+        candidates[(prefix / path).as_posix()] = path
+    if not candidates:
+        return {}
+
+    try:
+        # Without --no-index, Git never reports tracked paths as ignored.
+        result = subprocess.run(
+            ["git", "check-ignore", "--stdin", "-z"],
+            cwd=root,
+            input="\0".join(candidates) + "\0",
+            stdout=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError as excep:
+        raise RuntimeError("Git is required to select ignored files") from excep
+    if result.returncode not in (0, 1):
+        raise RuntimeError("Git could not check ignored files; no transfer submitted")
+    return {
+        candidates[path]: files[candidates[path]]
+        for path in result.stdout.split("\0")
+        if path
+    }
+
+
 def transfer_command(config: SyncConfig, direction: str) -> list[str]:
-    """Build a one-way mtime sync transfer command.
+    """Build a one-way mtime sync transfer command using a file batch.
 
     Args:
         config: Endpoint and path configuration.
@@ -293,27 +347,19 @@ def transfer_command(config: SyncConfig, direction: str) -> list[str]:
 
     """
 
-    if direction == "push":
-        source = f"{config.local_endpoint}:{config.local_path}"
-        destination = f"{config.remote_endpoint}:{config.remote_path}"
-    elif direction == "pull":
-        source = f"{config.remote_endpoint}:{config.remote_path}"
-        destination = f"{config.local_endpoint}:{config.local_path}"
-    else:
-        raise ValueError(f"Unknown transfer direction: {direction}")
+    source_endpoint, source_path, destination_endpoint, destination_path = (
+        transfer_paths(config, direction)
+    )
 
     return [
         "transfer",
-        source,
-        destination,
-        "--recursive",
+        f"{source_endpoint}:{source_path}",
+        f"{destination_endpoint}:{destination_path}",
+        "--batch",
+        "-",
         "--sync-level",
         "mtime",
         "--preserve-timestamp",
-        "--exclude",
-        ".*",
-        "--exclude",
-        "MANIFEST.yaml",
         "--jmespath",
         "task_id",
         "--format",
@@ -321,11 +367,47 @@ def transfer_command(config: SyncConfig, direction: str) -> list[str]:
     ]
 
 
+def transfer_paths(config: SyncConfig, direction: str) -> tuple[str, str, str, str]:
+    """Return endpoint IDs and paths for a transfer direction."""
+
+    if direction == "push":
+        return (
+            config.local_endpoint,
+            config.local_path,
+            config.remote_endpoint,
+            config.remote_path,
+        )
+    if direction == "pull":
+        return (
+            config.remote_endpoint,
+            config.remote_path,
+            config.local_endpoint,
+            config.local_path,
+        )
+    raise ValueError(f"Unknown transfer direction: {direction}")
+
+
+def build_batch_input(files: dict[str, datetime]) -> str:
+    """Build quoted source/destination paths for a Globus transfer batch."""
+
+    if any(path.splitlines() != [path] for path in files):
+        raise ValueError("Globus batch paths cannot contain line breaks")
+    return "\n".join(
+        f"--no-recursive -- {shlex.quote(path)} {shlex.quote(path)}"
+        for path in sorted(files)
+    )
+
+
 def show_status(config: SyncConfig, depth: int) -> None:
     """Print the local-versus-remote file status."""
 
-    local = get_listing(config.local_endpoint, config.local_path, depth)
-    remote = get_listing(config.remote_endpoint, config.remote_path, depth)
+    local = ignored_files(
+        get_listing(config.local_endpoint, config.local_path, depth), config.local_path
+    )
+    remote = ignored_files(
+        get_listing(config.remote_endpoint, config.remote_path, depth),
+        config.local_path,
+    )
     status = compare_listings(local, remote)
 
     for label, key in (
@@ -344,21 +426,32 @@ def show_status(config: SyncConfig, depth: int) -> None:
             print("  (none)")
 
 
-def sync(config: SyncConfig, direction: str) -> None:
+def sync(config: SyncConfig, direction: str, depth: int = DEFAULT_LIST_DEPTH) -> None:
     """Submit a one-way transfer and wait for it to finish."""
 
-    task_id = run_globus(transfer_command(config, direction))
+    source_endpoint, source_path, _, _ = transfer_paths(config, direction)
+    files = ignored_files(
+        get_listing(source_endpoint, source_path, depth), config.local_path
+    )
+    if not files:
+        print("No ignored, untracked files to transfer.")
+        return
+
+    task_id = run_globus(
+        transfer_command(config, direction),
+        input_text=build_batch_input(files),
+    )
     if not task_id:
         raise RuntimeError("Globus transfer did not return a task ID")
     print(f"Waiting for Globus task {task_id}", file=sys.stderr)
-    run_globus(["task", "wait", "--heartbeat", task_id])
+    run_globus(["task", "wait", "--heartbeat", task_id], capture_output=False)
 
 
 def parse_args(arguments: list[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments."""
 
     parser = argparse.ArgumentParser(
-        description="Compare and transfer the repository data directory with Globus."
+        description="Compare and transfer repository files with Globus."
     )
     parser.add_argument("command", choices=("status", "push", "pull"))
     parser.add_argument("--local-endpoint", help="Local Globus endpoint UUID")
@@ -391,7 +484,7 @@ def main(arguments: list[str] | None = None) -> int:
         if args.command == "status":
             show_status(config, args.depth)
         else:
-            sync(config, args.command)
+            sync(config, args.command, args.depth)
     except (RuntimeError, ValueError) as excep:
         print(f"error: {excep}", file=sys.stderr)
         return 1
