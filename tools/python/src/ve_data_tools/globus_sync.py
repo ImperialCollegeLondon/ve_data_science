@@ -1,15 +1,14 @@
 """
 ---
-title: Globus terminal sync wrapper.
+title: Globus-cli sync wrapper.
 
 description: |
   Compare the repository data directory with its remote Globus collection and
   run one-way transfers through the Globus CLI.
 
-virtual_ecosystem_module:
-  - None
+virtual_ecosystem_module: All
 
-author: []
+author: Hao Ran Lai
 
 status: final
 
