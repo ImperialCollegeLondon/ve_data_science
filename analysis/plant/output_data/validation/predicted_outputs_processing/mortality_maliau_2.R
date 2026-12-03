@@ -4,8 +4,9 @@
 #| description: |
 #|   This script calculates Virtual Ecosystem tree mortality for every Maliau-2
 #|   grid cell and model timestep for initial cohorts only (trees present at
-#|   simulation start, dbh > 0.002 m). Cohort-level mortality (count and
-#|   fraction of initial trees) is standardised to per hectare and per year.
+#|   simulation start, dbh >= 0.10 m). Cell-level mortality counts are
+#|   standardised per hectare and per year; mortality fractions of initial trees
+#|   are annualised.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -92,25 +93,13 @@
 #|         units: dimensionless
 #|         spatial_extent: Single Maliau-2 grid cell.
 #|         temporal_extent: Exact model timestep.
-#|         description: Plant functional type for the per-PFT mass fields.
-#|       - name: time
-#|         type: date
-#|         units: ISO 8601 date
-#|         spatial_extent: Single Maliau-2 grid cell.
-#|         temporal_extent: Exact model timestep.
-#|         description: Source model time value for this cohort record.
+#|         description: Plant functional type used to calculate mortality per PFT.
 #|       - name: n_individuals
 #|         type: numeric
 #|         units: count
 #|         spatial_extent: Individual cohort within a cell.
 #|         temporal_extent: Exact model timestep.
 #|         description: Number of individuals represented by the cohort.
-#|       - name: whole_crown_gpp
-#|         type: numeric
-#|         units: null
-#|         spatial_extent: Individual cohort within a cell.
-#|         temporal_extent: Exact model timestep.
-#|         description: Whole-crown gross primary productivity from the source data.
 #|       - name: dbh_value
 #|         type: numeric
 #|         units: m
@@ -293,15 +282,17 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   Only initial cohorts are retained (timestep 0, dbh > 0.002 m) to match the
-#|   validation dataset which comprises only 2011 census trees. Initialisation
-#|   rows without whole_crown_gpp are excluded before cohort aggregation to avoid
-#|   double-counting timestep zero. Observed data census dates (2015, 2017, 2019)
-#|   are parsed and available for plot-level diagnostic comparisons.
-#|   Census-interval values pool every model timestep from the one containing
-#|   the start census date to the one containing the end census date, and are
-#|   annualised by the duration of those timesteps rather than by the difference
-#|   between census dates.
+#|   Only initial cohorts with dbh >= 0.10 m are retained to match the validation
+#|   dataset, which comprises 2011 census trees of at least 10 cm dbh. Selecting
+#|   initialisation rows excludes new recruits added after simulation start.
+#|   Initialisation rows without whole_crown_gpp are used to calculate
+#|   first-timestep mortality and initial abundance, then excluded from the output.
+#|   Observed data census dates (2015, 2017, 2019) are parsed for plot-level
+#|   diagnostic comparisons.
+#|   Census-interval values pool model timesteps ending after the start census
+#|   date and on or before the end census date. They are annualised by the
+#|   duration of those timesteps rather than by the difference between census
+#|   dates.
 #| ---
 
 library(data.table)
@@ -515,10 +506,19 @@ plants_cohort_data$PlotID <- plot_cell_matches$PlotID[
 # timestep 0 and excluding those with dbh below 0.002 (as this is the starting
 # dbh for all new recruits). Note that if this initial dbh value for new recruits
 # changes in the future VE code, this script will require updating.
+# Note that this is actually not fully correct, because small trees can shrink
+# their dbh below this 0.002 threshold. Hence, also include a filter of
+# whole_crown_gpp being NA at the same time.
+
+# Note that additionally we are also excluding trees with dbh <10 cm because
+# the validation dataset only focuses on trees with dbh at/above that threshold.
 
 initial_cohorts <-
   unique(plants_cohort_data$cohort_id[
-    plants_cohort_data$time_index == 0 & plants_cohort_data$dbh_value > 0.002
+    plants_cohort_data$time_index == 0 &
+      is.na(plants_cohort_data$whole_crown_gpp) &
+      plants_cohort_data$dbh_value > 0.002 &
+      plants_cohort_data$dbh_value >= 0.10
   ])
 length(initial_cohorts)
 
@@ -619,15 +619,7 @@ plants_cohort_data[,
 
 ##########
 
-# Next, calculate mortality_count_11_14_ha_yr (which is similar to the approach
-# to calculate mortality_count_ha_yr but calculates the mortality across the
-# simulation period). So, calculate the amount of individuals that died during the
-# timesteps that correspond to the census start and end date (these can be found
-# in observed_data - for 11_14 use interval_11_14_yr), and then scale this value
-# to account for cell area, and divide by the interval duration (i.e., simulation
-# timestep end minus start date - in years) to obtain an annualised mortality
-# count that is area standardised and is representative for the census period
-# duration.
+# Calculate annualised mortality counts per hectare for each census period.
 
 # Add census dates to plants_cohort_data from observed_data
 
@@ -647,30 +639,21 @@ for (column in date_columns) {
 
 #####
 
-# For each cell-plot group, find the timesteps containing the census dates.
-# Sum cohort deaths across that inclusive range, then standardise by cell area.
-# Both boundary timesteps are counted in full because a tree could have died at
-# any point within them, so annualise by the duration of the summed timesteps
-# rather than by the difference between census dates.
-# The result is written only to rows whose timestep falls within that range;
-# rows outside the period are left as NA.
+# For each census period, select timesteps ending after its start census and
+# on or before its end census. Sum cohort deaths across those timesteps and
+# standardise by cell area and the duration of the distinct selected timesteps.
+# The result is written only to selected rows; other rows are left as NA.
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2011) & !is.na(Date_2014),
   mortality_count_11_14_ha_yr := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2011[1] &
-        Date_2011[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2014[1] &
-        Date_2014[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2011[1] &
+      timestep_end_date <= Date_2014[1]
     period_mortality <- sum(cohort_mortality_count[in_period], na.rm = TRUE) /
       cell_area_ha /
-      ((end_timestep - start_timestep + 1) * timestep_interval_in_days / 365.25)
+      (data.table::uniqueN(time_index[in_period]) *
+        timestep_interval_in_days /
+        365.25)
     ifelse(in_period, period_mortality, NA_real_)
   },
   by = .(cell_id, PlotID)
@@ -681,20 +664,14 @@ plants_cohort_data[
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2014) & !is.na(Date_2015),
   mortality_count_14_15_ha_yr := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2014[1] &
-        Date_2014[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2015[1] &
-        Date_2015[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2014[1] &
+      timestep_end_date <= Date_2015[1]
     period_mortality <- sum(cohort_mortality_count[in_period], na.rm = TRUE) /
       cell_area_ha /
-      ((end_timestep - start_timestep + 1) * timestep_interval_in_days / 365.25)
+      (data.table::uniqueN(time_index[in_period]) *
+        timestep_interval_in_days /
+        365.25)
     ifelse(in_period, period_mortality, NA_real_)
   },
   by = .(cell_id, PlotID)
@@ -705,20 +682,14 @@ plants_cohort_data[
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2015) & !is.na(Date_2017),
   mortality_count_15_17_ha_yr := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2015[1] &
-        Date_2015[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2017[1] &
-        Date_2017[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2015[1] &
+      timestep_end_date <= Date_2017[1]
     period_mortality <- sum(cohort_mortality_count[in_period], na.rm = TRUE) /
       cell_area_ha /
-      ((end_timestep - start_timestep + 1) * timestep_interval_in_days / 365.25)
+      (data.table::uniqueN(time_index[in_period]) *
+        timestep_interval_in_days /
+        365.25)
     ifelse(in_period, period_mortality, NA_real_)
   },
   by = .(cell_id, PlotID)
@@ -729,20 +700,14 @@ plants_cohort_data[
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2017) & !is.na(Date_2019),
   mortality_count_17_19_ha_yr := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2017[1] &
-        Date_2017[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2019[1] &
-        Date_2019[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2017[1] &
+      timestep_end_date <= Date_2019[1]
     period_mortality <- sum(cohort_mortality_count[in_period], na.rm = TRUE) /
       cell_area_ha /
-      ((end_timestep - start_timestep + 1) * timestep_interval_in_days / 365.25)
+      (data.table::uniqueN(time_index[in_period]) *
+        timestep_interval_in_days /
+        365.25)
     ifelse(in_period, period_mortality, NA_real_)
   },
   by = .(cell_id, PlotID)
@@ -772,37 +737,21 @@ mean(unique(observed_data$mortality_count_17_19_ha_yr), na.rm = TRUE)
 
 #####
 
-# Next, calculate mortality_fraction_11_14_yr (which is similar to the approach
-# to calculate mortality_fraction_yr but calculates the mortality fraction across
-# the entire simulation period). So, calculate the amount of individuals that died
-# during the timesteps that correspond to the census start and end date (these
-# can be found in observed_data - for 11_14 use interval_11_14_yr), and then
-# scale this value to account for cell area, and divide by the interval duration
-# (i.e., simulation timestep end minus start date - in years) to obtain an
-# annualised mortality count that is area standardised and is representative for
-# the census period duration.
-
-# For each cell-plot group, sum deaths from the timestep containing Date_2011
-# through the timestep containing Date_2014, divide by initial abundance, then
-# annualise by the duration of the summed timesteps.
+# Next, calculate mortality_fraction_11_14_yr.
+# For each census period, divide deaths in the selected timesteps by initial
+# abundance and annualise by the duration of those timesteps.
 
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2011) & !is.na(Date_2014),
   mortality_fraction_11_14_yr := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2011[1] &
-        Date_2011[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2014[1] &
-        Date_2014[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2011[1] &
+      timestep_end_date <= Date_2014[1]
     period_mortality <- sum(cohort_mortality_count[in_period], na.rm = TRUE) /
       sum(n_individuals[time_index == -1], na.rm = TRUE) /
-      ((end_timestep - start_timestep + 1) * timestep_interval_in_days / 365.25)
+      (data.table::uniqueN(time_index[in_period]) *
+        timestep_interval_in_days /
+        365.25)
     ifelse(in_period, period_mortality, NA_real_)
   },
   by = .(cell_id, PlotID)
@@ -813,20 +762,14 @@ plants_cohort_data[
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2014) & !is.na(Date_2015),
   mortality_fraction_14_15_yr := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2014[1] &
-        Date_2014[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2015[1] &
-        Date_2015[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2014[1] &
+      timestep_end_date <= Date_2015[1]
     period_mortality <- sum(cohort_mortality_count[in_period], na.rm = TRUE) /
       sum(n_individuals[time_index == -1], na.rm = TRUE) /
-      ((end_timestep - start_timestep + 1) * timestep_interval_in_days / 365.25)
+      (data.table::uniqueN(time_index[in_period]) *
+        timestep_interval_in_days /
+        365.25)
     ifelse(in_period, period_mortality, NA_real_)
   },
   by = .(cell_id, PlotID)
@@ -837,20 +780,14 @@ plants_cohort_data[
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2015) & !is.na(Date_2017),
   mortality_fraction_15_17_yr := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2015[1] &
-        Date_2015[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2017[1] &
-        Date_2017[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2015[1] &
+      timestep_end_date <= Date_2017[1]
     period_mortality <- sum(cohort_mortality_count[in_period], na.rm = TRUE) /
       sum(n_individuals[time_index == -1], na.rm = TRUE) /
-      ((end_timestep - start_timestep + 1) * timestep_interval_in_days / 365.25)
+      (data.table::uniqueN(time_index[in_period]) *
+        timestep_interval_in_days /
+        365.25)
     ifelse(in_period, period_mortality, NA_real_)
   },
   by = .(cell_id, PlotID)
@@ -861,20 +798,14 @@ plants_cohort_data[
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2017) & !is.na(Date_2019),
   mortality_fraction_17_19_yr := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2017[1] &
-        Date_2017[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2019[1] &
-        Date_2019[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2017[1] &
+      timestep_end_date <= Date_2019[1]
     period_mortality <- sum(cohort_mortality_count[in_period], na.rm = TRUE) /
       sum(n_individuals[time_index == -1], na.rm = TRUE) /
-      ((end_timestep - start_timestep + 1) * timestep_interval_in_days / 365.25)
+      (data.table::uniqueN(time_index[in_period]) *
+        timestep_interval_in_days /
+        365.25)
     ifelse(in_period, period_mortality, NA_real_)
   },
   by = .(cell_id, PlotID)
