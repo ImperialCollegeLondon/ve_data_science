@@ -1,6 +1,6 @@
 title: master_predicted_outputs_processing_metadata
 generated_by: analysis/plant/output_data/validation/predicted_outputs_processing/master_predicted_outputs_processing.R
-generated_on: '2026-12-01'
+generated_on: '2026-12-03'
 scripts:
 - script_path: gpp_and_npp_maliau_2.R
   title: gpp_and_npp_maliau_2
@@ -986,10 +986,10 @@ scripts:
 - script_path: total_tree_standing_carbon_mass_maliau_2.R
   title: total_tree_standing_carbon_mass_maliau_2
   description: |
-    This script calculates Virtual Ecosystem total standing stem and foliage carbon
-    mass for every Maliau-2 grid cell and model timestep. Cohort-level biomass
-    is multiplied by cohort abundance, summed across cohorts, and standardised
-    to kg C ha-1.
+    This script calculates Virtual Ecosystem total standing stem, foliage and
+    fine-root carbon mass for every Maliau-2 grid cell and model timestep.
+    Cohort-level biomass is multiplied by cohort abundance, summed across
+    cohorts, and standardised to kg C ha-1.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -997,24 +997,24 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort biomass, abundance, cell identifiers,
-      and timesteps.
+      Virtual Ecosystem plant cohort biomass, including root_C_biomass for
+      fine roots, abundance, cell identifiers, and timesteps.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
     description: Simulation start date and update interval.
-  - name: tree_standing_carbon_mass_maliau.csv
+  - name: total_tree_standing_carbon_mass_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
     description: Observed plot data used for diagnostic figures only.
   output_files:
   - name: total_tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      Per-cell total and per-PFT total standing stem and foliage carbon mass for
-      each timestep. Total masses repeat across the PFT rows for each cell
-      and timestep.
+      Per-cell total and per-PFT standing stem, foliage and fine-root carbon
+      mass for each timestep, including recruits. Total masses repeat across
+      the PFT rows for each cell and timestep.
     variables:
     - name: cell_id
       type: integer
@@ -1052,38 +1052,52 @@ scripts:
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Model timestep index.
       description: Zero-based Virtual Ecosystem timestep index.
-    - name: stem_c_mass_kg_ha
+    - name: total_stem_c_mass_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Total standing stem carbon mass across PFTs, repeated on each PFT
         row.
-    - name: foliage_c_mass_kg_ha
+    - name: total_foliage_c_mass_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Total standing foliage carbon mass across PFTs, repeated on each
         PFT row.
+    - name: total_fine_root_c_mass_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: |
+        Total standing fine-root carbon mass from root_C_biomass across
+        PFTs, repeated on each PFT row.
     - name: pft_name
       type: character
       units: dimensionless
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Plant functional type for the per-PFT mass fields.
-    - name: stem_c_mass_per_pft_kg_ha
+    - name: total_stem_c_mass_per_pft_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing stem carbon mass per hectare for pft_name.
-    - name: foliage_c_mass_per_pft_kg_ha
+    - name: total_foliage_c_mass_per_pft_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing foliage carbon mass per hectare for pft_name.
+    - name: total_fine_root_c_mass_per_pft_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: Standing fine-root carbon mass per hectare for pft_name.
     - name: units
       type: character
       units: dimensionless
@@ -1102,8 +1116,8 @@ scripts:
   title: dbh_growth_maliau_2
   description: |
     This script calculates Virtual Ecosystem mean dbh growth and total basal
-    area for every Maliau-2 grid cell and model timestep for initial cohorts
-    only. DBH growth is annualised, and basal area is standardised per hectare.
+    area for selected initial cohorts in Maliau-2 grid cells at each model
+    timestep. DBH growth is annualised, and basal area is standardised per hectare.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -1113,7 +1127,7 @@ scripts:
     description: |
       Virtual Ecosystem plant cohort data including cohort identifiers, cell
       coordinates (cell_x, cell_y), plant functional types, DBH values,
-      abundance, crown GPP, and timesteps.
+      DBH increments (delta_dbh), abundance, crown GPP, and timesteps.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
@@ -1132,6 +1146,8 @@ scripts:
       Cell-level annualised mean DBH growth, its standard deviation and total
       basal area at each timestep, with census-interval growth summaries and
       census-date basal area for cells matched to observed plots.
+      Basal area includes only selected initial cohorts; cells without
+      qualifying cohorts have no output rows.
     variables:
     - name: cell_id
       type: integer
@@ -1191,8 +1207,8 @@ scripts:
       spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
       temporal_extent: Each model timestep.
       description: |
-        Total basal area across PFTs, standardised to per
-        hectare, for each cell and each timestep.
+        Total basal area of selected initial cohorts across PFTs, standardised
+        per hectare, for each cell and each timestep.
     - name: PlotID
       type: character
       units: dimensionless
@@ -1282,43 +1298,45 @@ scripts:
       units: m2 ha-1
       spatial_extent: Matched cell, standardised to one hectare.
       temporal_extent: Timestep containing the 2011 census date.
-      description: Total cell basal area at the matched census timestep.
+      description: Basal area of selected initial cohorts at the matched timestep.
     - name: basal_area_2014_m2_ha
       type: numeric
       units: m2 ha-1
       spatial_extent: Matched cell, standardised to one hectare.
       temporal_extent: Timestep containing the 2014 census date.
-      description: Total cell basal area at the matched census timestep.
+      description: Basal area of selected initial cohorts at the matched timestep.
     - name: basal_area_2015_m2_ha
       type: numeric
       units: m2 ha-1
       spatial_extent: Matched cell, standardised to one hectare.
       temporal_extent: Timestep containing the 2015 census date.
-      description: Total cell basal area at the matched census timestep.
+      description: Basal area of selected initial cohorts at the matched timestep.
     - name: basal_area_2017_m2_ha
       type: numeric
       units: m2 ha-1
       spatial_extent: Matched cell, standardised to one hectare.
       temporal_extent: Timestep containing the 2017 census date.
-      description: Total cell basal area at the matched census timestep.
+      description: Basal area of selected initial cohorts at the matched timestep.
     - name: basal_area_2019_m2_ha
       type: numeric
       units: m2 ha-1
       spatial_extent: Matched cell, standardised to one hectare.
       temporal_extent: Timestep containing the 2019 census date.
-      description: Total cell basal area at the matched census timestep.
+      description: Basal area of selected initial cohorts at the matched timestep.
   package_dependencies:
   - data.table
   - sf
   - toml
   - reticulate
   usage_notes: |
-    Cohorts present in timestep 0 records after excluding rows without
-    whole_crown_gpp are retained to compare with the 2011 census cohort.
-    Census-interval growth sums cohort delta_dbh from the timestep containing
-    the first census date through the timestep containing the second, weighted
-    by surviving cohort abundance at the interval end. Export rounding and
-    model limits on DBH may make summed increments differ from DBH change.
+    Initialisation cohorts with dbh >= 0.1 m are retained to compare with the
+    2011 census cohort. Initialisation rows are then excluded from growth
+    calculations because they do not contain timestep growth.
+    Census-interval growth sums cohort delta_dbh for timesteps ending after the
+    first census date and on or before the second. Growth is annualised by the
+    duration of those timesteps and weighted by surviving cohort abundance at
+    the last selected timestep. Export rounding and model limits on DBH may
+    make summed increments differ from DBH change.
     Interval SD describes variation between trees. A cell is assigned the
     first matching observed plot;
     unmatched cells have missing plot and census-specific values.

@@ -1,6 +1,6 @@
 title: master_observed_data_processing_metadata
 generated_by: analysis/plant/output_data/validation/observed_data_processing/master_observed_data_processing.R
-generated_on: '2026-12-01'
+generated_on: '2026-12-03'
 scripts:
 - script_path: carbon_balance_components_maliau.R
   title: carbon_balance_components_maliau
@@ -1391,9 +1391,9 @@ scripts:
   title: total_tree_standing_carbon_mass_maliau
   description: |
     This script prepares the observed validation data for total tree standing carbon
-    mass for Maliau. It calculates plot-level stem and leaf carbon mass for
-    the available census years using allometric equations applied to tree census
-    DBH data from OG plots within the maliau_2 grid.
+    mass for Maliau. It calculates plot-level stem, leaf and fine-root carbon
+    mass for the 2014 census using allometric equations applied to tree census
+    DBH data from OG plots within the maliau_2 grid, including recruits.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -1484,6 +1484,23 @@ scripts:
       spatial_extent: One value for each selected plot OG2_720 to OG2_728.
       temporal_extent: Per-plot date stored in census_date_2014.
       description: SE from the allometric parameter uncertainties.
+    - name: obs_total_fine_root_mass_2014_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: Per-plot date stored in census_date_2014.
+      description: |
+        Fine-root carbon mass estimated from 2014 DBH using Riutta et al.
+        (2018) coarse-root allometry and the Kenzo et al. (2015)
+        coarse-to-fine root biomass ratio.
+    - name: obs_total_fine_root_mass_2014_se_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: Per-plot date stored in census_date_2014.
+      description: |
+        SE from coarse-to-fine root biomass ratio uncertainty only;
+        uncertainty in the allometric prediction is not included.
   package_dependencies:
   - readxl
   - sf
@@ -1491,8 +1508,8 @@ scripts:
   - dplyr
   usage_notes: |
     Mass values are standardised from 25 m x 25 m plots to kg C ha-1.
-    Standard errors represent allometric parameter uncertainty only. The stem
-    increment is net standing-carbon change, not gross woody productivity.
+    Stem and leaf SEs reflect allometric parameter uncertainty; fine-root SEs
+    reflect coarse-to-fine root ratio uncertainty only.
 - script_path: dbh_growth_maliau.R
   title: dbh_growth_maliau
   description: |
