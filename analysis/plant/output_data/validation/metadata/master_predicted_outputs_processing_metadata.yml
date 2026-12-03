@@ -1,6 +1,6 @@
 title: master_predicted_outputs_processing_metadata
 generated_by: analysis/plant/output_data/validation/predicted_outputs_processing/master_predicted_outputs_processing.R
-generated_on: '2026-11-27'
+generated_on: '2026-12-03'
 scripts:
 - script_path: gpp_and_npp_maliau_2.R
   title: gpp_and_npp_maliau_2
@@ -986,10 +986,10 @@ scripts:
 - script_path: total_tree_standing_carbon_mass_maliau_2.R
   title: total_tree_standing_carbon_mass_maliau_2
   description: |
-    This script calculates Virtual Ecosystem total standing stem and foliage carbon
-    mass for every Maliau-2 grid cell and model timestep. Cohort-level biomass
-    is multiplied by cohort abundance, summed across cohorts, and standardised
-    to kg C ha-1.
+    This script calculates Virtual Ecosystem total standing stem, foliage and
+    fine-root carbon mass for every Maliau-2 grid cell and model timestep.
+    Cohort-level biomass is multiplied by cohort abundance, summed across
+    cohorts, and standardised to kg C ha-1.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -997,24 +997,24 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort biomass, abundance, cell identifiers,
-      and timesteps.
+      Virtual Ecosystem plant cohort biomass, including root_C_biomass for
+      fine roots, abundance, cell identifiers, and timesteps.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
     description: Simulation start date and update interval.
-  - name: tree_standing_carbon_mass_maliau.csv
+  - name: total_tree_standing_carbon_mass_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
     description: Observed plot data used for diagnostic figures only.
   output_files:
   - name: total_tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      Per-cell total and per-PFT total standing stem and foliage carbon mass for
-      each timestep. Total masses repeat across the PFT rows for each cell
-      and timestep.
+      Per-cell total and per-PFT standing stem, foliage and fine-root carbon
+      mass for each timestep, including recruits. Total masses repeat across
+      the PFT rows for each cell and timestep.
     variables:
     - name: cell_id
       type: integer
@@ -1052,38 +1052,52 @@ scripts:
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Model timestep index.
       description: Zero-based Virtual Ecosystem timestep index.
-    - name: stem_c_mass_kg_ha
+    - name: total_stem_c_mass_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Total standing stem carbon mass across PFTs, repeated on each PFT
         row.
-    - name: foliage_c_mass_kg_ha
+    - name: total_foliage_c_mass_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Total standing foliage carbon mass across PFTs, repeated on each
         PFT row.
+    - name: total_fine_root_c_mass_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: |
+        Total standing fine-root carbon mass from root_C_biomass across
+        PFTs, repeated on each PFT row.
     - name: pft_name
       type: character
       units: dimensionless
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Plant functional type for the per-PFT mass fields.
-    - name: stem_c_mass_per_pft_kg_ha
+    - name: total_stem_c_mass_per_pft_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing stem carbon mass per hectare for pft_name.
-    - name: foliage_c_mass_per_pft_kg_ha
+    - name: total_foliage_c_mass_per_pft_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing foliage carbon mass per hectare for pft_name.
+    - name: total_fine_root_c_mass_per_pft_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: Standing fine-root carbon mass per hectare for pft_name.
     - name: units
       type: character
       units: dimensionless
@@ -1103,8 +1117,9 @@ scripts:
   description: |
     This script calculates Virtual Ecosystem tree mortality for every Maliau-2
     grid cell and model timestep for initial cohorts only (trees present at
-    simulation start, dbh > 0.002 m). Cohort-level mortality (count and
-    fraction of initial trees) is standardised to per hectare and per year.
+    simulation start, dbh >= 0.10 m). Cell-level mortality counts are
+    standardised per hectare and per year; mortality fractions of initial trees
+    are annualised.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -1184,25 +1199,13 @@ scripts:
       units: dimensionless
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
-      description: Plant functional type for the per-PFT mass fields.
-    - name: time
-      type: date
-      units: ISO 8601 date
-      spatial_extent: Single Maliau-2 grid cell.
-      temporal_extent: Exact model timestep.
-      description: Source model time value for this cohort record.
+      description: Plant functional type used to calculate mortality per PFT.
     - name: n_individuals
       type: numeric
       units: count
       spatial_extent: Individual cohort within a cell.
       temporal_extent: Exact model timestep.
       description: Number of individuals represented by the cohort.
-    - name: whole_crown_gpp
-      type: numeric
-      units: ~
-      spatial_extent: Individual cohort within a cell.
-      temporal_extent: Exact model timestep.
-      description: Whole-crown gross primary productivity from the source data.
     - name: dbh_value
       type: numeric
       units: m
@@ -1383,12 +1386,14 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    Only initial cohorts are retained (timestep 0, dbh > 0.002 m) to match the
-    validation dataset which comprises only 2011 census trees. Initialisation
-    rows without whole_crown_gpp are excluded before cohort aggregation to avoid
-    double-counting timestep zero. Observed data census dates (2015, 2017, 2019)
-    are parsed and available for plot-level diagnostic comparisons.
-    Census-interval values pool every model timestep from the one containing
-    the start census date to the one containing the end census date, and are
-    annualised by the duration of those timesteps rather than by the difference
-    between census dates.
+    Only initial cohorts with dbh >= 0.10 m are retained to match the validation
+    dataset, which comprises 2011 census trees of at least 10 cm dbh. Selecting
+    initialisation rows excludes new recruits added after simulation start.
+    Initialisation rows without whole_crown_gpp are used to calculate
+    first-timestep mortality and initial abundance, then excluded from the output.
+    Observed data census dates (2015, 2017, 2019) are parsed for plot-level
+    diagnostic comparisons.
+    Census-interval values pool model timesteps ending after the start census
+    date and on or before the end census date. They are annualised by the
+    duration of those timesteps rather than by the difference between census
+    dates.
