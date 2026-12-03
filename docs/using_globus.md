@@ -160,3 +160,29 @@ To transfer files or folders between collections:
 * Press the "Start button" above the source collection. GLOBUS will schedule and run the
   transfer in the background: you can open the activity monitor link to see the progress
   of the transfer.
+
+### Terminal workflow
+
+The `globus` CLI can compare and transfer the repository data directory without using
+the web interface. Install and log in to the Globus CLI, then set the remote collection
+UUID:
+
+    export GLOBUS_REMOTE_ENDPOINT="<remote-collection-uuid>"
+
+The wrapper reads the local endpoint with `globus endpoint local-id` and defaults to
+the repository's `data/` directory and the remote `ve_data_science/data` path. Override
+the local endpoint with `GLOBUS_LOCAL_ENDPOINT`, the local path with `GLOBUS_LOCAL_PATH`,
+or the remote path with `GLOBUS_REMOTE_PATH` if your collection settings differ.
+
+Run the wrapper from the repository root:
+
+    python tools/python/src/ve_data_tools/globus_sync.py status
+    python tools/python/src/ve_data_tools/globus_sync.py push
+    python tools/python/src/ve_data_tools/globus_sync.py pull
+
+`status` lists local-only, remote-only, and newer files based on modification times.
+Matching modification times do not guarantee matching file contents. `push` and `pull`
+are separate one-way transfers; each transfers files with newer modification times,
+preserves timestamps, skips hidden files and `MANIFEST.yaml`, and does not delete extra
+files at the destination. Review `status` before choosing a direction. The local Globus
+Connect Personal collection must be running and able to access the configured path.
