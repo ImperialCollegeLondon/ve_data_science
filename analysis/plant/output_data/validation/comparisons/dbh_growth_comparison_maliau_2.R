@@ -54,9 +54,9 @@
 #|   file links each cell to one plot, so unmatched observed plots are dropped.
 #|   Growth SDs describe variation between trees, not uncertainty in the mean.
 #|   Basal area comparisons use the predicted date specified in the mapping.
-#|   Exact predicted temporal aggregation means one census-matched timestep
-#|   for basal area or one census-matched timestep interval for DBH growth;
-#|   the model timestep boundaries do not necessarily match the census dates.
+#|   Spatial aggregation is exact for both variables. Temporal aggregation is
+#|   pooled for DBH growth and exact for basal area for both datasets. Model
+#|   timestep boundaries do not necessarily match the census dates.
 #| ---
 
 library(data.table)
@@ -222,6 +222,10 @@ comparison_rows <- rbindlist(
       observed_end_date_variable <- paste0("Date_20", census_years[2])
       variable_units <- "mm year-1"
 
+      # Growth covers a census interval, so both temporal labels are pooled.
+      observed_temporal_label <- "pooled"
+      predicted_temporal_label <- "pooled"
+
       # Interval values are repeated on all timesteps in the interval.
       predicted_summary <- predicted_data[
         !is.na(get(predicted_variable)),
@@ -243,6 +247,10 @@ comparison_rows <- rbindlist(
       observed_end_date_variable <- observed_date_variable
       predicted_date_variable <- mapping_entry$predicted$date_variable
       variable_units <- "m2 ha-1"
+
+      # Basal area uses one census date or model timestep, so labels are exact.
+      observed_temporal_label <- "exact"
+      predicted_temporal_label <- "exact"
 
       # Basal area is available on the single census-matched timestep.
       predicted_summary <- predicted_data[
@@ -294,8 +302,8 @@ comparison_rows <- rbindlist(
     merged_rows[, predicted_variable := predicted_variable]
     merged_rows[, observed_spatial_aggregation := "exact"]
     merged_rows[, predicted_spatial_aggregation := "exact"]
-    merged_rows[, observed_temporal_aggregation := "exact"]
-    merged_rows[, predicted_temporal_aggregation := "exact"]
+    merged_rows[, observed_temporal_aggregation := observed_temporal_label]
+    merged_rows[, predicted_temporal_aggregation := predicted_temporal_label]
     merged_rows[, observed_spatial_extent := PlotID]
     merged_rows[, predicted_spatial_extent := cell_id]
     merged_rows[,

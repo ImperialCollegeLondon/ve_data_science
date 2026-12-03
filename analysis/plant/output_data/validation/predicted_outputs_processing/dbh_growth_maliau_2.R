@@ -3,8 +3,8 @@
 #|
 #| description: |
 #|   This script calculates Virtual Ecosystem mean dbh growth and total basal
-#|   area for every Maliau-2 grid cell and model timestep for initial cohorts
-#|   only. DBH growth is annualised, and basal area is standardised per hectare.
+#|   area for selected initial cohorts in Maliau-2 grid cells at each model
+#|   timestep. DBH growth is annualised, and basal area is standardised per hectare.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -20,7 +20,7 @@
 #|     description: |
 #|       Virtual Ecosystem plant cohort data including cohort identifiers, cell
 #|       coordinates (cell_x, cell_y), plant functional types, DBH values,
-#|       abundance, crown GPP, and timesteps.
+#|       DBH increments (delta_dbh), abundance, crown GPP, and timesteps.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
 #|     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
@@ -40,6 +40,8 @@
 #|       Cell-level annualised mean DBH growth, its standard deviation and total
 #|       basal area at each timestep, with census-interval growth summaries and
 #|       census-date basal area for cells matched to observed plots.
+#|       Basal area includes only selected initial cohorts; cells without
+#|       qualifying cohorts have no output rows.
 #|     variables:
 #|       - name: cell_id
 #|         type: integer
@@ -99,8 +101,8 @@
 #|         spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
 #|         temporal_extent: Each model timestep.
 #|         description: |
-#|           Total basal area across PFTs, standardised to per
-#|           hectare, for each cell and each timestep.
+#|           Total basal area of selected initial cohorts across PFTs, standardised
+#|           per hectare, for each cell and each timestep.
 #|       - name: PlotID
 #|         type: character
 #|         units: dimensionless
@@ -190,31 +192,31 @@
 #|         units: m2 ha-1
 #|         spatial_extent: Matched cell, standardised to one hectare.
 #|         temporal_extent: Timestep containing the 2011 census date.
-#|         description: Total cell basal area at the matched census timestep.
+#|         description: Basal area of selected initial cohorts at the matched timestep.
 #|       - name: basal_area_2014_m2_ha
 #|         type: numeric
 #|         units: m2 ha-1
 #|         spatial_extent: Matched cell, standardised to one hectare.
 #|         temporal_extent: Timestep containing the 2014 census date.
-#|         description: Total cell basal area at the matched census timestep.
+#|         description: Basal area of selected initial cohorts at the matched timestep.
 #|       - name: basal_area_2015_m2_ha
 #|         type: numeric
 #|         units: m2 ha-1
 #|         spatial_extent: Matched cell, standardised to one hectare.
 #|         temporal_extent: Timestep containing the 2015 census date.
-#|         description: Total cell basal area at the matched census timestep.
+#|         description: Basal area of selected initial cohorts at the matched timestep.
 #|       - name: basal_area_2017_m2_ha
 #|         type: numeric
 #|         units: m2 ha-1
 #|         spatial_extent: Matched cell, standardised to one hectare.
 #|         temporal_extent: Timestep containing the 2017 census date.
-#|         description: Total cell basal area at the matched census timestep.
+#|         description: Basal area of selected initial cohorts at the matched timestep.
 #|       - name: basal_area_2019_m2_ha
 #|         type: numeric
 #|         units: m2 ha-1
 #|         spatial_extent: Matched cell, standardised to one hectare.
 #|         temporal_extent: Timestep containing the 2019 census date.
-#|         description: Total cell basal area at the matched census timestep.
+#|         description: Basal area of selected initial cohorts at the matched timestep.
 #|
 #| package_dependencies:
 #|   - data.table
@@ -223,12 +225,14 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   Cohorts present in timestep 0 records after excluding rows without
-#|   whole_crown_gpp are retained to compare with the 2011 census cohort.
-#|   Census-interval growth sums cohort delta_dbh from the timestep containing
-#|   the first census date through the timestep containing the second, weighted
-#|   by surviving cohort abundance at the interval end. Export rounding and
-#|   model limits on DBH may make summed increments differ from DBH change.
+#|   Initialisation cohorts with dbh >= 0.1 m are retained to compare with the
+#|   2011 census cohort. Initialisation rows are then excluded from growth
+#|   calculations because they do not contain timestep growth.
+#|   Census-interval growth sums cohort delta_dbh for timesteps ending after the
+#|   first census date and on or before the second. Growth is annualised by the
+#|   duration of those timesteps and weighted by surviving cohort abundance at
+#|   the last selected timestep. Export rounding and model limits on DBH may
+#|   make summed increments differ from DBH change.
 #|   Interval SD describes variation between trees. A cell is assigned the
 #|   first matching observed plot;
 #|   unmatched cells have missing plot and census-specific values.
@@ -436,22 +440,31 @@ plants_cohort_data$PlotID <- plot_cell_matches$PlotID[
 ]
 
 # For dbh growth we can use delta_dbh, which gives the dbh growth/decline per
-# timestep. Hence, exclude initialisation rows, which have no computed GPP or
-# delta_dbh, and we don't need these rows anyway as dbh growth is shown at the
-# end of timestep 0.
-plants_cohort_data <- plants_cohort_data[!is.na(whole_crown_gpp)]
+# timestep.
 
-# We can filter to the correct initial cohorts by taking the unique cohorts at
-# timestep 0. We filter to initial cohorts only because the validation data
-# only allows us to evaluate the radial growth for the initial 2011 trees,
+# We can filter to the correct initial cohorts by taking the unique cohorts in
+# initialisation rows at timestep 0. The validation data only allows us to
+# evaluate the radial growth for the initial 2011 trees,
 # which are the ones we used for the cohort distribution.
+# Additionally, we also only include trees with dbh >= than 10cm because the
+# validation dataset only contains trees at/above this threshold.
+# Note that this filtering excludes any new recruits.
 
 initial_cohorts <-
-  unique(plants_cohort_data$cohort_id[plants_cohort_data$time_index == 0])
+  unique(plants_cohort_data$cohort_id[
+    plants_cohort_data$time_index == 0 &
+      is.na(plants_cohort_data$whole_crown_gpp) &
+      plants_cohort_data$dbh >= 0.1
+  ])
 length(initial_cohorts)
 
 total_cohorts <- unique(plants_cohort_data$cohort_id)
 length(total_cohorts)
+
+# Exclude initialisation rows, which have no computed GPP or
+# delta_dbh, and we don't need these rows anyway as dbh growth is shown at the
+# end of timestep 0.
+plants_cohort_data <- plants_cohort_data[!is.na(whole_crown_gpp)]
 
 # Subset to initial cohorts
 plants_cohort_data <-
@@ -539,8 +552,8 @@ plants_cohort_data[,
 
 # Next, calculate mean_dbh_growth_11_14_m_yr, which is similar to the approach
 # to calculate mean_dbh_growth_m_yr but calculates mean growth between the
-# timesteps containing the previous and current census dates. Cohort DBH changes
-# are annualised and weighted by the number of surviving trees.
+# timesteps selected by the census dates. Cohort DBH changes are annualised and
+# weighted by the number of surviving trees at the last selected timestep.
 
 # Add census dates to plants_cohort_data from observed_data
 
@@ -564,9 +577,9 @@ for (column in date_columns) {
 
 #####
 
-# For each cell-plot group, find the timesteps containing the census dates.
-# Sum growth from the first census-matched timestep through the second.
-# The result is written only to rows whose timestep falls within that range;
+# For each cell-plot group, select timesteps ending after the start census and
+# on or before the end census, then sum growth over those timesteps.
+# The result is written only to rows whose timestep falls within that period;
 # rows outside the period are left as NA.
 summarise_interval_dbh_growth <- function(
   time_index,
@@ -637,25 +650,21 @@ summarise_interval_dbh_growth <- function(
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2011) & !is.na(Date_2014),
   c("mean_dbh_growth_11_14_m_yr", "sd_dbh_growth_11_14_m_yr") := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2011[1] &
-        Date_2011[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2014[1] &
-        Date_2014[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
-    period_growth <- summarise_interval_dbh_growth(
-      time_index,
-      cohort_id,
-      delta_dbh,
-      n_individuals,
-      start_timestep,
-      end_timestep
-    )
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2011[1] &
+      timestep_end_date <= Date_2014[1]
+    period_growth <- if (any(in_period)) {
+      summarise_interval_dbh_growth(
+        time_index,
+        cohort_id,
+        delta_dbh,
+        n_individuals,
+        min(time_index[in_period]),
+        max(time_index[in_period])
+      )
+    } else {
+      c(mean = NA_real_, sd = NA_real_)
+    }
     list(
       ifelse(in_period, period_growth["mean"], NA_real_),
       ifelse(in_period, period_growth["sd"], NA_real_)
@@ -673,25 +682,21 @@ plants_cohort_data[
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2014) & !is.na(Date_2015),
   c("mean_dbh_growth_14_15_m_yr", "sd_dbh_growth_14_15_m_yr") := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2014[1] &
-        Date_2014[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2015[1] &
-        Date_2015[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
-    period_growth <- summarise_interval_dbh_growth(
-      time_index,
-      cohort_id,
-      delta_dbh,
-      n_individuals,
-      start_timestep,
-      end_timestep
-    )
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2014[1] &
+      timestep_end_date <= Date_2015[1]
+    period_growth <- if (any(in_period)) {
+      summarise_interval_dbh_growth(
+        time_index,
+        cohort_id,
+        delta_dbh,
+        n_individuals,
+        min(time_index[in_period]),
+        max(time_index[in_period])
+      )
+    } else {
+      c(mean = NA_real_, sd = NA_real_)
+    }
     list(
       ifelse(in_period, period_growth["mean"], NA_real_),
       ifelse(in_period, period_growth["sd"], NA_real_)
@@ -703,25 +708,21 @@ plants_cohort_data[
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2015) & !is.na(Date_2017),
   c("mean_dbh_growth_15_17_m_yr", "sd_dbh_growth_15_17_m_yr") := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2015[1] &
-        Date_2015[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2017[1] &
-        Date_2017[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
-    period_growth <- summarise_interval_dbh_growth(
-      time_index,
-      cohort_id,
-      delta_dbh,
-      n_individuals,
-      start_timestep,
-      end_timestep
-    )
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2015[1] &
+      timestep_end_date <= Date_2017[1]
+    period_growth <- if (any(in_period)) {
+      summarise_interval_dbh_growth(
+        time_index,
+        cohort_id,
+        delta_dbh,
+        n_individuals,
+        min(time_index[in_period]),
+        max(time_index[in_period])
+      )
+    } else {
+      c(mean = NA_real_, sd = NA_real_)
+    }
     list(
       ifelse(in_period, period_growth["mean"], NA_real_),
       ifelse(in_period, period_growth["sd"], NA_real_)
@@ -733,25 +734,21 @@ plants_cohort_data[
 plants_cohort_data[
   !is.na(PlotID) & !is.na(Date_2017) & !is.na(Date_2019),
   c("mean_dbh_growth_17_19_m_yr", "sd_dbh_growth_17_19_m_yr") := {
-    start_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2017[1] &
-        Date_2017[1] <= timestep_end_date
-    ])
-    end_timestep <- min(time_index[
-      time_index >= 0 &
-        timestep_start_date < Date_2019[1] &
-        Date_2019[1] <= timestep_end_date
-    ])
-    in_period <- time_index >= start_timestep & time_index <= end_timestep
-    period_growth <- summarise_interval_dbh_growth(
-      time_index,
-      cohort_id,
-      delta_dbh,
-      n_individuals,
-      start_timestep,
-      end_timestep
-    )
+    in_period <- time_index >= 0 &
+      timestep_end_date > Date_2017[1] &
+      timestep_end_date <= Date_2019[1]
+    period_growth <- if (any(in_period)) {
+      summarise_interval_dbh_growth(
+        time_index,
+        cohort_id,
+        delta_dbh,
+        n_individuals,
+        min(time_index[in_period]),
+        max(time_index[in_period])
+      )
+    } else {
+      c(mean = NA_real_, sd = NA_real_)
+    }
     list(
       ifelse(in_period, period_growth["mean"], NA_real_),
       ifelse(in_period, period_growth["sd"], NA_real_)
