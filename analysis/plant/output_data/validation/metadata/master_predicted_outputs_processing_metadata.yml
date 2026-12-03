@@ -986,10 +986,10 @@ scripts:
 - script_path: total_tree_standing_carbon_mass_maliau_2.R
   title: total_tree_standing_carbon_mass_maliau_2
   description: |
-    This script calculates Virtual Ecosystem total standing stem, foliage and
-    fine-root carbon mass for every Maliau-2 grid cell and model timestep.
-    Cohort-level biomass is multiplied by cohort abundance, summed across
-    cohorts, and standardised to kg C ha-1.
+    This script calculates Virtual Ecosystem total standing stem and foliage carbon
+    mass for every Maliau-2 grid cell and model timestep. Cohort-level biomass
+    is multiplied by cohort abundance, summed across cohorts, and standardised
+    to kg C ha-1.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -997,24 +997,24 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort biomass, including root_C_biomass for
-      fine roots, abundance, cell identifiers, and timesteps.
+      Virtual Ecosystem plant cohort biomass, abundance, cell identifiers,
+      and timesteps.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
     description: Simulation start date and update interval.
-  - name: total_tree_standing_carbon_mass_maliau.csv
+  - name: tree_standing_carbon_mass_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
     description: Observed plot data used for diagnostic figures only.
   output_files:
   - name: total_tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      Per-cell total and per-PFT standing stem, foliage and fine-root carbon
-      mass for each timestep, including recruits. Total masses repeat across
-      the PFT rows for each cell and timestep.
+      Per-cell total and per-PFT total standing stem and foliage carbon mass for
+      each timestep. Total masses repeat across the PFT rows for each cell
+      and timestep.
     variables:
     - name: cell_id
       type: integer
@@ -1052,52 +1052,38 @@ scripts:
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Model timestep index.
       description: Zero-based Virtual Ecosystem timestep index.
-    - name: total_stem_c_mass_kg_ha
+    - name: stem_c_mass_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Total standing stem carbon mass across PFTs, repeated on each PFT
         row.
-    - name: total_foliage_c_mass_kg_ha
+    - name: foliage_c_mass_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Total standing foliage carbon mass across PFTs, repeated on each
         PFT row.
-    - name: total_fine_root_c_mass_kg_ha
-      type: numeric
-      units: kg C ha-1
-      spatial_extent: Single Maliau-2 grid cell.
-      temporal_extent: Exact model timestep.
-      description: |
-        Total standing fine-root carbon mass from root_C_biomass across
-        PFTs, repeated on each PFT row.
     - name: pft_name
       type: character
       units: dimensionless
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Plant functional type for the per-PFT mass fields.
-    - name: total_stem_c_mass_per_pft_kg_ha
+    - name: stem_c_mass_per_pft_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing stem carbon mass per hectare for pft_name.
-    - name: total_foliage_c_mass_per_pft_kg_ha
+    - name: foliage_c_mass_per_pft_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing foliage carbon mass per hectare for pft_name.
-    - name: total_fine_root_c_mass_per_pft_kg_ha
-      type: numeric
-      units: kg C ha-1
-      spatial_extent: Single Maliau-2 grid cell.
-      temporal_extent: Exact model timestep.
-      description: Standing fine-root carbon mass per hectare for pft_name.
     - name: units
       type: character
       units: dimensionless
@@ -1112,6 +1098,235 @@ scripts:
   usage_notes: |
     Initialisation rows without whole_crown_gpp are excluded before cohort
     aggregation to avoid double-counting timestep zero.
+- script_path: dbh_growth_maliau_2.R
+  title: dbh_growth_maliau_2
+  description: |
+    This script calculates Virtual Ecosystem mean dbh growth and total basal
+    area for selected initial cohorts in Maliau-2 grid cells at each model
+    timestep. DBH growth is annualised, and basal area is standardised per hectare.
+  virtual_ecosystem_module: Plant
+  author: Arne Scheire
+  status: final
+  input_files:
+  - name: plants_cohort_data.csv
+    path: data/scenarios/maliau/maliau_2/out
+    description: |
+      Virtual Ecosystem plant cohort data including cohort identifiers, cell
+      coordinates (cell_x, cell_y), plant functional types, DBH values,
+      DBH increments (delta_dbh), abundance, crown GPP, and timesteps.
+  - name: maliau_grid_definition.toml
+    path: data/derived/site/maliau
+    description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+  - name: compiled_configuration.toml
+    path: data/scenarios/maliau/maliau_2/out
+    description: Simulation start date and update interval.
+  - name: dbh_growth_maliau.csv
+    path: data/derived/plant/output_data/validation/observed_data_processing
+    description: |
+      Observed plot-level DBH growth and basal area, including plot
+      coordinates, plot area, and census dates.
+  output_files:
+  - name: dbh_growth_maliau_2.csv
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing
+    description: |
+      Cell-level annualised mean DBH growth, its standard deviation and total
+      basal area at each timestep, with census-interval growth summaries and
+      census-date basal area for cells matched to observed plots.
+      Basal area includes only selected initial cohorts; cells without
+      qualifying cohorts have no output rows.
+    variables:
+    - name: cell_id
+      type: integer
+      units: dimensionless
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Each model timestep.
+      description: Zero-based Virtual Ecosystem cell identifier.
+    - name: cell_x
+      type: numeric
+      units: m
+      spatial_extent: Cell centre.
+      temporal_extent: ~
+      description: Cell centre easting in the grid CRS.
+    - name: cell_y
+      type: numeric
+      units: m
+      spatial_extent: Cell centre.
+      temporal_extent: ~
+      description: Cell centre northing in the grid CRS.
+    - name: timestep_start_date
+      type: date
+      units: ISO 8601 date
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: Start date of the model timestep.
+    - name: timestep_end_date
+      type: date
+      units: ISO 8601 date
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: End date of the model timestep.
+    - name: time_index
+      type: numeric
+      units: dimensionless
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Model timestep index.
+      description: Zero-based Virtual Ecosystem timestep index.
+    - name: mean_dbh_growth_mm_yr
+      type: numeric
+      units: mm year-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Annualised model timestep.
+      description: |
+        The mean annualised dbh growth across PFTs, weighted by cohort
+        abundance, for each cell and each timestep.
+    - name: sd_dbh_growth_mm_yr
+      type: numeric
+      units: mm year-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Annualised model timestep.
+      description: |
+        Sample standard deviation of tree growth rates, weighted by cohort
+        abundance, for each cell and timestep.
+    - name: basal_area_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
+      temporal_extent: Each model timestep.
+      description: |
+        Total basal area of selected initial cohorts across PFTs, standardised
+        per hectare, for each cell and each timestep.
+    - name: PlotID
+      type: character
+      units: dimensionless
+      spatial_extent: Matched observed plot, if present.
+      temporal_extent: ~
+      description: Observed plot matched to the cell; NA when unmatched.
+    - name: Date_2011
+      type: date
+      units: ISO 8601 date
+      spatial_extent: Matched observed plot, if present.
+      temporal_extent: 2011 census date.
+      description: Plot-specific 2011 census date.
+    - name: Date_2014
+      type: date
+      units: ISO 8601 date
+      spatial_extent: Matched observed plot, if present.
+      temporal_extent: 2014 census date.
+      description: Plot-specific 2014 census date.
+    - name: Date_2015
+      type: date
+      units: ISO 8601 date
+      spatial_extent: Matched observed plot, if present.
+      temporal_extent: 2015 census date.
+      description: Plot-specific 2015 census date.
+    - name: Date_2017
+      type: date
+      units: ISO 8601 date
+      spatial_extent: Matched observed plot, if present.
+      temporal_extent: 2017 census date.
+      description: Plot-specific 2017 census date.
+    - name: Date_2019
+      type: date
+      units: ISO 8601 date
+      spatial_extent: Matched observed plot, if present.
+      temporal_extent: 2019 census date.
+      description: Plot-specific 2019 census date.
+    - name: mean_dbh_growth_11_14_mm_yr
+      type: numeric
+      units: mm year-1
+      spatial_extent: Matched cell and observed plot.
+      temporal_extent: Timesteps spanning the 2011 to 2014 census interval.
+      description: Mean annualised cell-level DBH growth across the interval.
+    - name: sd_dbh_growth_11_14_mm_yr
+      type: numeric
+      units: mm year-1
+      spatial_extent: Matched cell and observed plot.
+      temporal_extent: Timesteps spanning the 2011 to 2014 census interval.
+      description: Standard deviation of surviving trees' interval growth rates.
+    - name: mean_dbh_growth_14_15_mm_yr
+      type: numeric
+      units: mm year-1
+      spatial_extent: Matched cell and observed plot.
+      temporal_extent: Timesteps spanning the 2014 to 2015 census interval.
+      description: Mean annualised cell-level DBH growth across the interval.
+    - name: sd_dbh_growth_14_15_mm_yr
+      type: numeric
+      units: mm year-1
+      spatial_extent: Matched cell and observed plot.
+      temporal_extent: Timesteps spanning the 2014 to 2015 census interval.
+      description: Standard deviation of surviving trees' interval growth rates.
+    - name: mean_dbh_growth_15_17_mm_yr
+      type: numeric
+      units: mm year-1
+      spatial_extent: Matched cell and observed plot.
+      temporal_extent: Timesteps spanning the 2015 to 2017 census interval.
+      description: Mean annualised cell-level DBH growth across the interval.
+    - name: sd_dbh_growth_15_17_mm_yr
+      type: numeric
+      units: mm year-1
+      spatial_extent: Matched cell and observed plot.
+      temporal_extent: Timesteps spanning the 2015 to 2017 census interval.
+      description: Standard deviation of surviving trees' interval growth rates.
+    - name: mean_dbh_growth_17_19_mm_yr
+      type: numeric
+      units: mm year-1
+      spatial_extent: Matched cell and observed plot.
+      temporal_extent: Timesteps spanning the 2017 to 2019 census interval.
+      description: Mean annualised cell-level DBH growth across the interval.
+    - name: sd_dbh_growth_17_19_mm_yr
+      type: numeric
+      units: mm year-1
+      spatial_extent: Matched cell and observed plot.
+      temporal_extent: Timesteps spanning the 2017 to 2019 census interval.
+      description: Standard deviation of surviving trees' interval growth rates.
+    - name: basal_area_2011_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: Matched cell, standardised to one hectare.
+      temporal_extent: Timestep containing the 2011 census date.
+      description: Basal area of selected initial cohorts at the matched timestep.
+    - name: basal_area_2014_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: Matched cell, standardised to one hectare.
+      temporal_extent: Timestep containing the 2014 census date.
+      description: Basal area of selected initial cohorts at the matched timestep.
+    - name: basal_area_2015_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: Matched cell, standardised to one hectare.
+      temporal_extent: Timestep containing the 2015 census date.
+      description: Basal area of selected initial cohorts at the matched timestep.
+    - name: basal_area_2017_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: Matched cell, standardised to one hectare.
+      temporal_extent: Timestep containing the 2017 census date.
+      description: Basal area of selected initial cohorts at the matched timestep.
+    - name: basal_area_2019_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: Matched cell, standardised to one hectare.
+      temporal_extent: Timestep containing the 2019 census date.
+      description: Basal area of selected initial cohorts at the matched timestep.
+  package_dependencies:
+  - data.table
+  - sf
+  - toml
+  - reticulate
+  usage_notes: |
+    Initialisation cohorts with dbh >= 0.1 m are retained to compare with the
+    2011 census cohort. Initialisation rows are then excluded from growth
+    calculations because they do not contain timestep growth.
+    Census-interval growth sums cohort delta_dbh for timesteps ending after the
+    first census date and on or before the second. Growth is annualised by the
+    duration of those timesteps and weighted by surviving cohort abundance at
+    the last selected timestep. Export rounding and model limits on DBH may
+    make summed increments differ from DBH change.
+    Interval SD describes variation between trees. A cell is assigned the
+    first matching observed plot;
+    unmatched cells have missing plot and census-specific values.
+    The local Python environment must provide pint for timing conversion.
 - script_path: mortality_maliau_2.R
   title: mortality_maliau_2
   description: |

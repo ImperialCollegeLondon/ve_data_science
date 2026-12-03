@@ -230,16 +230,6 @@ mappings:
       variable: total_foliage_c_mass_kg_ha
       sd_variable: ~
       date_variable: timestep_end_date
-  - observed:
-      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/total_tree_standing_carbon_mass_maliau.csv
-      variable: obs_total_fine_root_mass_2014_kg_ha
-      se_variable: obs_total_fine_root_mass_2014_se_kg_ha
-      date_variable: census_date_2014
-    predicted:
-      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/total_tree_standing_carbon_mass_maliau_2.csv
-      variable: total_fine_root_c_mass_kg_ha
-      sd_variable: ~
-      date_variable: timestep_end_date
 - mapping_path: symbiote_allocation_mapping_maliau_2.yml
   variable_mappings:
   - observed:
@@ -250,6 +240,85 @@ mappings:
       file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/symbiote_allocation_maliau_2.csv
       variable: symbiote_allocation_mean
       sd_variable: symbiote_allocation_sd
+- mapping_path: dbh_growth_mapping_maliau_2.yml
+  variable_mappings:
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv
+      variable: dbh_growth_11_14_mm_yr_mean
+      sd_variable: dbh_growth_11_14_mm_yr_sd
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv
+      variable: mean_dbh_growth_11_14_mm_yr
+      sd_variable: sd_dbh_growth_11_14_mm_yr
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv
+      variable: dbh_growth_14_15_mm_yr_mean
+      sd_variable: dbh_growth_14_15_mm_yr_sd
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv
+      variable: mean_dbh_growth_14_15_mm_yr
+      sd_variable: sd_dbh_growth_14_15_mm_yr
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv
+      variable: dbh_growth_15_17_mm_yr_mean
+      sd_variable: dbh_growth_15_17_mm_yr_sd
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv
+      variable: mean_dbh_growth_15_17_mm_yr
+      sd_variable: sd_dbh_growth_15_17_mm_yr
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv
+      variable: dbh_growth_17_19_mm_yr_mean
+      sd_variable: dbh_growth_17_19_mm_yr_sd
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv
+      variable: mean_dbh_growth_17_19_mm_yr
+      sd_variable: sd_dbh_growth_17_19_mm_yr
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv
+      variable: total_basal_area_11_plot_m2_ha
+      date_variable: Date_2011
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv
+      variable: basal_area_2011_m2_ha
+      sd_variable: ~
+      date_variable: timestep_end_date
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv
+      variable: total_basal_area_14_plot_m2_ha
+      date_variable: Date_2014
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv
+      variable: basal_area_2014_m2_ha
+      sd_variable: ~
+      date_variable: timestep_end_date
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv
+      variable: total_basal_area_15_plot_m2_ha
+      date_variable: Date_2015
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv
+      variable: basal_area_2015_m2_ha
+      sd_variable: ~
+      date_variable: timestep_end_date
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv
+      variable: total_basal_area_17_plot_m2_ha
+      date_variable: Date_2017
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv
+      variable: basal_area_2017_m2_ha
+      sd_variable: ~
+      date_variable: timestep_end_date
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.csv
+      variable: total_basal_area_19_plot_m2_ha
+      date_variable: Date_2019
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.csv
+      variable: basal_area_2019_m2_ha
+      sd_variable: ~
+      date_variable: timestep_end_date
 - mapping_path: mortality_mapping_maliau_2.yml
   variable_mappings:
   - observed:

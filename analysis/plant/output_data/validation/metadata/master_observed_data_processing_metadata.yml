@@ -1391,9 +1391,9 @@ scripts:
   title: total_tree_standing_carbon_mass_maliau
   description: |
     This script prepares the observed validation data for total tree standing carbon
-    mass for Maliau. It calculates plot-level stem, leaf and fine-root carbon
-    mass for the 2014 census using allometric equations applied to tree census
-    DBH data from OG plots within the maliau_2 grid, including recruits.
+    mass for Maliau. It calculates plot-level stem and leaf carbon mass for
+    the available census years using allometric equations applied to tree census
+    DBH data from OG plots within the maliau_2 grid.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -1484,23 +1484,6 @@ scripts:
       spatial_extent: One value for each selected plot OG2_720 to OG2_728.
       temporal_extent: Per-plot date stored in census_date_2014.
       description: SE from the allometric parameter uncertainties.
-    - name: obs_total_fine_root_mass_2014_kg_ha
-      type: numeric
-      units: kg C ha-1
-      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
-      temporal_extent: Per-plot date stored in census_date_2014.
-      description: |
-        Fine-root carbon mass estimated from 2014 DBH using Riutta et al.
-        (2018) coarse-root allometry and the Kenzo et al. (2015)
-        coarse-to-fine root biomass ratio.
-    - name: obs_total_fine_root_mass_2014_se_kg_ha
-      type: numeric
-      units: kg C ha-1
-      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
-      temporal_extent: Per-plot date stored in census_date_2014.
-      description: |
-        SE from coarse-to-fine root biomass ratio uncertainty only;
-        uncertainty in the allometric prediction is not included.
   package_dependencies:
   - readxl
   - sf
@@ -1508,8 +1491,222 @@ scripts:
   - dplyr
   usage_notes: |
     Mass values are standardised from 25 m x 25 m plots to kg C ha-1.
-    Stem and leaf SEs reflect allometric parameter uncertainty; fine-root SEs
-    reflect coarse-to-fine root ratio uncertainty only.
+    Standard errors represent allometric parameter uncertainty only. The stem
+    increment is net standing-carbon change, not gross woody productivity.
+- script_path: dbh_growth_maliau.R
+  title: dbh_growth_maliau
+  description: |
+    This script prepares observed plot-level tree DBH growth and basal area
+    validation data for the OG plots within the maliau_2 grid using the SAFE tree census.
+  virtual_ecosystem_module: Plant
+  author: Arne Scheire
+  status: final
+  input_files:
+  - name: tree_census_11_20.xlsx
+    path: data/primary/plant/tree_census
+    description: |
+      https://doi.org/10.5281/zenodo.14882506
+      Tree census data from the SAFE Project 2011–2020.
+      Data includes measurements of DBH and estimates of tree height for
+      all stems, fruiting and flowering estimates, estimates of epiphyte
+      and liana cover, and taxonomic IDs.
+  - name: pfts_maximum_height_maliau.csv
+    path: data/derived/plant/input_data/data_library
+    description: |
+      Taxon PFT classifications, including additional assignments based on
+      taxon maximum height relative to PFT height thresholds.
+  - name: maliau_grid_definition.toml
+    path: data/derived/site/maliau
+    description: Maliau-2 grid extent and dimensions.
+  - name: gazetteer.geojson
+    path: data/primary/site
+    description: Plot centroid coordinates used to identify plots in the grid.
+  output_files:
+  - name: dbh_growth_maliau.csv
+    path: data/derived/plant/output_data/validation/observed_data_processing
+    description: |
+      Plot-level mean and standard deviation of annualised DBH growth for
+      each census interval, and total basal area per hectare for each census
+      year, for the selected OG plots.
+    variables:
+    - name: PlotID
+      type: character
+      units: dimensionless
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: SAFE identifier for each observed census plot.
+    - name: centroid_x
+      type: numeric
+      units: degrees longitude
+      spatial_extent: One centroid for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Plot centroid longitude in WGS84.
+    - name: centroid_y
+      type: numeric
+      units: degrees latitude
+      spatial_extent: One centroid for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Plot centroid latitude in WGS84.
+    - name: plot_area_m2
+      type: numeric
+      units: m2
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Area of each OG census plot.
+    - name: plot_area_ha
+      type: numeric
+      units: ha
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Area of each OG census plot in hectares.
+    - name: Date_2011
+      type: date
+      units: ISO 8601 date
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: Date of the 2011 census.
+      description: Plot-specific date of the 2011 census.
+    - name: Date_2014
+      type: date
+      units: ISO 8601 date
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: Date of the 2014 census.
+      description: Plot-specific date of the 2014 census.
+    - name: Date_2015
+      type: date
+      units: ISO 8601 date
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: Date of the 2015 census.
+      description: Plot-specific date of the 2015 census.
+    - name: Date_2017
+      type: date
+      units: ISO 8601 date
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: Date of the 2017 census.
+      description: Plot-specific date of the 2017 census.
+    - name: Date_2019
+      type: date
+      units: ISO 8601 date
+      spatial_extent: One value per selected OG plot.
+      temporal_extent: Date of the 2019 census.
+      description: Plot-specific date of the 2019 census.
+    - name: interval_11_14_yr
+      type: numeric
+      units: year
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: Per-plot interval between Date_2011 and Date_2014.
+      description: Elapsed duration between the plot's census dates in years.
+    - name: interval_14_15_yr
+      type: numeric
+      units: year
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: Per-plot interval between Date_2014 and Date_2015.
+      description: Elapsed duration between the plot's census dates in years.
+    - name: interval_15_17_yr
+      type: numeric
+      units: year
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: Per-plot interval between Date_2015 and Date_2017.
+      description: Elapsed duration between the plot's census dates in years.
+    - name: interval_17_19_yr
+      type: numeric
+      units: year
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: Per-plot interval between Date_2017 and Date_2019.
+      description: Elapsed duration between the plot's census dates in years.
+    - name: dbh_growth_11_14_mm_yr_mean
+      type: numeric
+      units: mm year-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: 2011 to 2014.
+      description: Mean annualised DBH growth among measured trees.
+    - name: dbh_growth_11_14_mm_yr_sd
+      type: numeric
+      units: mm year-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: 2011 to 2014.
+      description: Standard deviation of annualised DBH growth among measured trees.
+    - name: dbh_growth_14_15_mm_yr_mean
+      type: numeric
+      units: mm year-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: 2014 to 2015.
+      description: Mean annualised DBH growth among measured trees.
+    - name: dbh_growth_14_15_mm_yr_sd
+      type: numeric
+      units: mm year-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: 2014 to 2015.
+      description: Standard deviation of annualised DBH growth among measured trees.
+    - name: dbh_growth_15_17_mm_yr_mean
+      type: numeric
+      units: mm year-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: 2015 to 2017.
+      description: Mean annualised DBH growth among measured trees.
+    - name: dbh_growth_15_17_mm_yr_sd
+      type: numeric
+      units: mm year-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: 2015 to 2017.
+      description: Standard deviation of annualised DBH growth among measured trees.
+    - name: dbh_growth_17_19_mm_yr_mean
+      type: numeric
+      units: mm year-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: 2017 to 2019.
+      description: Mean annualised DBH growth among measured trees.
+    - name: dbh_growth_17_19_mm_yr_sd
+      type: numeric
+      units: mm year-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: 2017 to 2019.
+      description: Standard deviation of annualised DBH growth among measured trees.
+    - name: total_basal_area_11_plot_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728, scaled
+        to one hectare.
+      temporal_extent: 2011 census.
+      description: Total basal area of measured trees in the 2011 cohort.
+    - name: total_basal_area_14_plot_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728, scaled
+        to one hectare.
+      temporal_extent: 2014 census.
+      description: Total basal area of measured trees in the 2011 cohort.
+    - name: total_basal_area_15_plot_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728, scaled
+        to one hectare.
+      temporal_extent: 2015 census.
+      description: Total basal area of measured trees in the 2011 cohort.
+    - name: total_basal_area_17_plot_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728, scaled
+        to one hectare.
+      temporal_extent: 2017 census.
+      description: Total basal area of measured trees in the 2011 cohort.
+    - name: total_basal_area_19_plot_m2_ha
+      type: numeric
+      units: m2 ha-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728, scaled
+        to one hectare.
+      temporal_extent: 2019 census.
+      description: Total basal area of measured trees in the 2011 cohort.
+  package_dependencies:
+  - readxl
+  - sf
+  - toml
+  - dplyr
+  usage_notes: |
+    DBH growth is annualised using plot-specific census dates. The output
+    summarises trees first recorded in 2011; missing measurements are excluded.
+    Basal area totals are scaled from the 25 m by 25 m plot to one hectare and
+    may change due to both growth and trees no longer measured. PFT-specific
+    summaries and basal area fractions are calculated but not exported.
 - script_path: mortality_maliau.R
   title: mortality_maliau
   description: |

@@ -23,6 +23,7 @@
 #|   - path: analysis/plant/output_data/validation/variable_mapping/tree_standing_carbon_mass_mapping_maliau_2.yml
 #|   - path: analysis/plant/output_data/validation/variable_mapping/total_tree_standing_carbon_mass_mapping_maliau_2.yml
 #|   - path: analysis/plant/output_data/validation/variable_mapping/symbiote_allocation_mapping_maliau_2.yml
+#|   - path: analysis/plant/output_data/validation/variable_mapping/dbh_growth_mapping_maliau_2.yml
 #|   - path: analysis/plant/output_data/validation/variable_mapping/mortality_mapping_maliau_2.yml
 #|
 #| output_files:
@@ -74,7 +75,8 @@ write_metadata_summary <- function(metadata_summary) {
 
   writeLines(
     yaml::as.yaml(metadata_summary),
-    con = output_path
+    con = output_path,
+    sep = ""
   )
 
   message(sprintf("Metadata catalogue written to: %s", output_path))
@@ -92,6 +94,7 @@ mapping_files <- c(
   "tree_standing_carbon_mass_mapping_maliau_2.yml",
   "total_tree_standing_carbon_mass_mapping_maliau_2.yml",
   "symbiote_allocation_mapping_maliau_2.yml",
+  "dbh_growth_mapping_maliau_2.yml",
   "mortality_mapping_maliau_2.yml"
 )
 

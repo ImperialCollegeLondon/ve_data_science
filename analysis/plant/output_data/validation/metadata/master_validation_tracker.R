@@ -39,6 +39,7 @@ comparison_files <- c(
   "../../../../../data/derived/plant/output_data/validation/comparisons/respiration_and_turnover_comparison_maliau_2.csv",
   "../../../../../data/derived/plant/output_data/validation/comparisons/tree_standing_carbon_mass_comparison_maliau_2.csv",
   "../../../../../data/derived/plant/output_data/validation/comparisons/total_tree_standing_carbon_mass_comparison_maliau_2.csv",
+  "../../../../../data/derived/plant/output_data/validation/comparisons/dbh_growth_comparison_maliau_2.csv",
   "../../../../../data/derived/plant/output_data/validation/comparisons/mortality_comparison_maliau_2.csv"
 )
 
@@ -203,6 +204,8 @@ file_content <- c(
   "census/timestep units. Coordinates and dates do not necessarily match",
   "exactly: a validation plot may only partly cover a simulation cell, but",
   "we assume its observation can validate the entire cell.",
+  "For DBH comparisons, exact means a census-matched timestep for basal area",
+  "or a census-matched timestep interval for growth; dates may differ.",
   "",
   "Pooled consecutive simulation dates and cell IDs are shown as ranges.",
   "",
