@@ -109,13 +109,15 @@ y_index = 1
 
 # Extract nodes
 nodes = [
-    name for name, var in litter_cycles.data_vars.items()
+    name
+    for name, var in litter_cycles.data_vars.items()
     if var.attrs.get("category") == "node"
 ]
 
 # Extract links
 links = [
-    name for name, var in litter_cycles.data_vars.items()
+    name
+    for name, var in litter_cycles.data_vars.items()
     if var.attrs.get("category") == "link"
 ]
 
@@ -128,17 +130,19 @@ for link in links:
     source, target = link.split("_→_")
 
     if "element" in litter_cycles[link].dims:
-        flow = litter_cycles[link].sel(time_index=time_index, element="C").isel(
-            x=x_index,
-            y=y_index
-        ).values
+        flow = (
+            litter_cycles[link]
+            .sel(time_index=time_index, element="C")
+            .isel(x=x_index, y=y_index)
+            .values
+        )
     else:
-        flow = litter_cycles[link].sel(time_index=time_index).isel(
-            x=x_index,
-            y=y_index
-        ).values
-
-    
+        flow = (
+            litter_cycles[link]
+            .sel(time_index=time_index)
+            .isel(x=x_index, y=y_index)
+            .values
+        )
 
     G.add_edge(source, target, flow=flow)
 
@@ -149,44 +153,29 @@ pos = nx.circular_layout(G)
 fig, ax = plt.subplots(figsize=(10, 7))
 
 # Nodes
-nx.draw_networkx_nodes(
-    G, pos,
-    node_size=250,
-    node_color="lightblue",
-    ax=ax
-)
+nx.draw_networkx_nodes(G, pos, node_size=250, node_color="lightblue", ax=ax)
 
 # Node labels
-nx.draw_networkx_labels(
-    G, pos,
-    font_size=10,
-    font_weight="bold",
-    ax=ax
-)
+nx.draw_networkx_labels(G, pos, font_size=10, font_weight="bold", ax=ax)
 
 # Get flow values
-flows = [
-    abs(d["flow"])
-    for u, v, d in G.edges(data=True)
-]
+flows = [abs(d["flow"]) for u, v, d in G.edges(data=True)]
 
 # Scale line widths (e.g. between 1 and 6)
 max_flow = max(flows) if flows else 1
 
-edge_widths = [
-    1 + (5 * flow / max_flow)
-    for flow in flows
-]
+edge_widths = [1 + (5 * flow / max_flow) for flow in flows]
 
 # Draw edges
 nx.draw_networkx_edges(
-    G, pos,
+    G,
+    pos,
     width=edge_widths,
     arrowstyle="->",
     arrowsize=10,
     edge_color="grey",
     connectionstyle="arc3,rad=0.1",
-    ax=ax
+    ax=ax,
 )
 
 ax.set_axis_off()
@@ -195,9 +184,9 @@ plt.show()
 ```
 
 
-    
+
 ![png](output_5_0.png)
-    
+
 
 
 ## Check litter-pool flow balance
@@ -212,8 +201,8 @@ mineralisation_variables = [
     "litter_pool_above_metabolic_cnp_→_litter_mineralisation_rate_cnp",
     "litter_pool_above_structural_cnp_→_litter_mineralisation_rate_cnp",
     "litter_pool_woody_cnp_→_litter_mineralisation_rate_cnp",
-    "litter_pool_below_metabolic_cnp_→_litter_mineralisation_rate_cnp", 
-    "litter_pool_below_structural_cnp_→_litter_mineralisation_rate_cnp"
+    "litter_pool_below_metabolic_cnp_→_litter_mineralisation_rate_cnp",
+    "litter_pool_below_structural_cnp_→_litter_mineralisation_rate_cnp",
 ]
 
 # Setup stacked bar chart for comparison
@@ -229,7 +218,9 @@ bottom = 0
 # Extract depth and update interval (in days), which are both needed for unit
 # conversions
 depth = core_config.constants.microbial_simulation_depth
-update_time_days = core_components.model_timing.update_interval_quantity.to("days").magnitude
+update_time_days = core_components.model_timing.update_interval_quantity.to(
+    "days"
+).magnitude
 
 # extract a specific time and location for the snapshot
 litter_snapshot = litter_cycles.sel(time_index=10).isel(y=0, x=0)
@@ -237,15 +228,9 @@ litter_snapshot = litter_cycles.sel(time_index=10).isel(y=0, x=0)
 # Stack the five mineralisation variables (for corner plot and time step 10)
 for var in mineralisation_variables:
     # Convert from kg m-2 units to kg m-3 day-1 units
-    C_value = litter_snapshot[var].sel(element="C").values/(depth * update_time_days)
+    C_value = litter_snapshot[var].sel(element="C").values / (depth * update_time_days)
 
-    ax.bar(
-        x_0,
-        C_value,
-        width,
-        bottom=bottom,
-        label=var.split("_→_")[0]
-    )
+    ax.bar(x_0, C_value, width, bottom=bottom, label=var.split("_→_")[0])
 
     bottom += C_value
 
@@ -254,21 +239,15 @@ ax.bar(
     x_1,
     litter_snapshot["litter_mineralisation_rate_cnp"].sel(element="C").values,
     width,
-    color='black',
-    label="Total C mineralisation"
+    color="black",
+    label="Total C mineralisation",
 )
 
 # Turn off x-ticks
-ax.tick_params(
-    axis="x",
-    which='both',
-    bottom=False,
-    top=False,
-    labelbottom=False
-)
+ax.tick_params(axis="x", which="both", bottom=False, top=False, labelbottom=False)
 
-ax.set_ylabel('Mineralisation rate (kg m-3 day-1)')
-ax.set_title('Carbon mineralisation from individual litter pools vs total')
+ax.set_ylabel("Mineralisation rate (kg m-3 day-1)")
+ax.set_title("Carbon mineralisation from individual litter pools vs total")
 ax.legend()
 
 plt.tight_layout()
@@ -276,9 +255,9 @@ plt.show()
 ```
 
 
-    
+
 ![png](output_7_0.png)
-    
+
 
 
 To test this isn't a fluke, I then check the litter mineralisation components for each element, for each time index and grid cell. (300 NaN values are expected as this sum is not defined for the first timestep).
@@ -287,7 +266,7 @@ To test this isn't a fluke, I then check the litter mineralisation components fo
 ```python
 # Convert mineralisation components from kg m-2 units to kg m-3 day-1 units and sum
 mineralisation_components = sum(
-    litter_cycles[var]/(depth * update_time_days) for var in mineralisation_variables
+    litter_cycles[var] / (depth * update_time_days) for var in mineralisation_variables
 )
 reported_mineralisation = litter_cycles["litter_mineralisation_rate_cnp"]
 
@@ -309,4 +288,3 @@ print("Bad finite values", count)
     NaNs: 300
     Infinite values: 0
     Bad finite values 0
-
