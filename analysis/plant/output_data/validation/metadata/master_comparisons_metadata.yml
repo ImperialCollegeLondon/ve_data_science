@@ -1,6 +1,6 @@
 title: master_comparisons_metadata
 generated_by: analysis/plant/output_data/validation/comparisons/master_comparisons.R
-generated_on: '2026-12-03'
+generated_on: '2026-12-04'
 scripts:
 - script_path: gpp_and_npp_comparison_maliau_2.R
   title: gpp_and_npp_comparison_maliau_2
@@ -384,3 +384,61 @@ scripts:
     one cell and one census period. The observed SE and
     predicted SD columns are kept but empty, as neither input has an
     uncertainty variable for mortality.
+- script_path: leaf_area_index_comparison_maliau_2.R
+  title: leaf_area_index_comparison_maliau_2
+  description: |
+    Compares the observed leaf area index for primary forest with Virtual
+    Ecosystem tree canopy leaf area index for Maliau-2. The observed value is
+    a mean across plots, so it is compared with one predicted mean pooled
+    across the cells that overlap an observed plot and across the 2012-2013
+    timesteps. The output has one comparison row per mapped variable.
+  virtual_ecosystem_module: Plant
+  author: Arne Scheire
+  status: final
+  input_files:
+  - name: leaf_area_index_maliau.csv
+    path: data/derived/plant/output_data/validation/observed_data_processing
+    description: |
+      Primary forest mean and standard deviation of leaf area index from
+      Pfeifer et al. (2016), repeated for each selected OG plot, and plot
+      coordinates.
+  - name: leaf_area_index_maliau_2.csv
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing
+    description: |
+      VE tree canopy leaf area index by cell and timestep. The pooled
+      2012-2013 mean and standard deviation are filled only on rows of cells
+      that overlap an observed plot and whose timestep falls within that
+      period, and hold the same value on each of those rows.
+  - name: leaf_area_index_mapping_maliau_2.yml
+    path: analysis/plant/output_data/validation/variable_mapping
+    description: Observed-to-predicted variable mappings.
+  - name: maliau_grid_definition.toml
+    path: data/derived/site/maliau
+    description: Maliau-2 grid geometry and cell dimensions.
+  output_files:
+  - name: leaf_area_index_comparison_maliau_2.csv
+    path: data/derived/plant/output_data/validation/comparisons
+    description: |
+      One row per mapped variable with the observed and the pooled predicted
+      leaf area index, including the plots and cells that were pooled, the
+      predicted timestep span and spatial and temporal aggregation status.
+  package_dependencies:
+  - data.table
+  - sf
+  - toml
+  - yaml
+  usage_notes: |
+    Run the observed and predicted processing scripts first. The cells are
+    selected and the mean and SD are pooled in the predicted processing, not
+    here; this script only reads the single pooled value. The period is
+    derived from the mapped predicted variable name.
+    The observed value is a single primary forest summary repeated for every
+    plot, so it is read once and the observed spatial aggregation is pooled.
+    The observed file has no measurement dates, so the observed date columns
+    are kept but empty; the observed temporal extent is the assumed 2012-2013
+    period and is labelled pooled.
+    The predicted value is pooled across the cells that overlap an observed
+    plot and across the 2012-2013 timesteps, so the predicted spatial and
+    temporal aggregation are both pooled. The observed SD is the value
+    reported in the source paper; the predicted SD describes the variation
+    between the pooled cells and timesteps, not prediction uncertainty.

@@ -1,6 +1,6 @@
 title: master_predicted_outputs_processing_metadata
 generated_by: analysis/plant/output_data/validation/predicted_outputs_processing/master_predicted_outputs_processing.R
-generated_on: '2026-12-03'
+generated_on: '2026-12-04'
 scripts:
 - script_path: gpp_and_npp_maliau_2.R
   title: gpp_and_npp_maliau_2
@@ -1612,3 +1612,128 @@ scripts:
     date and on or before the end census date. They are annualised by the
     duration of those timesteps rather than by the difference between census
     dates.
+- script_path: leaf_area_index_maliau_2.R
+  title: leaf_area_index_maliau_2
+  description: |
+    Calculates tree canopy leaf area index (LAI) from Virtual Ecosystem array
+    variable outputs for the Maliau 2 scenario. Layer-level LAI is summed
+    across the canopy layers to give the total tree LAI per cell and timestep.
+    In order to compare with validation data, a single mean and standard
+    deviation of tree LAI are calculated across the timesteps that fall within
+    2012-2013 and across the cells that overlap an observed plot. The observed
+    value is a mean across plots, so the prediction is pooled in the same way.
+  virtual_ecosystem_module: Plant
+  author: Arne Scheire
+  status: final
+  input_files:
+  - name: model_data.nc
+    path: data/scenarios/maliau/maliau_2/out
+    description: |
+      Virtual Ecosystem array variable outputs containing leaf area index
+      per cell, layer and timestep, with cell coordinates, layer indices and
+      timestep indices.
+  - name: compiled_configuration.toml
+    path: data/scenarios/maliau/maliau_2/out
+    description: Simulation start date and update interval.
+  - name: leaf_area_index_maliau.csv
+    path: data/derived/plant/output_data/validation/observed_data_processing
+    description: |
+      Observed plot identifiers, centroid coordinates and plot area, used to
+      select the cells that overlap an observed plot.
+  - name: maliau_grid_definition.toml
+    path: data/derived/site/maliau
+    description: Maliau-2 cell resolution and CRS used to build cell polygons.
+  output_files:
+  - name: leaf_area_index_maliau_2.csv
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing
+    description: |
+      Tree canopy leaf area index in m2 m-2. There is one row per cell and
+      timestep. Mean and sd columns hold one pooled value and are `NA`
+      outside 2012-2013 and for cells without an observed plot. The
+      standard deviation describes variability between the pooled cells and
+      timesteps, not prediction uncertainty.
+    variables:
+    - name: cell_id
+      type: integer
+      units: dimensionless
+      description: VE spatial cell identifier.
+    - name: cell_x
+      type: numeric
+      units: m
+      spatial_extent: Cell centre.
+      description: Cell centre easting in the grid CRS.
+    - name: cell_y
+      type: numeric
+      units: m
+      spatial_extent: Cell centre.
+      description: Cell centre northing in the grid CRS.
+    - name: time_index
+      type: integer
+      units: dimensionless
+      description: Zero-based Virtual Ecosystem timestep index.
+    - name: timestep_start_date
+      type: date
+      units: ISO 8601 date
+      description: Start date of the model timestep.
+    - name: timestep_end_date
+      type: date
+      units: ISO 8601 date
+      description: End date of the model timestep.
+    - name: units
+      type: character
+      units: dimensionless
+      description: Units for tree leaf area index and its summaries.
+    - name: PlotID
+      type: character
+      units: dimensionless
+      spatial_extent: Matched observed plot, if present.
+      description: Observed plot that overlaps the cell; NA when unmatched.
+    - name: tree_leaf_area_index
+      type: numeric
+      units: m2 m-2
+      spatial_extent: Single cell (cell_id).
+      temporal_extent: Single model timestep.
+      description: |
+        Leaf area index summed across the canopy layers (layers 1 to 10)
+        in this cell and timestep.
+    - name: mean_tree_leaf_area_index_12_13
+      type: numeric
+      units: m2 m-2
+      spatial_extent: Pooled across the cells that overlap an observed plot.
+      temporal_extent: Pooled across timesteps within 2012-2013.
+      description: |
+        Mean tree leaf area index pooled across the cells that overlap an
+        observed plot and the 2012-2013 timesteps, counting each cell and
+        timestep once. NA outside that period and for other cells.
+    - name: sd_tree_leaf_area_index_12_13
+      type: numeric
+      units: m2 m-2
+      spatial_extent: Pooled across the cells that overlap an observed plot.
+      temporal_extent: Pooled across timesteps within 2012-2013.
+      description: |
+        Standard deviation of tree leaf area index pooled across the cells
+        that overlap an observed plot and the 2012-2013 timesteps. NA
+        outside that period and for other cells.
+  package_dependencies:
+  - data.table
+  - ncdf4
+  - sf
+  - toml
+  - reticulate
+  usage_notes: |
+    Requires the repository uv environment (.venv) with pint, which is accessed
+    through reticulate to convert the model update interval to days. Run
+    leaf_area_index_maliau.R first, as its output is used to select cells.
+    Tree leaf area index is the sum of the canopy layers (layers 1 to 10); in
+    this run only layers 1 and 2 hold values. The surface layer (layer 11,
+    0.1 m) also holds leaf area index values but is excluded.
+    The observed value is a mean across plots, so the predicted mean and sd
+    are pooled across the cells that overlap an observed plot, not calculated
+    per cell and not across the entire grid. Each plot is rebuilt as a square
+    from its centroid and plot area (25 m by 25 m) and matched to every cell
+    it overlaps, so a plot on a cell boundary contributes more than one cell.
+    A cell that overlaps more than one plot is counted once.
+    The 2012-2013 period is an assumption. The dates of the leaf area index
+    measurements in the validation source are unclear, but its other
+    measurements are reported for 2012-2013.
+    Only timesteps that start and end within 2012-2013 are used.

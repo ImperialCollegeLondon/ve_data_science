@@ -26,6 +26,7 @@
 #|   - path: analysis/plant/output_data/validation/comparisons/total_tree_standing_carbon_mass_comparison_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/comparisons/dbh_growth_comparison_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/comparisons/mortality_comparison_maliau_2.R
+#|   - path: analysis/plant/output_data/validation/comparisons/leaf_area_index_comparison_maliau_2.R
 #|
 #| output_files:
 #|   - name: master_comparisons_metadata.yml
@@ -182,7 +183,8 @@ scripts <- c(
   "tree_standing_carbon_mass_comparison_maliau_2.R",
   "total_tree_standing_carbon_mass_comparison_maliau_2.R",
   "dbh_growth_comparison_maliau_2.R",
-  "mortality_comparison_maliau_2.R"
+  "mortality_comparison_maliau_2.R",
+  "leaf_area_index_comparison_maliau_2.R"
 )
 
 n_scripts <- length(scripts)

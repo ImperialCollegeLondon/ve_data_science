@@ -1,6 +1,6 @@
 title: master_observed_data_processing_metadata
 generated_by: analysis/plant/output_data/validation/observed_data_processing/master_observed_data_processing.R
-generated_on: '2026-12-03'
+generated_on: '2026-12-04'
 scripts:
 - script_path: carbon_balance_components_maliau.R
   title: carbon_balance_components_maliau
@@ -1891,3 +1891,80 @@ scripts:
     plot-specific census dates. The annualised counts are also standardised
     to per hectare. Mortality fractions use the initial 2011 tree cohort as
     the denominator and are annualised without area standardisation.
+- script_path: leaf_area_index_maliau.R
+  title: leaf_area_index_maliau
+  description: |
+    This script prepares the observed validation data for leaf area index (LAI)
+    for Maliau. There is no input dataset: the mean and standard deviation of
+    LAI for primary forest are taken directly from Pfeifer et al. (2016),
+    https://doi.org/10.1016/j.rse.2016.01.014, and assigned to each of the OG
+    plots within the maliau_2 grid.
+  virtual_ecosystem_module: Plant
+  author: Arne Scheire
+  status: final
+  input_files:
+  - name: maliau_grid_definition.toml
+    path: data/derived/site/maliau
+    description: Maliau-2 grid extent and dimensions.
+  - name: gazetteer.geojson
+    path: data/primary/site
+    description: Plot centroid coordinates used to identify plots in the grid.
+  output_files:
+  - name: leaf_area_index_maliau.csv
+    path: data/derived/plant/output_data/validation/observed_data_processing
+    description: |
+      One record per selected OG plot in Maliau-2, with the primary forest
+      mean and standard deviation of leaf area index from Pfeifer et al.
+      (2016). The same values are repeated for every plot.
+    variables:
+    - name: PlotID
+      type: character
+      units: dimensionless
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: SAFE identifier for each observed plot.
+    - name: centroid_x
+      type: numeric
+      units: degrees longitude
+      spatial_extent: One centroid for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Plot centroid longitude in WGS84.
+    - name: centroid_y
+      type: numeric
+      units: degrees latitude
+      spatial_extent: One centroid for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Plot centroid latitude in WGS84.
+    - name: plot_area_m2
+      type: numeric
+      units: m2
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Area of each OG plot, used to match plots to grid cells.
+    - name: leaf_area_index_mean
+      type: numeric
+      units: m2 m-2
+      spatial_extent: Primary forest value, repeated for each selected plot OG2_720
+        to OG2_728.
+      temporal_extent: ~
+      description: Mean leaf area index for primary forest from Pfeifer et al. (2016).
+    - name: leaf_area_index_sd
+      type: numeric
+      units: m2 m-2
+      spatial_extent: Primary forest value, repeated for each selected plot OG2_720
+        to OG2_728.
+      temporal_extent: ~
+      description: |
+        Standard deviation of leaf area index for primary forest from
+        Pfeifer et al. (2016).
+  package_dependencies:
+  - sf
+  - toml
+  usage_notes: |
+    The leaf area index values are a single primary forest summary taken from
+    the paper, not plot-level measurements. They are repeated for each selected
+    plot, so the plot rows are not independent observations and the standard
+    deviation is not a per-plot uncertainty. The measurement period is not
+    recorded in this script.
+    Leaf area index is a ratio (m2 leaf per m2 ground area), so it is not
+    required to standardise to per hectare.
