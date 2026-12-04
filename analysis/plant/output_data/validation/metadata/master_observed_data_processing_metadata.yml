@@ -1,6 +1,6 @@
 title: master_observed_data_processing_metadata
 generated_by: analysis/plant/output_data/validation/observed_data_processing/master_observed_data_processing.R
-generated_on: '2026-12-03'
+generated_on: '2026-12-04'
 scripts:
 - script_path: carbon_balance_components_maliau.R
   title: carbon_balance_components_maliau
@@ -1891,3 +1891,93 @@ scripts:
     plot-specific census dates. The annualised counts are also standardised
     to per hectare. Mortality fractions use the initial 2011 tree cohort as
     the denominator and are annualised without area standardisation.
+- script_path: recruitment_maliau.R
+  title: recruitment_maliau
+  description: |
+    This script prepares the observed validation data for tree recruitment
+    for Maliau. It calculates tree recruitment based on the SAFE seedling census
+    data, for the OG plots within the maliau_2 grid.
+  virtual_ecosystem_module: Plant
+  author: Arne Scheire
+  status: final
+  input_files:
+  - name: seedling_census_12_17.xlsx
+    path: data/primary/plant/tree_census
+    description: |
+      https://doi.org/10.5281/zenodo.1400564
+      Four SAFE seedling plot censuses (2012 - 2015 - 2017),
+      including measurement after the 2015-16 El Nino drought and leaf trait data
+  - name: maliau_grid_definition.toml
+    path: data/derived/site/maliau
+    description: Maliau-2 grid extent and dimensions.
+  - name: gazetteer.geojson
+    path: data/primary/site
+    description: Plot centroid coordinates used to identify plots in the grid.
+  output_files:
+  - name: recruitment_maliau.csv
+    path: data/derived/plant/output_data/validation/observed_data_processing
+    description: |
+      One summary record per selected OG plot in Maliau-2, including the
+      count of new recruits (below 1cm dbh) for each census, standardised to
+      per hectare.
+    variables:
+    - name: PlotID
+      type: character
+      units: dimensionless
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: SAFE identifier for each observed census plot.
+    - name: centroid_x
+      type: numeric
+      units: degrees longitude
+      spatial_extent: One centroid for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Plot centroid longitude in WGS84.
+    - name: centroid_y
+      type: numeric
+      units: degrees latitude
+      spatial_extent: One centroid for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Plot centroid latitude in WGS84.
+    - name: plot_area_m2
+      type: numeric
+      units: m2
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Area of each OG census plot.
+    - name: plot_area_ha
+      type: numeric
+      units: ha
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+      temporal_extent: ~
+      description: Area of each OG census plot in hectares.
+    - name: recruitment_count_12_ha
+      type: numeric
+      units: count ha-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728, standardised
+        to one hectare.
+      temporal_extent: Representative of 2012.
+      description: Recruitment count (below 1cm dbh) per hectare for the 2012 census.
+    - name: recruitment_count_15_ha
+      type: numeric
+      units: count ha-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728, standardised
+        to one hectare.
+      temporal_extent: Representative of 2012.
+      description: Recruitment count (below 1cm dbh) per hectare for the 2015 census.
+    - name: recruitment_count_17_ha
+      type: numeric
+      units: count ha-1
+      spatial_extent: One value for each selected plot OG2_720 to OG2_728, standardised
+        to one hectare.
+      temporal_extent: Representative of 2017.
+      description: Recruitment count (below 1cm dbh) per hectare for the 2017 census.
+  package_dependencies:
+  - readxl
+  - sf
+  - toml
+  - dplyr
+  usage_notes: |
+    Recruitment counts are seen as representative for any moment in time during
+    the census year - they should not be seen as an annual rate. The recruitment
+    counts are standardised to per hectare.
