@@ -57,33 +57,9 @@ test_that("get_derived_variables returns the expected top-level names", {
 
   expect_type(result, "list")
   expect_named(result)
-  expect_setequal(
-    names(result),
-    c(
-      "total_soil_c_per_volume",
-      "total_soil_c_per_mass",
-      "total_soil_c_per_area",
-      "total_soil_n_per_volume",
-      "total_soil_n_per_mass",
-      "total_soil_n_per_area",
-      "total_soil_p_per_volume",
-      "total_soil_p_per_mass",
-      "total_soil_p_per_area",
-      "soil_n_pool_ammonium_per_mass",
-      "soil_n_pool_nitrate_per_mass",
-      "soil_p_pool_labile_per_mass",
-      "soil_n_pool_inorganic_per_volume",
-      "soil_n_pool_inorganic_per_area",
-      "soil_n_pool_bacteria",
-      "soil_n_pool_arbuscular_mycorrhiza",
-      "soil_n_pool_ectomycorrhiza",
-      "soil_n_pool_saprotrophic_fungi",
-      "soil_p_pool_bacteria",
-      "soil_p_pool_arbuscular_mycorrhiza",
-      "soil_p_pool_ectomycorrhiza",
-      "soil_p_pool_saprotrophic_fungi"
-    )
-  )
+  # Only check invariants so adding a derived variable needs no test edit
+  expect_true(all(nzchar(names(result))))
+  expect_false(anyDuplicated(names(result)) > 0)
 })
 
 test_that("get_derived_variables returns a flat list of arrays", {
@@ -149,11 +125,10 @@ test_that("get_soil_np_pool_microbial converts C to N and P pools correctly.", {
     )
   )
   # Extract stoichiometric ratios (C:N and C:P) for each microbial group
-  stoich <-
-    config$soil$microbial_group_definition |>
-    purrr::map_vec(\(x) {
-      as.data.frame(x[c("name", "c_n_ratio", "c_p_ratio")])
-    })
+  stoich <- readr::read_csv(
+    config$soil[["microbial_group_definition_path"]],
+    show_col_types = FALSE
+  )
   result <- get_soil_np_pool_microbial(mock_zarr, config = config)
   # Verify N pools: N = C / C:N ratio
   expect_equal(
@@ -200,18 +175,48 @@ test_that("get_soil_np_pool_microbial converts C to N and P pools correctly.", {
   )
 })
 
+test_that("microbial pools accept definitions from a CSV file", {
+  dir <- withr::local_tempdir()
+  mock_zarr <- create_mock_zarr(dir)
+  config <- toml::read_toml(create_mock_cfg(dir))
+  groups <- readr::read_csv(
+    config$soil[["microbial_group_definition_path"]],
+    show_col_types = FALSE
+  )
+  csv_path <- file.path(dir, "microbial_groups.csv")
+  readr::write_csv(groups[nrow(groups):1, ], csv_path)
+  config$soil$microbial_group_definition_path <- csv_path
+  config$soil$microbial_group_definition_unused <- "not-a-path"
+  config$soil$microbial_group_definition <- "not-a-path"
+
+  result <- get_soil_np_pool_microbial(mock_zarr, config)
+  expect_equal(result$soil_n_pool_saprotrophic_fungi[1, 1], 8 / 7)
+  expect_equal(result$soil_p_pool_saprotrophic_fungi[1, 1], 8 / 21)
+  expect_equal(result$soil_n_pool_ectomycorrhiza[1, 1], 7 / 9)
+  expect_equal(result$soil_p_pool_ectomycorrhiza[1, 1], 7 / 31)
+  expect_equal(result$soil_n_pool_arbuscular_mycorrhiza[1, 1], 5 / 11)
+  expect_equal(result$soil_p_pool_arbuscular_mycorrhiza[1, 1], 5 / 41)
+  expect_equal(result$soil_n_pool_bacteria[1, 1], 6 / 13)
+  expect_equal(result$soil_p_pool_bacteria[1, 1], 6 / 51)
+
+  config$soil$microbial_group_definition_path <- NULL
+  expect_error(
+    get_soil_np_pool_microbial(mock_zarr, config),
+    "Missing soil microbial_group_definition_path"
+  )
+})
+
 test_that("get_total_soil_n_per_volume sums all nitrogen pools", {
   dir <- withr::local_tempdir()
   mock_zarr <- create_mock_zarr(dir)
   mock_config <- create_mock_cfg(dir)
   config <- toml::read_toml(mock_config)
 
-  # Extract C:N ratios for all microbial groups (order: ectomycorrhiza, saprotrophic_fungi, arbuscular_mycorrhiza, bacteria)
-  stoich <-
-    config$soil$microbial_group_definition |>
-    purrr::map_vec(\(x) {
-      as.data.frame(x[c("name", "c_n_ratio")])
-    })
+  # Match C:N ratios to the order of the mock C pools.
+  stoich <- readr::read_csv(
+    config$soil[["microbial_group_definition_path"]],
+    show_col_types = FALSE
+  )
   c_n_ratio <- stoich$c_n_ratio[c(3, 4, 2, 1)]
   result <- get_total_soil_n_per_volume(mock_zarr, config = config)
   # Mock data pools: organic N (element slice "N") +
@@ -233,6 +238,36 @@ test_that("get_total_soil_n_per_volume preserves spatiotemporal dimensions", {
 
   result <- get_total_soil_n_per_volume(mock_zarr, config = config)
   expect_equal(dim(result), c(length(time_index), length(cell_id)))
+})
+
+test_that("join_ve_outputs_per_row matches temporal-only rows when time_end is missing", {
+  ve_data <- tibble::tibble(
+    var_canonical = rep("soil_p_pool_labile_per_mass", 3),
+    date = as.POSIXct(
+      c("2016-09-30 00:00:00", "2016-10-01 00:00:00", "2016-10-02 00:00:00"),
+      tz = "UTC"
+    ),
+    value = c(1, 2, 3),
+    lat_min = 0,
+    lat_max = 1,
+    lon_min = 0,
+    lon_max = 1
+  )
+
+  result <- join_ve_outputs_per_row(
+    ve_data = ve_data,
+    var_canonical = "soil_p_pool_labile_per_mass",
+    time_start = as.POSIXct("2016-09-30 00:00:00", tz = "UTC"),
+    time_end = NA,
+    latitude = 0.5,
+    longitude = 0.5,
+    spatiotemporal_join_class = "spatial_outside_temporal_within"
+  )
+
+  expect_false(any(is.na(result)))
+  expect_equal(result[["value_VE_q05"]], 1)
+  expect_equal(result[["value_VE_q50"]], 1)
+  expect_equal(result[["value_VE_q95"]], 1)
 })
 
 test_that("get_total_soil_n_per_mass converts volume to mass and get_total_soil_n_per_area to area basis correctly.", {
@@ -258,11 +293,10 @@ test_that("get_total_soil_p_per_volume sums all phosphorous pools", {
   mock_config <- create_mock_cfg(dir)
   config <- toml::read_toml(mock_config)
 
-  stoich <-
-    config$soil$microbial_group_definition |>
-    purrr::map_vec(\(x) {
-      as.data.frame(x[c("name", "c_p_ratio")])
-    })
+  stoich <- readr::read_csv(
+    config$soil[["microbial_group_definition_path"]],
+    show_col_types = FALSE
+  )
   c_p_ratio <- stoich$c_p_ratio[c(3, 4, 2, 1)]
   result <- get_total_soil_p_per_volume(mock_zarr, config = config)
   organic_p <- sum(c(

@@ -16,7 +16,15 @@
 #| status: wip
 #|
 #| scripts:
+#|   - path: analysis/plant/output_data/validation/variable_mapping/gpp_and_npp_mapping_maliau_2.yml
 #|   - path: analysis/plant/output_data/validation/variable_mapping/realised_tissue_productivity_mapping_maliau_2.yml
+#|   - path: analysis/plant/output_data/validation/variable_mapping/reproductive_turnover_mapping_maliau_2.yml
+#|   - path: analysis/plant/output_data/validation/variable_mapping/respiration_and_turnover_mapping_maliau_2.yml
+#|   - path: analysis/plant/output_data/validation/variable_mapping/tree_standing_carbon_mass_mapping_maliau_2.yml
+#|   - path: analysis/plant/output_data/validation/variable_mapping/total_tree_standing_carbon_mass_mapping_maliau_2.yml
+#|   - path: analysis/plant/output_data/validation/variable_mapping/symbiote_allocation_mapping_maliau_2.yml
+#|   - path: analysis/plant/output_data/validation/variable_mapping/dbh_growth_mapping_maliau_2.yml
+#|   - path: analysis/plant/output_data/validation/variable_mapping/mortality_mapping_maliau_2.yml
 #|
 #| output_files:
 #|   - name: master_variable_mapping_metadata.yml
@@ -67,7 +75,8 @@ write_metadata_summary <- function(metadata_summary) {
 
   writeLines(
     yaml::as.yaml(metadata_summary),
-    con = output_path
+    con = output_path,
+    sep = ""
   )
 
   message(sprintf("Metadata catalogue written to: %s", output_path))
@@ -78,7 +87,15 @@ write_metadata_summary <- function(metadata_summary) {
 # ==============================================================================
 
 mapping_files <- c(
-  "realised_tissue_productivity_mapping_maliau_2.yml"
+  "gpp_and_npp_mapping_maliau_2.yml",
+  "realised_tissue_productivity_mapping_maliau_2.yml",
+  "reproductive_turnover_mapping_maliau_2.yml",
+  "respiration_and_turnover_mapping_maliau_2.yml",
+  "tree_standing_carbon_mass_mapping_maliau_2.yml",
+  "total_tree_standing_carbon_mass_mapping_maliau_2.yml",
+  "symbiote_allocation_mapping_maliau_2.yml",
+  "dbh_growth_mapping_maliau_2.yml",
+  "mortality_mapping_maliau_2.yml"
 )
 
 metadata_summary <- build_metadata_summary(mapping_files)
