@@ -1,6 +1,6 @@
 title: master_variable_mapping_metadata
 generated_by: analysis/plant/output_data/validation/variable_mapping/master_variable_mapping.R
-generated_on: '2026-12-03'
+generated_on: '2026-12-07'
 mappings:
 - mapping_path: gpp_and_npp_mapping_maliau_2.yml
   variable_mappings:
@@ -445,3 +445,13 @@ mappings:
       file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/mortality_maliau_2.csv
       variable: mortality_fraction_17_19_yr
       sd_variable: ~
+- mapping_path: leaf_area_index_mapping_maliau_2.yml
+  variable_mappings:
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/leaf_area_index_maliau.csv
+      variable: leaf_area_index_mean
+      sd_variable: leaf_area_index_sd
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/leaf_area_index_maliau_2.csv
+      variable: mean_tree_leaf_area_index_12_13
+      sd_variable: sd_tree_leaf_area_index_12_13
