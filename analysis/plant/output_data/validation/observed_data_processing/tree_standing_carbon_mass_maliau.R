@@ -3,9 +3,9 @@
 #|
 #| description: |
 #|   This script prepares the observed validation data for tree standing carbon
-#|   mass for Maliau. It calculates plot-level stem and leaf carbon mass for
-#|   the available census years using allometric equations applied to tree census
-#|   DBH data from OG plots within the maliau_2 grid.
+#|   mass for Maliau. It calculates plot-level stem, leaf and fine root carbon
+#|   mass for the available census years using allometric equations applied to
+#|   the tree census DBH data from OG plots within the maliau_2 grid.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -42,10 +42,12 @@
 #|   - name: tree_standing_carbon_mass_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       Plot-level stem and leaf carbon mass estimates for the 2011-recorded
-#|       tree cohort in the selected Maliau-2 OG plots. Includes estimates and
-#|       allometric standard errors for the 2011, 2014, 2015, 2017, and 2019
-#|       census rounds, plot-specific mean census dates, elapsed intervals,
+#|       Plot-level stem, leaf and fine root carbon mass estimates for the
+#|       2011-recorded tree cohort in the selected Maliau-2 OG plots. Includes
+#|       estimates and standard errors for the 2011, 2014, 2015, 2017, and 2019
+#|       census rounds. Stem and leaf SEs reflect allometric parameter uncertainty;
+#|       fine root SEs reflect only coarse-to-fine root ratio uncertainty.
+#|       Includes plot-specific mean census dates, elapsed intervals,
 #|       and annualised net stem carbon changes between consecutive rounds.
 #|     variables:
 #|       - name: PlotID
@@ -258,6 +260,111 @@
 #|           Propagated standard error for leaf carbon mass due to uncertainty
 #|           in the allometric coefficient and exponent; shared parameter
 #|           uncertainty is applied to the plot total.
+#|       - name: obs_fine_root_mass_2011_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         temporal_extent: 2011-labelled census round.
+#|         description: |
+#|           Fine root carbon mass per hectare for the 2011-recorded tree cohort.
+#|           Coarse root biomass is first estimated from 2011 DBH using Riutta et
+#|           al. (2018) allometry, which is then converted to fine root biomass
+#|           using Kenzo et al. (2015) ratio. Fine root biomass is then converted
+#|           to carbon mass using Riutta et al. (2018) carbon fraction of 47.4%.
+#|       - name: obs_fine_root_mass_2011_se_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         temporal_extent: 2011-labelled census round.
+#|         description: |
+#|           Standard error for fine root carbon mass calculation due to
+#|           uncertainty in the Kenzo et al. (2015) ratio between coarse and
+#|           fine root biomass. Note that the allometric prediction itself has
+#|           no uncertainty estimates (not provided in the paper).
+#|       - name: obs_fine_root_mass_2014_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         temporal_extent: 2014-labelled census round.
+#|         description: |
+#|           Fine root carbon mass per hectare for the 2011-recorded tree cohort.
+#|           Coarse root biomass is first estimated from 2014 DBH using Riutta et
+#|           al. (2018) allometry, which is then converted to fine root biomass
+#|           using Kenzo et al. (2015) ratio. Fine root biomass is then converted
+#|           to carbon mass using Riutta et al. (2018) carbon fraction of 47.4%.
+#|       - name: obs_fine_root_mass_2014_se_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         temporal_extent: 2014-labelled census round.
+#|         description: |
+#|           Standard error for fine root carbon mass calculation due to
+#|           uncertainty in the Kenzo et al. (2015) ratio between coarse and
+#|           fine root biomass. Note that the allometric prediction itself has
+#|           no uncertainty estimates (not provided in the paper).
+#|       - name: obs_fine_root_mass_2015_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         temporal_extent: 2015-labelled census round.
+#|         description: |
+#|           Fine root carbon mass per hectare for the 2011-recorded tree cohort.
+#|           Coarse root biomass is first estimated from 2015 DBH using Riutta et
+#|           al. (2018) allometry, which is then converted to fine root biomass
+#|           using Kenzo et al. (2015) ratio. Fine root biomass is then converted
+#|           to carbon mass using Riutta et al. (2018) carbon fraction of 47.4%.
+#|       - name: obs_fine_root_mass_2015_se_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         temporal_extent: 2015-labelled census round.
+#|         description: |
+#|           Standard error for fine root carbon mass calculation due to
+#|           uncertainty in the Kenzo et al. (2015) ratio between coarse and
+#|           fine root biomass. Note that the allometric prediction itself has
+#|           no uncertainty estimates (not provided in the paper).
+#|       - name: obs_fine_root_mass_2017_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         temporal_extent: 2017-labelled census round.
+#|         description: |
+#|           Fine root carbon mass per hectare for the 2011-recorded tree cohort.
+#|           Coarse root biomass is first estimated from 2017 DBH using Riutta et
+#|           al. (2018) allometry, which is then converted to fine root biomass
+#|           using Kenzo et al. (2015) ratio. Fine root biomass is then converted
+#|           to carbon mass using Riutta et al. (2018) carbon fraction of 47.4%.
+#|       - name: obs_fine_root_mass_2017_se_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         temporal_extent: 2017-labelled census round.
+#|         description: |
+#|           Standard error for fine root carbon mass calculation due to
+#|           uncertainty in the Kenzo et al. (2015) ratio between coarse and
+#|           fine root biomass. Note that the allometric prediction itself has
+#|           no uncertainty estimates (not provided in the paper).
+#|       - name: obs_fine_root_mass_2019_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         temporal_extent: 2019-labelled census round.
+#|         description: |
+#|           Fine root carbon mass per hectare for the 2011-recorded tree cohort.
+#|           Coarse root biomass is first estimated from 2019 DBH using Riutta et
+#|           al. (2018) allometry, which is then converted to fine root biomass
+#|           using Kenzo et al. (2015) ratio. Fine root biomass is then converted
+#|           to carbon mass using Riutta et al. (2018) carbon fraction of 47.4%.
+#|       - name: obs_fine_root_mass_2019_se_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         temporal_extent: 2019-labelled census round.
+#|         description: |
+#|           Standard error for fine root carbon mass calculation due to
+#|           uncertainty in the Kenzo et al. (2015) ratio between coarse and
+#|           fine root biomass. Note that the allometric prediction itself has
+#|           no uncertainty estimates (not provided in the paper).
 #|       - name: census_date_2011
 #|         type: date
 #|         units: ISO 8601 date
@@ -365,8 +472,9 @@
 #|
 #| usage_notes: |
 #|   Mass values are standardised from 25 m x 25 m plots to kg C ha-1.
-#|   Standard errors represent allometric parameter uncertainty only. The stem
-#|   increment is net standing-carbon change, not gross woody productivity.
+#|   For stem and leaf mass, standard errors represent allometric parameter
+#|   uncertainty only. The stem increment is net standing-carbon change, not
+#|   gross woody productivity.
 #| ---
 
 # Load required packages
@@ -706,6 +814,8 @@ mean(both_data$C_perc)
 mean(both_data$C_perc[both_data$forestplots_name %in% c("MLA-01", "MLA-02")])
 # Use 44.3% mean leaf carbon content
 
+# For fine root carbon content we use 47.4% reported by Riutta et al. (2018)
+
 #####
 
 # obs_stem_mass
@@ -846,6 +956,84 @@ tree_census_11_20$obs_leaf_mass_2019_kg_c_tree <- leaf_2019_kg_c_tree
 
 #####
 
+# obs_fine_root_mass
+
+# To obtain fine root carbon mass we first apply the allometric equation by
+# Riutta et al. (2018; https://doi.org/10.1111/gcb.14068) for coarse root dry
+# biomass. Then we convert this to fine root mass by using the ratio of coarse
+# roots to fine roots reported by Kenzo et al. (2015) for the Balai Ringin site.
+
+# Note that we use the equation for tree >2.5cm dbh (which is the case for all
+# trees in the census data used here)
+# Coarse root dry biomass = 0.023*dbh^2.59
+# SE: not provided in paper
+# carbon content used = 47.4% (see Riutta et al., above)
+coarse_root_2011_kg_c_tree <- calculate_allometric_carbon(
+  tree_census_11_20$DBH2011_mm_clean,
+  coefficient = 0.023,
+  exponent = 2.59,
+  carbon_fraction = 0.474
+)
+coarse_root_2014_kg_c_tree <- calculate_allometric_carbon(
+  tree_census_11_20$DBH2014_mm_clean,
+  coefficient = 0.023,
+  exponent = 2.59,
+  carbon_fraction = 0.474
+)
+coarse_root_2015_kg_c_tree <- calculate_allometric_carbon(
+  tree_census_11_20$DBH2015_mm_clean,
+  coefficient = 0.023,
+  exponent = 2.59,
+  carbon_fraction = 0.474
+)
+coarse_root_2017_kg_c_tree <- calculate_allometric_carbon(
+  tree_census_11_20$DBH2017_mm_clean,
+  coefficient = 0.023,
+  exponent = 2.59,
+  carbon_fraction = 0.474
+)
+coarse_root_2019_kg_c_tree <- calculate_allometric_carbon(
+  tree_census_11_20$DBH2019_mm_clean,
+  coefficient = 0.023,
+  exponent = 2.59,
+  carbon_fraction = 0.474
+)
+
+tree_census_11_20$obs_coarse_root_mass_2011_kg_c_tree <- coarse_root_2011_kg_c_tree
+tree_census_11_20$obs_coarse_root_mass_2014_kg_c_tree <- coarse_root_2014_kg_c_tree
+tree_census_11_20$obs_coarse_root_mass_2015_kg_c_tree <- coarse_root_2015_kg_c_tree
+tree_census_11_20$obs_coarse_root_mass_2017_kg_c_tree <- coarse_root_2017_kg_c_tree
+tree_census_11_20$obs_coarse_root_mass_2019_kg_c_tree <- coarse_root_2019_kg_c_tree
+
+# At this point the calculated mass is still the coarse root mass. Hence, convert
+# this to fine root mass by using the ratio of coarse roots to fine roots reported
+# by Kenzo et al. (2015) for the Balai Ringin site.
+#
+# Calculation notes (from Table 4 in Kenzo et al., 2015, Balai Ringin site):
+#   - Coarse root biomass (C): 38.8 ± 2.5 Mg ha^-1
+#   - Total small/fine root biomass (F): 2.8 ± 0.5 Mg ha^-1 (depth <= 10 cm) +
+#     3.0 ± 0.5 Mg ha^-1 (depth > 10 cm) = 5.8 Mg ha^-1
+#   - Combined SE for F (assuming independence): sqrt(0.5^2 + 0.5^2) = 0.707 Mg ha^-1
+#   - Ratio (R = C / F): 38.8 / 5.8 = 6.6897 (~6.69)
+#   - Propagated SE (first-order Taylor approximation, zero covariance assumed):
+#     R * sqrt((SE_C / C)^2 + (SE_F / F)^2) = 6.6897 * sqrt((2.5 / 38.8)^2 + (0.707 / 5.8)^2) = 0.922 (~0.92)
+
+coarse_to_fine_ratio <- 6.69
+coarse_to_fine_ratio_se <- 0.92
+
+tree_census_11_20$obs_fine_root_mass_2011_kg_c_tree <-
+  tree_census_11_20$obs_coarse_root_mass_2011_kg_c_tree / coarse_to_fine_ratio
+tree_census_11_20$obs_fine_root_mass_2014_kg_c_tree <-
+  tree_census_11_20$obs_coarse_root_mass_2014_kg_c_tree / coarse_to_fine_ratio
+tree_census_11_20$obs_fine_root_mass_2015_kg_c_tree <-
+  tree_census_11_20$obs_coarse_root_mass_2015_kg_c_tree / coarse_to_fine_ratio
+tree_census_11_20$obs_fine_root_mass_2017_kg_c_tree <-
+  tree_census_11_20$obs_coarse_root_mass_2017_kg_c_tree / coarse_to_fine_ratio
+tree_census_11_20$obs_fine_root_mass_2019_kg_c_tree <-
+  tree_census_11_20$obs_coarse_root_mass_2019_kg_c_tree / coarse_to_fine_ratio
+
+#####
+
 # Now calculate the mass and se per plot and standardize to kg per hectare
 
 # Each OG plot is 25 m by 25 m. Scale its 625 m2 total by 10000 / 625 = 16.
@@ -862,7 +1050,12 @@ tree_mass_columns <- c(
   "obs_leaf_mass_2014_kg_c_tree",
   "obs_leaf_mass_2015_kg_c_tree",
   "obs_leaf_mass_2017_kg_c_tree",
-  "obs_leaf_mass_2019_kg_c_tree"
+  "obs_leaf_mass_2019_kg_c_tree",
+  "obs_fine_root_mass_2011_kg_c_tree",
+  "obs_fine_root_mass_2014_kg_c_tree",
+  "obs_fine_root_mass_2015_kg_c_tree",
+  "obs_fine_root_mass_2017_kg_c_tree",
+  "obs_fine_root_mass_2019_kg_c_tree"
 )
 
 plot_mass_columns <- c(
@@ -875,7 +1068,12 @@ plot_mass_columns <- c(
   "obs_leaf_mass_2014_kg_c_plot",
   "obs_leaf_mass_2015_kg_c_plot",
   "obs_leaf_mass_2017_kg_c_plot",
-  "obs_leaf_mass_2019_kg_c_plot"
+  "obs_leaf_mass_2019_kg_c_plot",
+  "obs_fine_root_mass_2011_kg_c_plot",
+  "obs_fine_root_mass_2014_kg_c_plot",
+  "obs_fine_root_mass_2015_kg_c_plot",
+  "obs_fine_root_mass_2017_kg_c_plot",
+  "obs_fine_root_mass_2019_kg_c_plot"
 )
 
 hectare_mass_columns <- c(
@@ -888,7 +1086,12 @@ hectare_mass_columns <- c(
   "obs_leaf_mass_2014_kg_ha",
   "obs_leaf_mass_2015_kg_ha",
   "obs_leaf_mass_2017_kg_ha",
-  "obs_leaf_mass_2019_kg_ha"
+  "obs_leaf_mass_2019_kg_ha",
+  "obs_fine_root_mass_2011_kg_ha",
+  "obs_fine_root_mass_2014_kg_ha",
+  "obs_fine_root_mass_2015_kg_ha",
+  "obs_fine_root_mass_2017_kg_ha",
+  "obs_fine_root_mass_2019_kg_ha"
 )
 
 plot_summary <- aggregate(
@@ -1065,6 +1268,30 @@ plot_summary$obs_leaf_mass_2019_se_kg_ha <- vapply(
   numeric(1)
 )
 
+# Add SE for fine root mass, using the coarse_to_fine_ratio_se we defined earlier.
+plot_summary$obs_fine_root_mass_2011_se_kg_ha <-
+  plot_summary$obs_fine_root_mass_2011_kg_ha *
+  coarse_to_fine_ratio_se /
+  coarse_to_fine_ratio
+plot_summary$obs_fine_root_mass_2014_se_kg_ha <-
+  plot_summary$obs_fine_root_mass_2014_kg_ha *
+  coarse_to_fine_ratio_se /
+  coarse_to_fine_ratio
+plot_summary$obs_fine_root_mass_2015_se_kg_ha <-
+  plot_summary$obs_fine_root_mass_2015_kg_ha *
+  coarse_to_fine_ratio_se /
+  coarse_to_fine_ratio
+plot_summary$obs_fine_root_mass_2017_se_kg_ha <-
+  plot_summary$obs_fine_root_mass_2017_kg_ha *
+  coarse_to_fine_ratio_se /
+  coarse_to_fine_ratio
+plot_summary$obs_fine_root_mass_2019_se_kg_ha <-
+  plot_summary$obs_fine_root_mass_2019_kg_ha *
+  coarse_to_fine_ratio_se /
+  coarse_to_fine_ratio
+
+#####
+
 # Also calculate the annual woody increment so that we can then compare this
 # with the 7.7 Mg ha-1 y-1 reported by Miyamoto et al. (2024) for Maliau.
 # Keep the calculated increment in kg C ha-1 y-1; divide by 1000 only when
@@ -1120,6 +1347,9 @@ plot_summary$obs_stem_increment_2017_2019_kg_ha_yr <-
   plot_summary$census_2017_2019_interval_years
 
 # Note that this is net change in standing stem carbon, not gross woody productivity.
+# So it's the change in standing stock.
+
+#####
 
 # Add plot x and y before writing file
 plot_coordinates <- unique(
@@ -1161,6 +1391,16 @@ variables <- c(
   "obs_leaf_mass_2017_se_kg_ha",
   "obs_leaf_mass_2019_kg_ha",
   "obs_leaf_mass_2019_se_kg_ha",
+  "obs_fine_root_mass_2011_kg_ha",
+  "obs_fine_root_mass_2011_se_kg_ha",
+  "obs_fine_root_mass_2014_kg_ha",
+  "obs_fine_root_mass_2014_se_kg_ha",
+  "obs_fine_root_mass_2015_kg_ha",
+  "obs_fine_root_mass_2015_se_kg_ha",
+  "obs_fine_root_mass_2017_kg_ha",
+  "obs_fine_root_mass_2017_se_kg_ha",
+  "obs_fine_root_mass_2019_kg_ha",
+  "obs_fine_root_mass_2019_se_kg_ha",
   "census_date_2011",
   "census_date_2014",
   "census_date_2015",

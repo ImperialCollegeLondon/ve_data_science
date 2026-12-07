@@ -27,6 +27,7 @@
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/mortality_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/recruitment_maliau_2.R
+#|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/leaf_area_index_maliau_2.R
 #|
 #| output_files:
 #|   - name: master_predicted_outputs_processing_metadata.yml
@@ -194,7 +195,8 @@ scripts <- c(
   "total_tree_standing_carbon_mass_maliau_2.R",
   "dbh_growth_maliau_2.R",
   "mortality_maliau_2.R",
-  "recruitment_maliau_2.R"
+  "recruitment_maliau_2.R",
+  "leaf_area_index_maliau_2.R"
 )
 
 n_scripts <- length(scripts)
