@@ -41,6 +41,9 @@
 #|   - name: mortality_comparison_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/comparisons
 #|     description: Matched observed and predicted mortality count and fraction.
+#|   - name: leaf_area_index_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Observed and pooled predicted tree canopy leaf area index.
 #|
 #| output_files:
 #|   - name: observed_predicted_summary_maliau_2.png
@@ -63,7 +66,8 @@ comparison_files <- c(
   "../../../../../../data/derived/plant/output_data/validation/comparisons/tree_standing_carbon_mass_comparison_maliau_2.csv",
   "../../../../../../data/derived/plant/output_data/validation/comparisons/total_tree_standing_carbon_mass_comparison_maliau_2.csv",
   "../../../../../../data/derived/plant/output_data/validation/comparisons/dbh_growth_comparison_maliau_2.csv",
-  "../../../../../../data/derived/plant/output_data/validation/comparisons/mortality_comparison_maliau_2.csv"
+  "../../../../../../data/derived/plant/output_data/validation/comparisons/mortality_comparison_maliau_2.csv",
+  "../../../../../../data/derived/plant/output_data/validation/comparisons/leaf_area_index_comparison_maliau_2.csv"
 )
 output_file <- "observed_predicted_summary_maliau_2.png"
 
