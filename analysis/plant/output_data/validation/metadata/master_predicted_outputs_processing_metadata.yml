@@ -1655,6 +1655,210 @@ scripts:
     date and on or before the end census date. They are annualised by the
     duration of those timesteps rather than by the difference between census
     dates.
+- script_path: recruitment_maliau_2.R
+  title: recruitment_maliau_2
+  description: |
+    This script calculates Virtual Ecosystem tree recruitment for every Maliau-2
+    grid cell and model timestep. Two cell-level variables are calculated: the
+    number of new recruits added in each timestep, standardised to an
+    annualised count per hectare, and the number of individuals in cohorts
+    with dbh <= 0.01 m, standardised to a count per hectare. In order to
+    compare with validation data, the mean and standard deviation of the
+    latter are calculated for 2012, 2015 and 2017 across the timesteps that
+    fall within each year.
+  virtual_ecosystem_module: Plant
+  author: Arne Scheire
+  status: final
+  input_files:
+  - name: plants_cohort_data.csv
+    path: data/scenarios/maliau/maliau_2/out
+    description: |
+      Virtual Ecosystem plant cohort data including cohort identifiers, cell
+      coordinates (cell_x, cell_y), plant functional types, DBH values,
+      abundance, crown GPP, and timesteps.
+  - name: maliau_grid_definition.toml
+    path: data/derived/site/maliau
+    description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+  - name: compiled_configuration.toml
+    path: data/scenarios/maliau/maliau_2/out
+    description: Simulation start date and update interval.
+  - name: recruitment_maliau.csv
+    path: data/derived/plant/output_data/validation/observed_data_processing
+    description: |
+      One summary record per selected OG plot in Maliau-2, including the
+      count of new recruits (below 1cm dbh) for each census, standardised to
+      per hectare. The plot centroids and areas are used to match the
+      observed plots to grid cells.
+  output_files:
+  - name: recruitment_maliau_2.csv
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing
+    description: |
+      Cohort recruitment records by cell and model timestep, excluding the
+      initialisation rows of the initial cohorts. Cell-level summaries are
+      repeated across the cohort rows of the cell and timestep. Census-year
+      summaries are filled only on rows whose timestep falls within that year
+      and are missing elsewhere; plot fields are missing for cells without a
+      matched observed plot.
+    variables:
+    - name: cell_id
+      type: integer
+      units: dimensionless
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Each model timestep.
+      description: Zero-based Virtual Ecosystem cell identifier.
+    - name: cell_x
+      type: numeric
+      units: m
+      spatial_extent: Cell centre.
+      temporal_extent: ~
+      description: Cell centre easting in the grid CRS.
+    - name: cell_y
+      type: numeric
+      units: m
+      spatial_extent: Cell centre.
+      temporal_extent: ~
+      description: Cell centre northing in the grid CRS.
+    - name: cohort_id
+      type: character
+      units: dimensionless
+      spatial_extent: Individual cohort within a cell.
+      temporal_extent: ~
+      description: Virtual Ecosystem identifier for the plant cohort.
+    - name: timestep_start_date
+      type: date
+      units: ISO 8601 date
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: Start date of the model timestep.
+    - name: timestep_end_date
+      type: date
+      units: ISO 8601 date
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: End date of the model timestep.
+    - name: time_index
+      type: integer
+      units: dimensionless
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Model timestep index.
+      description: Zero-based Virtual Ecosystem timestep index.
+    - name: pft_name
+      type: character
+      units: dimensionless
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: Plant functional type of the cohort.
+    - name: n_individuals
+      type: numeric
+      units: count
+      spatial_extent: Individual cohort within a cell.
+      temporal_extent: Exact model timestep.
+      description: Number of individuals represented by the cohort.
+    - name: dbh
+      type: numeric
+      units: m
+      spatial_extent: Individual cohort within a cell.
+      temporal_extent: Exact model timestep.
+      description: Stem diameter at breast height of the cohort.
+    - name: cohort_recruitment_count
+      type: numeric
+      units: count
+      spatial_extent: Individual cohort within a cell.
+      temporal_extent: Exact model timestep.
+      description: |
+        Number of individuals in a new recruit cohort, on the row where the
+        cohort first appears; NA on all other rows.
+    - name: total_recruitment_count_ha_yr
+      type: numeric
+      units: count ha-1 year-1
+      spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
+      temporal_extent: Annualised model timestep.
+      description: |
+        Total number of new recruits across all cohorts (all PFTs), for each
+        cell and each timestep, standardised to per hectare and annualised
+        by the timestep duration.
+    - name: recruitment_count_1cm_ha
+      type: numeric
+      units: count ha-1
+      spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
+      temporal_extent: Exact model timestep.
+      description: |
+        Total number of individuals in all cohorts with dbh <= 0.01 m, for
+        each cell and each timestep, standardised to per hectare.
+    - name: mean_recruitment_count_1cm_12_ha
+      type: numeric
+      units: count ha-1
+      spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
+      temporal_extent: Mean across timesteps within 2012.
+      description: |
+        Mean of recruitment_count_1cm_ha across the 2012 timesteps, for each
+        cell.
+    - name: sd_recruitment_count_1cm_12_ha
+      type: numeric
+      units: count ha-1
+      spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
+      temporal_extent: Standard deviation across timesteps within 2012.
+      description: |
+        Standard deviation of recruitment_count_1cm_ha across the 2012
+        timesteps, for each cell.
+    - name: mean_recruitment_count_1cm_15_ha
+      type: numeric
+      units: count ha-1
+      spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
+      temporal_extent: Mean across timesteps within 2015.
+      description: |
+        Mean of recruitment_count_1cm_ha across the 2015 timesteps, for each
+        cell.
+    - name: sd_recruitment_count_1cm_15_ha
+      type: numeric
+      units: count ha-1
+      spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
+      temporal_extent: Standard deviation across timesteps within 2015.
+      description: |
+        Standard deviation of recruitment_count_1cm_ha across the 2015
+        timesteps, for each cell.
+    - name: mean_recruitment_count_1cm_17_ha
+      type: numeric
+      units: count ha-1
+      spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
+      temporal_extent: Mean across timesteps within 2017.
+      description: |
+        Mean of recruitment_count_1cm_ha across the 2017 timesteps, for each
+        cell.
+    - name: sd_recruitment_count_1cm_17_ha
+      type: numeric
+      units: count ha-1
+      spatial_extent: Single Maliau-2 grid cell, standardised to one hectare.
+      temporal_extent: Standard deviation across timesteps within 2017.
+      description: |
+        Standard deviation of recruitment_count_1cm_ha across the 2017
+        timesteps, for each cell.
+    - name: PlotID
+      type: character
+      units: dimensionless
+      spatial_extent: Matched observed plot, if present.
+      temporal_extent: ~
+      description: Observed plot matched to the cell; NA when unmatched.
+  package_dependencies:
+  - data.table
+  - sf
+  - toml
+  - reticulate
+  usage_notes: |
+    Requires the repository uv environment (.venv) with pint, which is accessed
+    through reticulate to convert the model update interval to days.
+
+    Initial cohorts are identified as cohorts with two rows at time_index 0;
+    their initialisation rows (without whole_crown_gpp) are removed. New
+    recruits are identified as rows of all other cohorts with dbh equal to
+    0.002 m and without whole_crown_gpp, so this script requires updating if
+    the starting dbh of new recruits changes in the Virtual Ecosystem.
+
+    recruitment_count_1cm_ha and its census-year summaries include all cohorts
+    with dbh <= 0.01 m, to match the validation dataset. Census-year summaries
+    only use timesteps that start and end within the year, so timesteps that
+    cross a year boundary are excluded. total_recruitment_count_ha_yr is an
+    annualised rate that is currently only used for plotting.
 - script_path: leaf_area_index_maliau_2.R
   title: leaf_area_index_maliau_2
   description: |

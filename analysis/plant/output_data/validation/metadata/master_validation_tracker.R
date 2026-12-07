@@ -41,6 +41,7 @@ comparison_files <- c(
   "../../../../../data/derived/plant/output_data/validation/comparisons/total_tree_standing_carbon_mass_comparison_maliau_2.csv",
   "../../../../../data/derived/plant/output_data/validation/comparisons/dbh_growth_comparison_maliau_2.csv",
   "../../../../../data/derived/plant/output_data/validation/comparisons/mortality_comparison_maliau_2.csv",
+  "../../../../../data/derived/plant/output_data/validation/comparisons/recruitment_comparison_maliau_2.csv",
   "../../../../../data/derived/plant/output_data/validation/comparisons/leaf_area_index_comparison_maliau_2.csv"
 )
 
