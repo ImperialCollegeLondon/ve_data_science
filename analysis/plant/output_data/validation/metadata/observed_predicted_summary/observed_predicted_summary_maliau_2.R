@@ -159,8 +159,8 @@ draw_comparison_figure <- function(data, pairs, file_path) {
     )
   }
 
-  grDevices::png(file_path, width = 2400, height = 4000, res = 200)
-  graphics::layout(matrix(c(1, 2), nrow = 2), heights = c(5, 4))
+  grDevices::png(file_path, width = 2400, height = 5200, res = 200)
+  graphics::layout(matrix(c(1, 2), nrow = 2), heights = c(5, 6.7))
   old_par <- graphics::par(
     mar = c(4.5, 4.5, 3.5, 1),
     pty = "s"
