@@ -1,6 +1,6 @@
 title: master_comparisons_metadata
 generated_by: analysis/plant/output_data/validation/comparisons/master_comparisons.R
-generated_on: '2026-12-04'
+generated_on: '2026-12-07'
 scripts:
 - script_path: gpp_and_npp_comparison_maliau_2.R
   title: gpp_and_npp_comparison_maliau_2
@@ -188,7 +188,7 @@ scripts:
   title: tree_standing_carbon_mass_comparison_maliau_2
   description: |
     Compares observed plot-level tree standing carbon mass with Virtual
-    Ecosystem cell-level stem and foliage carbon mass for Maliau-2. Each
+    Ecosystem cell-level stem, foliage and fine-root carbon mass for Maliau-2. Each
     comparison row represents one observed plot, one overlapping VE cell,
     and one census date (2011, 2014, 2015, 2017, or 2019).
   virtual_ecosystem_module: Plant
@@ -198,8 +198,8 @@ scripts:
   - name: tree_standing_carbon_mass_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
     description: |
-      Observed plot stem and leaf carbon mass, coordinates, and census dates
-      for 2011, 2014, 2015, 2017, and 2019.
+      Observed plot stem, leaf and fine-root carbon mass and standard errors,
+      coordinates, and census dates for 2011, 2014, 2015, 2017, and 2019.
   - name: tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
@@ -215,7 +215,7 @@ scripts:
   - name: tree_standing_carbon_mass_comparison_maliau_2.csv
     path: data/derived/plant/output_data/validation/comparisons
     description: |
-      Row-level observed and predicted stem and foliage carbon mass
+      Row-level observed and predicted stem, foliage and fine-root carbon mass
       comparisons for each plot-cell-census-date combination across the
       2011, 2014, 2015, 2017, and 2019 censuses, including spatial and
       temporal aggregation status.
@@ -232,6 +232,11 @@ scripts:
     description: |
       Foliage carbon mass trajectories for cells overlapping observed plots,
       with observations from the 2011, 2014, 2015, 2017, and 2019 censuses.
+  - name: fine_root_c_mass_summed_across_pfts_by_cell.png
+    path: data/derived/plant/output_data/validation/comparisons/comparisons_figures_maliau_2
+    description: |
+      Fine-root carbon mass trajectories for cells overlapping observed plots,
+      with observations from the 2011, 2014, 2015, 2017, and 2019 censuses.
   package_dependencies:
   - data.table
   - sf
@@ -242,25 +247,31 @@ scripts:
     footprint. These repeated comparison rows are not independent observations.
     Aggregation status is exact when rows retain one plot/cell and census/
     timestep unit; exact does not necessarily mean exact equal coordinates or dates.
+    Observed fine-root standard errors reflect only coarse-to-fine root ratio
+    uncertainty, not uncertainty in the underlying allometric prediction.
 - script_path: total_tree_standing_carbon_mass_comparison_maliau_2.R
   title: total_tree_standing_carbon_mass_comparison_maliau_2
   description: |
     Compares observed total plot-level tree standing carbon mass for the 2014
-    census with Virtual Ecosystem cell-level total stem and foliage carbon mass
-    for Maliau-2. Each row represents one plot, one overlapping VE cell, and
-    one matched model timestep.
+    census with Virtual Ecosystem cell-level total stem, foliage and fine-root
+    carbon mass for Maliau-2. Each row represents one plot, one overlapping
+    VE cell, and one matched model timestep.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
   input_files:
   - name: total_tree_standing_carbon_mass_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
-    description: Total observed stem and leaf mass and plot data for 2014.
+    description: Total observed stem, leaf and fine-root carbon mass, SEs and plot
+      data for 2014.
   - name: total_tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
       VE cell-time total standing carbon mass, including all cohorts and
       recruits. Repeated totals are reduced to one cell-time row.
+  - name: total_tree_standing_carbon_mass_mapping_maliau_2.yml
+    path: analysis/plant/output_data/validation/variable_mapping
+    description: Observed-to-predicted variable and date mappings.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
     description: Maliau-2 grid geometry and cell dimensions.
@@ -268,17 +279,21 @@ scripts:
   - name: total_tree_standing_carbon_mass_comparison_maliau_2.csv
     path: data/derived/plant/output_data/validation/comparisons
     description: |
-      Observed and predicted total stem and leaf carbon mass comparisons
-      for the 2014 census, with spatial and temporal aggregation status.
+      Observed and predicted total stem, foliage and fine-root carbon mass
+      comparisons for the 2014 census, with spatial and temporal aggregation
+      status.
   package_dependencies:
   - data.table
   - sf
   - toml
+  - yaml
   usage_notes: |
     Observed plot values are repeated for every VE cell intersecting the plot
     footprint. These repeated comparison rows are not independent observations.
     The comparison uses the 2014 total tree population, including recruits,
     and matches each plot census date to its containing model timestep.
+    Observed fine-root SEs reflect coarse-to-fine root ratio uncertainty only,
+    not uncertainty in the underlying allometric prediction.
 - script_path: dbh_growth_comparison_maliau_2.R
   title: dbh_growth_comparison_maliau_2
   description: |
@@ -380,10 +395,10 @@ scripts:
     The census period and observed census date columns are derived from the
     mapped variable names. The predicted file links each cell to a single
     plot, so an observed plot without a predicted match is dropped.
-    Spatial and temporal aggregation are exact because rows retain one plot,
-    one cell and one census period. The observed SE and
-    predicted SD columns are kept but empty, as neither input has an
-    uncertainty variable for mortality.
+    Spatial aggregation is exact for each plot and cell. Temporal aggregation
+    is pooled for observed and predicted mortality over each census period.
+    The observed SE and predicted SD columns are kept but empty, as neither
+    input has an uncertainty variable for mortality.
 - script_path: leaf_area_index_comparison_maliau_2.R
   title: leaf_area_index_comparison_maliau_2
   description: |

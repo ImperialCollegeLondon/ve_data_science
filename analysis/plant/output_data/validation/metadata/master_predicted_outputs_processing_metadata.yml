@@ -1,6 +1,6 @@
 title: master_predicted_outputs_processing_metadata
 generated_by: analysis/plant/output_data/validation/predicted_outputs_processing/master_predicted_outputs_processing.R
-generated_on: '2026-12-04'
+generated_on: '2026-12-07'
 scripts:
 - script_path: gpp_and_npp_maliau_2.R
   title: gpp_and_npp_maliau_2
@@ -834,8 +834,8 @@ scripts:
 - script_path: tree_standing_carbon_mass_maliau_2.R
   title: tree_standing_carbon_mass_maliau_2
   description: |
-    This script calculates Virtual Ecosystem standing stem and foliage carbon
-    mass for every Maliau-2 grid cell and model timestep for initial cohorts
+    This script calculates Virtual Ecosystem standing stem, foliage and fine-root
+    carbon mass for every Maliau-2 grid cell and model timestep for initial cohorts
     only (trees present at simulation start, dbh > 0.002 m). Cohort-level
     biomass is multiplied by cohort abundance, summed across cohorts, and
     standardised to kg C ha-1.
@@ -848,8 +848,8 @@ scripts:
     description: |
       Virtual Ecosystem plant cohort data including cohort identifiers, cell
       coordinates (cell_x, cell_y), plant functional types, DBH values,
-      biomass components (stem and foliage carbon), abundance, crown GPP, and
-      timesteps.
+      biomass components (stem, foliage and fine-root carbon), abundance,
+      crown GPP, and timesteps. Fine-root carbon is read from root_C_biomass.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
@@ -866,8 +866,8 @@ scripts:
   - name: tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      Per-cell total and per-PFT standing stem and foliage carbon mass for
-      each timestep. Total masses repeat across the PFT rows for each cell
+      Per-cell total and per-PFT standing stem, foliage and fine-root carbon mass
+      for each timestep. Total masses repeat across the PFT rows for each cell
       and timestep.
     variables:
     - name: cell_id
@@ -920,6 +920,14 @@ scripts:
       temporal_extent: Exact model timestep.
       description: Total standing foliage carbon mass across PFTs, repeated on each
         PFT row.
+    - name: fine_root_c_mass_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: |
+        Total standing fine-root carbon mass from root_C_biomass across PFTs,
+        repeated on each PFT row.
     - name: pft_name
       type: character
       units: dimensionless
@@ -938,6 +946,12 @@ scripts:
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing foliage carbon mass per hectare for pft_name.
+    - name: fine_root_c_mass_per_pft_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: Standing fine-root carbon mass per hectare for pft_name.
     - name: units
       type: character
       units: dimensionless
@@ -972,6 +986,20 @@ scripts:
     path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
     description: Mean total and PFT-specific foliage carbon mass across grid cells
       from timestep index 4 onward.
+  - name: fine_root_c_mass_by_pft_and_cell_all_time_indices_kg_ha.png
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+    description: Fine-root carbon mass per PFT and cell, standardised to kg C ha-1.
+  - name: fine_root_c_mass_by_pft_and_cell_from_time_index_4_kg_ha.png
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+    description: Fine-root carbon mass per PFT and cell from timestep index 4 onward.
+  - name: fine_root_c_mass_mean_across_cells_all_time_indices_kg_ha.png
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+    description: Mean total and PFT-specific fine-root carbon mass across grid cells
+      for all timesteps.
+  - name: fine_root_c_mass_mean_across_cells_from_time_index_4_kg_ha.png
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+    description: Mean total and PFT-specific fine-root carbon mass across grid cells
+      from timestep index 4 onward.
   package_dependencies:
   - data.table
   - sf
@@ -981,15 +1009,16 @@ scripts:
     Only initial cohorts are retained (timestep 0, dbh > 0.002 m) to match the
     validation dataset which comprises only 2011 census trees. Initialisation
     rows without whole_crown_gpp are excluded before cohort aggregation to avoid
-    double-counting timestep zero. Observed data census dates (2015, 2017, 2019)
+    double-counting timestep zero. Observed data census dates (2011, 2014,
+    2015, 2017, 2019)
     are parsed and available for plot-level diagnostic comparisons.
 - script_path: total_tree_standing_carbon_mass_maliau_2.R
   title: total_tree_standing_carbon_mass_maliau_2
   description: |
-    This script calculates Virtual Ecosystem total standing stem and foliage carbon
-    mass for every Maliau-2 grid cell and model timestep. Cohort-level biomass
-    is multiplied by cohort abundance, summed across cohorts, and standardised
-    to kg C ha-1.
+    This script calculates Virtual Ecosystem total standing stem, foliage and
+    fine-root carbon mass for every Maliau-2 grid cell and model timestep.
+    Cohort-level biomass is multiplied by cohort abundance, summed across
+    cohorts, and standardised to kg C ha-1.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -997,24 +1026,24 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort biomass, abundance, cell identifiers,
-      and timesteps.
+      Virtual Ecosystem plant cohort biomass, including root_C_biomass for
+      fine roots, abundance, cell identifiers, and timesteps.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
     description: Simulation start date and update interval.
-  - name: tree_standing_carbon_mass_maliau.csv
+  - name: total_tree_standing_carbon_mass_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
     description: Observed plot data used for diagnostic figures only.
   output_files:
   - name: total_tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      Per-cell total and per-PFT total standing stem and foliage carbon mass for
-      each timestep. Total masses repeat across the PFT rows for each cell
-      and timestep.
+      Per-cell total and per-PFT standing stem, foliage and fine-root carbon
+      mass for each timestep, including recruits. Total masses repeat across
+      the PFT rows for each cell and timestep.
     variables:
     - name: cell_id
       type: integer
@@ -1052,38 +1081,52 @@ scripts:
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Model timestep index.
       description: Zero-based Virtual Ecosystem timestep index.
-    - name: stem_c_mass_kg_ha
+    - name: total_stem_c_mass_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Total standing stem carbon mass across PFTs, repeated on each PFT
         row.
-    - name: foliage_c_mass_kg_ha
+    - name: total_foliage_c_mass_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Total standing foliage carbon mass across PFTs, repeated on each
         PFT row.
+    - name: total_fine_root_c_mass_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: |
+        Total standing fine-root carbon mass from root_C_biomass across
+        PFTs, repeated on each PFT row.
     - name: pft_name
       type: character
       units: dimensionless
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Plant functional type for the per-PFT mass fields.
-    - name: stem_c_mass_per_pft_kg_ha
+    - name: total_stem_c_mass_per_pft_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing stem carbon mass per hectare for pft_name.
-    - name: foliage_c_mass_per_pft_kg_ha
+    - name: total_foliage_c_mass_per_pft_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing foliage carbon mass per hectare for pft_name.
+    - name: total_fine_root_c_mass_per_pft_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: Standing fine-root carbon mass per hectare for pft_name.
     - name: units
       type: character
       units: dimensionless
