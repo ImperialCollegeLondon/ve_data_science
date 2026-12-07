@@ -41,13 +41,16 @@ while jobs use them.
 
 | Stage | Direct R packages, including called helpers |
 | --- | --- |
-| Prepare data and configuration | `tidyverse`, `sensobol`, `tidync`, `RNetCDF`, `toml`, `tomledit`, `mirai`, `here`, `reshape2`, `cli` |
-| Post-process Zarr outputs | `tidyverse`, `mirai`, `arrow`, `pizzarr`, `here`, `reshape2`, `cli` |
+| Prepare data and configuration | `tidyverse`, `sensobol`, `tidync`, `RNetCDF`, `toml`, `tomledit`, `mirai`, `carrier`, `here`, `reshape2`, `cli` |
+| Post-process Zarr outputs | `tidyverse`, `mirai`, `carrier`, `arrow`, `pizzarr`, `here`, `reshape2`, `cli` |
 
 Install only these packages and their required dependencies. The scripts load
-`tidyverse`, so its imports are required; optional `Suggests`, report-only
-packages, and unrelated packages from `renv.lock` are not. This scoped setup
-installs current repository versions, not the versions pinned in `renv.lock`.
+`tidyverse`, so its imports are required. `purrr::in_parallel()` also requires
+`carrier >= 0.3.0` and `mirai >= 2.5.1`; these are purrr `Suggests`, so they
+must be installed explicitly when `Suggests` are excluded. Other optional
+`Suggests`, report-only packages, and unrelated packages from `renv.lock` are
+not required. This scoped setup installs current repository versions, not the
+versions pinned in `renv.lock`.
 
 ### Build environment
 
@@ -131,8 +134,8 @@ Rscript -e '
   stopifnot(dir.exists(lib), file.access(lib, 2L) == 0L)
   .libPaths(c(lib, .libPaths()))
   packages <- c("tidyverse", "sensobol", "tidync", "RNetCDF", "toml",
-                "tomledit", "mirai", "here", "reshape2", "cli", "arrow",
-                "pizzarr")
+                "tomledit", "mirai", "carrier", "here", "reshape2", "cli",
+                "arrow", "pizzarr")
   install.packages(
     packages,
     lib = lib,
@@ -143,7 +146,11 @@ Rscript -e '
     type = "source"
   )
   for (package in packages) library(package, character.only = TRUE)
-  stopifnot(packageVersion("purrr") >= numeric_version("1.1.0"))
+  stopifnot(
+    packageVersion("purrr") >= numeric_version("1.1.0"),
+    packageVersion("carrier") >= numeric_version("0.3.0"),
+    packageVersion("mirai") >= numeric_version("2.5.1")
+  )
   print(vapply(packages, find.package, character(1)))
   test_file <- tempfile(fileext = ".parquet")
   arrow::write_parquet(data.frame(value = 1L), test_file)
@@ -160,7 +167,9 @@ Save the job ID and wait for installation to finish. Inspect the PBS log and
 require `Exit_status = 0` from `qstat -x -f <job_id>` before proceeding. The job
 loads every required package and checks a Parquet write/read round trip; these
 checks must complete successfully even if `install.packages()` only warns
-about installation failures.
+about installation failures. If a workflow reports that `carrier` is required
+for parallel map, resubmit this installation job with the same R module, wait
+for a successful package-load check, and then rerun the failed workflow stage.
 
 ## 1. Stage input data
 
