@@ -25,6 +25,7 @@
 #|   - path: analysis/plant/output_data/validation/variable_mapping/symbiote_allocation_mapping_maliau_2.yml
 #|   - path: analysis/plant/output_data/validation/variable_mapping/dbh_growth_mapping_maliau_2.yml
 #|   - path: analysis/plant/output_data/validation/variable_mapping/mortality_mapping_maliau_2.yml
+#|   - path: analysis/plant/output_data/validation/variable_mapping/leaf_area_index_mapping_maliau_2.yml
 #|
 #| output_files:
 #|   - name: master_variable_mapping_metadata.yml
@@ -95,7 +96,8 @@ mapping_files <- c(
   "total_tree_standing_carbon_mass_mapping_maliau_2.yml",
   "symbiote_allocation_mapping_maliau_2.yml",
   "dbh_growth_mapping_maliau_2.yml",
-  "mortality_mapping_maliau_2.yml"
+  "mortality_mapping_maliau_2.yml",
+  "leaf_area_index_mapping_maliau_2.yml"
 )
 
 metadata_summary <- build_metadata_summary(mapping_files)

@@ -1,6 +1,6 @@
 title: master_predicted_outputs_processing_metadata
 generated_by: analysis/plant/output_data/validation/predicted_outputs_processing/master_predicted_outputs_processing.R
-generated_on: '2026-12-03'
+generated_on: '2026-12-07'
 scripts:
 - script_path: gpp_and_npp_maliau_2.R
   title: gpp_and_npp_maliau_2
@@ -834,8 +834,8 @@ scripts:
 - script_path: tree_standing_carbon_mass_maliau_2.R
   title: tree_standing_carbon_mass_maliau_2
   description: |
-    This script calculates Virtual Ecosystem standing stem and foliage carbon
-    mass for every Maliau-2 grid cell and model timestep for initial cohorts
+    This script calculates Virtual Ecosystem standing stem, foliage and fine-root
+    carbon mass for every Maliau-2 grid cell and model timestep for initial cohorts
     only (trees present at simulation start, dbh > 0.002 m). Cohort-level
     biomass is multiplied by cohort abundance, summed across cohorts, and
     standardised to kg C ha-1.
@@ -848,8 +848,8 @@ scripts:
     description: |
       Virtual Ecosystem plant cohort data including cohort identifiers, cell
       coordinates (cell_x, cell_y), plant functional types, DBH values,
-      biomass components (stem and foliage carbon), abundance, crown GPP, and
-      timesteps.
+      biomass components (stem, foliage and fine-root carbon), abundance,
+      crown GPP, and timesteps. Fine-root carbon is read from root_C_biomass.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
@@ -866,8 +866,8 @@ scripts:
   - name: tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      Per-cell total and per-PFT standing stem and foliage carbon mass for
-      each timestep. Total masses repeat across the PFT rows for each cell
+      Per-cell total and per-PFT standing stem, foliage and fine-root carbon mass
+      for each timestep. Total masses repeat across the PFT rows for each cell
       and timestep.
     variables:
     - name: cell_id
@@ -920,6 +920,14 @@ scripts:
       temporal_extent: Exact model timestep.
       description: Total standing foliage carbon mass across PFTs, repeated on each
         PFT row.
+    - name: fine_root_c_mass_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: |
+        Total standing fine-root carbon mass from root_C_biomass across PFTs,
+        repeated on each PFT row.
     - name: pft_name
       type: character
       units: dimensionless
@@ -938,6 +946,12 @@ scripts:
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing foliage carbon mass per hectare for pft_name.
+    - name: fine_root_c_mass_per_pft_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: Standing fine-root carbon mass per hectare for pft_name.
     - name: units
       type: character
       units: dimensionless
@@ -972,6 +986,20 @@ scripts:
     path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
     description: Mean total and PFT-specific foliage carbon mass across grid cells
       from timestep index 4 onward.
+  - name: fine_root_c_mass_by_pft_and_cell_all_time_indices_kg_ha.png
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+    description: Fine-root carbon mass per PFT and cell, standardised to kg C ha-1.
+  - name: fine_root_c_mass_by_pft_and_cell_from_time_index_4_kg_ha.png
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+    description: Fine-root carbon mass per PFT and cell from timestep index 4 onward.
+  - name: fine_root_c_mass_mean_across_cells_all_time_indices_kg_ha.png
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+    description: Mean total and PFT-specific fine-root carbon mass across grid cells
+      for all timesteps.
+  - name: fine_root_c_mass_mean_across_cells_from_time_index_4_kg_ha.png
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+    description: Mean total and PFT-specific fine-root carbon mass across grid cells
+      from timestep index 4 onward.
   package_dependencies:
   - data.table
   - sf
@@ -981,15 +1009,16 @@ scripts:
     Only initial cohorts are retained (timestep 0, dbh > 0.002 m) to match the
     validation dataset which comprises only 2011 census trees. Initialisation
     rows without whole_crown_gpp are excluded before cohort aggregation to avoid
-    double-counting timestep zero. Observed data census dates (2015, 2017, 2019)
+    double-counting timestep zero. Observed data census dates (2011, 2014,
+    2015, 2017, 2019)
     are parsed and available for plot-level diagnostic comparisons.
 - script_path: total_tree_standing_carbon_mass_maliau_2.R
   title: total_tree_standing_carbon_mass_maliau_2
   description: |
-    This script calculates Virtual Ecosystem total standing stem and foliage carbon
-    mass for every Maliau-2 grid cell and model timestep. Cohort-level biomass
-    is multiplied by cohort abundance, summed across cohorts, and standardised
-    to kg C ha-1.
+    This script calculates Virtual Ecosystem total standing stem, foliage and
+    fine-root carbon mass for every Maliau-2 grid cell and model timestep.
+    Cohort-level biomass is multiplied by cohort abundance, summed across
+    cohorts, and standardised to kg C ha-1.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -997,24 +1026,24 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort biomass, abundance, cell identifiers,
-      and timesteps.
+      Virtual Ecosystem plant cohort biomass, including root_C_biomass for
+      fine roots, abundance, cell identifiers, and timesteps.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
     description: Simulation start date and update interval.
-  - name: tree_standing_carbon_mass_maliau.csv
+  - name: total_tree_standing_carbon_mass_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
     description: Observed plot data used for diagnostic figures only.
   output_files:
   - name: total_tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      Per-cell total and per-PFT total standing stem and foliage carbon mass for
-      each timestep. Total masses repeat across the PFT rows for each cell
-      and timestep.
+      Per-cell total and per-PFT standing stem, foliage and fine-root carbon
+      mass for each timestep, including recruits. Total masses repeat across
+      the PFT rows for each cell and timestep.
     variables:
     - name: cell_id
       type: integer
@@ -1052,38 +1081,52 @@ scripts:
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Model timestep index.
       description: Zero-based Virtual Ecosystem timestep index.
-    - name: stem_c_mass_kg_ha
+    - name: total_stem_c_mass_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Total standing stem carbon mass across PFTs, repeated on each PFT
         row.
-    - name: foliage_c_mass_kg_ha
+    - name: total_foliage_c_mass_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Total standing foliage carbon mass across PFTs, repeated on each
         PFT row.
+    - name: total_fine_root_c_mass_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: |
+        Total standing fine-root carbon mass from root_C_biomass across
+        PFTs, repeated on each PFT row.
     - name: pft_name
       type: character
       units: dimensionless
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Plant functional type for the per-PFT mass fields.
-    - name: stem_c_mass_per_pft_kg_ha
+    - name: total_stem_c_mass_per_pft_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing stem carbon mass per hectare for pft_name.
-    - name: foliage_c_mass_per_pft_kg_ha
+    - name: total_foliage_c_mass_per_pft_kg_ha
       type: numeric
       units: kg C ha-1
       spatial_extent: Single Maliau-2 grid cell.
       temporal_extent: Exact model timestep.
       description: Standing foliage carbon mass per hectare for pft_name.
+    - name: total_fine_root_c_mass_per_pft_kg_ha
+      type: numeric
+      units: kg C ha-1
+      spatial_extent: Single Maliau-2 grid cell.
+      temporal_extent: Exact model timestep.
+      description: Standing fine-root carbon mass per hectare for pft_name.
     - name: units
       type: character
       units: dimensionless
@@ -1612,3 +1655,128 @@ scripts:
     date and on or before the end census date. They are annualised by the
     duration of those timesteps rather than by the difference between census
     dates.
+- script_path: leaf_area_index_maliau_2.R
+  title: leaf_area_index_maliau_2
+  description: |
+    Calculates tree canopy leaf area index (LAI) from Virtual Ecosystem array
+    variable outputs for the Maliau 2 scenario. Layer-level LAI is summed
+    across the canopy layers to give the total tree LAI per cell and timestep.
+    In order to compare with validation data, a single mean and standard
+    deviation of tree LAI are calculated across the timesteps that fall within
+    2012-2013 and across the cells that overlap an observed plot. The observed
+    value is a mean across plots, so the prediction is pooled in the same way.
+  virtual_ecosystem_module: Plant
+  author: Arne Scheire
+  status: final
+  input_files:
+  - name: model_data.nc
+    path: data/scenarios/maliau/maliau_2/out
+    description: |
+      Virtual Ecosystem array variable outputs containing leaf area index
+      per cell, layer and timestep, with cell coordinates, layer indices and
+      timestep indices.
+  - name: compiled_configuration.toml
+    path: data/scenarios/maliau/maliau_2/out
+    description: Simulation start date and update interval.
+  - name: leaf_area_index_maliau.csv
+    path: data/derived/plant/output_data/validation/observed_data_processing
+    description: |
+      Observed plot identifiers, centroid coordinates and plot area, used to
+      select the cells that overlap an observed plot.
+  - name: maliau_grid_definition.toml
+    path: data/derived/site/maliau
+    description: Maliau-2 cell resolution and CRS used to build cell polygons.
+  output_files:
+  - name: leaf_area_index_maliau_2.csv
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing
+    description: |
+      Tree canopy leaf area index in m2 m-2. There is one row per cell and
+      timestep. Mean and sd columns hold one pooled value and are `NA`
+      outside 2012-2013 and for cells without an observed plot. The
+      standard deviation describes variability between the pooled cells and
+      timesteps, not prediction uncertainty.
+    variables:
+    - name: cell_id
+      type: integer
+      units: dimensionless
+      description: VE spatial cell identifier.
+    - name: cell_x
+      type: numeric
+      units: m
+      spatial_extent: Cell centre.
+      description: Cell centre easting in the grid CRS.
+    - name: cell_y
+      type: numeric
+      units: m
+      spatial_extent: Cell centre.
+      description: Cell centre northing in the grid CRS.
+    - name: time_index
+      type: integer
+      units: dimensionless
+      description: Zero-based Virtual Ecosystem timestep index.
+    - name: timestep_start_date
+      type: date
+      units: ISO 8601 date
+      description: Start date of the model timestep.
+    - name: timestep_end_date
+      type: date
+      units: ISO 8601 date
+      description: End date of the model timestep.
+    - name: units
+      type: character
+      units: dimensionless
+      description: Units for tree leaf area index and its summaries.
+    - name: PlotID
+      type: character
+      units: dimensionless
+      spatial_extent: Matched observed plot, if present.
+      description: Observed plot that overlaps the cell; NA when unmatched.
+    - name: tree_leaf_area_index
+      type: numeric
+      units: m2 m-2
+      spatial_extent: Single cell (cell_id).
+      temporal_extent: Single model timestep.
+      description: |
+        Leaf area index summed across the canopy layers (layers 1 to 10)
+        in this cell and timestep.
+    - name: mean_tree_leaf_area_index_12_13
+      type: numeric
+      units: m2 m-2
+      spatial_extent: Pooled across the cells that overlap an observed plot.
+      temporal_extent: Pooled across timesteps within 2012-2013.
+      description: |
+        Mean tree leaf area index pooled across the cells that overlap an
+        observed plot and the 2012-2013 timesteps, counting each cell and
+        timestep once. NA outside that period and for other cells.
+    - name: sd_tree_leaf_area_index_12_13
+      type: numeric
+      units: m2 m-2
+      spatial_extent: Pooled across the cells that overlap an observed plot.
+      temporal_extent: Pooled across timesteps within 2012-2013.
+      description: |
+        Standard deviation of tree leaf area index pooled across the cells
+        that overlap an observed plot and the 2012-2013 timesteps. NA
+        outside that period and for other cells.
+  package_dependencies:
+  - data.table
+  - ncdf4
+  - sf
+  - toml
+  - reticulate
+  usage_notes: |
+    Requires the repository uv environment (.venv) with pint, which is accessed
+    through reticulate to convert the model update interval to days. Run
+    leaf_area_index_maliau.R first, as its output is used to select cells.
+    Tree leaf area index is the sum of the canopy layers (layers 1 to 10); in
+    this run only layers 1 and 2 hold values. The surface layer (layer 11,
+    0.1 m) also holds leaf area index values but is excluded.
+    The observed value is a mean across plots, so the predicted mean and sd
+    are pooled across the cells that overlap an observed plot, not calculated
+    per cell and not across the entire grid. Each plot is rebuilt as a square
+    from its centroid and plot area (25 m by 25 m) and matched to every cell
+    it overlaps, so a plot on a cell boundary contributes more than one cell.
+    A cell that overlaps more than one plot is counted once.
+    The 2012-2013 period is an assumption. The dates of the leaf area index
+    measurements in the validation source are unclear, but its other
+    measurements are reported for 2012-2013.
+    Only timesteps that start and end within 2012-2013 are used.
