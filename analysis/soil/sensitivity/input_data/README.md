@@ -164,9 +164,8 @@ about installation failures.
 
 ## 1. Stage input data
 
-The scripts use Maliau inputs under `data/scenarios/maliau/maliau_2/data/`,
-plant constants under `data/derived/plant/input_data/scenarios/maliau_2/`, and
-the Git-tracked grid definition
+The scripts use Maliau inputs under
+`data/scenarios/maliau/maliau_2/data/main/` and the Git-tracked grid definition
 `data/derived/site/maliau/maliau_grid_definition.toml`.
 
 `git pull` first. Git supplies the grid definition; the command below copies
@@ -178,15 +177,15 @@ its data owner before running this all-file command.
 ```bash
 rsync -tv --files-from=- \
   /rds/general/project/virtual_rainforest/live/ve_data_science/ ./ <<'EOF'
-data/scenarios/maliau/maliau_2/data/soil_maliau.nc
-data/scenarios/maliau/maliau_2/data/litter_maliau.nc
-data/scenarios/maliau/maliau_2/data/elevation_maliau_10x10.nc
-data/scenarios/maliau/maliau_2/data/era5_maliau_10x10_2010_2020.nc
-data/scenarios/maliau/maliau_2/data/plant_input_data_maliau_2.nc
-data/scenarios/maliau/maliau_2/data/cohort_data_1_cm_maliau_2.csv
-data/scenarios/maliau/maliau_2/data/animal_functional_groups_Maliau_level5.csv
-data/scenarios/maliau/maliau_2/data/plant_pft_definitions_maliau_2.csv
-data/derived/plant/input_data/scenarios/maliau_2/plant_constants_maliau_2.csv
+data/scenarios/maliau/maliau_2/data/main/soil_maliau.nc
+data/scenarios/maliau/maliau_2/data/main/litter_maliau.nc
+data/scenarios/maliau/maliau_2/data/main/elevation_maliau_10x10.nc
+data/scenarios/maliau/maliau_2/data/main/era5_maliau_10x10_2010_2020.nc
+data/scenarios/maliau/maliau_2/data/main/plant_input_data_maliau_2.nc
+data/scenarios/maliau/maliau_2/data/main/cohort_data_1_cm_maliau_2.csv
+data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level5.csv
+data/scenarios/maliau/maliau_2/data/main/plant_pft_definitions_maliau_2.csv
+data/scenarios/maliau/maliau_2/data/main/plant_constants_maliau_2.csv
 EOF
 ```
 
