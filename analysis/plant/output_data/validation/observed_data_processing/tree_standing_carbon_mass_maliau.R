@@ -957,51 +957,55 @@ tree_census_11_20$obs_leaf_mass_2019_kg_c_tree <- leaf_2019_kg_c_tree
 #####
 
 # obs_fine_root_mass
-# For allometric equations, see Riutta et al. (2018)
-# https://doi.org/10.1111/gcb.14068
+
+# To obtain fine root carbon mass we first apply the allometric equation by
+# Riutta et al. (2018; https://doi.org/10.1111/gcb.14068) for coarse root dry
+# biomass. Then we convert this to fine root mass by using the ratio of coarse
+# roots to fine roots reported by Kenzo et al. (2015) for the Balai Ringin site.
+
 # Note that we use the equation for tree >2.5cm dbh (which is the case for all
 # trees in the census data used here)
-# Fine root dry biomass = 0.023*dbh^2.59
+# Coarse root dry biomass = 0.023*dbh^2.59
 # SE: not provided in paper
 # carbon content used = 47.4% (see Riutta et al., above)
-fine_root_2011_kg_c_tree <- calculate_allometric_carbon(
+coarse_root_2011_kg_c_tree <- calculate_allometric_carbon(
   tree_census_11_20$DBH2011_mm_clean,
   coefficient = 0.023,
   exponent = 2.59,
   carbon_fraction = 0.474
 )
-fine_root_2014_kg_c_tree <- calculate_allometric_carbon(
+coarse_root_2014_kg_c_tree <- calculate_allometric_carbon(
   tree_census_11_20$DBH2014_mm_clean,
   coefficient = 0.023,
   exponent = 2.59,
   carbon_fraction = 0.474
 )
-fine_root_2015_kg_c_tree <- calculate_allometric_carbon(
+coarse_root_2015_kg_c_tree <- calculate_allometric_carbon(
   tree_census_11_20$DBH2015_mm_clean,
   coefficient = 0.023,
   exponent = 2.59,
   carbon_fraction = 0.474
 )
-fine_root_2017_kg_c_tree <- calculate_allometric_carbon(
+coarse_root_2017_kg_c_tree <- calculate_allometric_carbon(
   tree_census_11_20$DBH2017_mm_clean,
   coefficient = 0.023,
   exponent = 2.59,
   carbon_fraction = 0.474
 )
-fine_root_2019_kg_c_tree <- calculate_allometric_carbon(
+coarse_root_2019_kg_c_tree <- calculate_allometric_carbon(
   tree_census_11_20$DBH2019_mm_clean,
   coefficient = 0.023,
   exponent = 2.59,
   carbon_fraction = 0.474
 )
 
-tree_census_11_20$obs_fine_root_mass_2011_kg_c_tree <- fine_root_2011_kg_c_tree
-tree_census_11_20$obs_fine_root_mass_2014_kg_c_tree <- fine_root_2014_kg_c_tree
-tree_census_11_20$obs_fine_root_mass_2015_kg_c_tree <- fine_root_2015_kg_c_tree
-tree_census_11_20$obs_fine_root_mass_2017_kg_c_tree <- fine_root_2017_kg_c_tree
-tree_census_11_20$obs_fine_root_mass_2019_kg_c_tree <- fine_root_2019_kg_c_tree
+tree_census_11_20$obs_coarse_root_mass_2011_kg_c_tree <- coarse_root_2011_kg_c_tree
+tree_census_11_20$obs_coarse_root_mass_2014_kg_c_tree <- coarse_root_2014_kg_c_tree
+tree_census_11_20$obs_coarse_root_mass_2015_kg_c_tree <- coarse_root_2015_kg_c_tree
+tree_census_11_20$obs_coarse_root_mass_2017_kg_c_tree <- coarse_root_2017_kg_c_tree
+tree_census_11_20$obs_coarse_root_mass_2019_kg_c_tree <- coarse_root_2019_kg_c_tree
 
-# At this point the fine root mass is still the coarse root mass. Hence, convert
+# At this point the calculated mass is still the coarse root mass. Hence, convert
 # this to fine root mass by using the ratio of coarse roots to fine roots reported
 # by Kenzo et al. (2015) for the Balai Ringin site.
 #
@@ -1018,15 +1022,15 @@ coarse_to_fine_ratio <- 6.69
 coarse_to_fine_ratio_se <- 0.92
 
 tree_census_11_20$obs_fine_root_mass_2011_kg_c_tree <-
-  tree_census_11_20$obs_fine_root_mass_2011_kg_c_tree / coarse_to_fine_ratio
+  tree_census_11_20$obs_coarse_root_mass_2011_kg_c_tree / coarse_to_fine_ratio
 tree_census_11_20$obs_fine_root_mass_2014_kg_c_tree <-
-  tree_census_11_20$obs_fine_root_mass_2014_kg_c_tree / coarse_to_fine_ratio
+  tree_census_11_20$obs_coarse_root_mass_2014_kg_c_tree / coarse_to_fine_ratio
 tree_census_11_20$obs_fine_root_mass_2015_kg_c_tree <-
-  tree_census_11_20$obs_fine_root_mass_2015_kg_c_tree / coarse_to_fine_ratio
+  tree_census_11_20$obs_coarse_root_mass_2015_kg_c_tree / coarse_to_fine_ratio
 tree_census_11_20$obs_fine_root_mass_2017_kg_c_tree <-
-  tree_census_11_20$obs_fine_root_mass_2017_kg_c_tree / coarse_to_fine_ratio
+  tree_census_11_20$obs_coarse_root_mass_2017_kg_c_tree / coarse_to_fine_ratio
 tree_census_11_20$obs_fine_root_mass_2019_kg_c_tree <-
-  tree_census_11_20$obs_fine_root_mass_2019_kg_c_tree / coarse_to_fine_ratio
+  tree_census_11_20$obs_coarse_root_mass_2019_kg_c_tree / coarse_to_fine_ratio
 
 #####
 
