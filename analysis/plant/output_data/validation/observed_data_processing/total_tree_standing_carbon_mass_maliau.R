@@ -3,9 +3,9 @@
 #|
 #| description: |
 #|   This script prepares the observed validation data for total tree standing carbon
-#|   mass for Maliau. It calculates plot-level stem and leaf carbon mass for
-#|   the available census years using allometric equations applied to tree census
-#|   DBH data from OG plots within the maliau_2 grid.
+#|   mass for Maliau. It calculates plot-level stem, leaf and fine-root carbon
+#|   mass for the 2014 census using allometric equations applied to tree census
+#|   DBH data from OG plots within the maliau_2 grid, including recruits.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -104,6 +104,23 @@
 #|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
 #|         temporal_extent: Per-plot date stored in census_date_2014.
 #|         description: SE from the allometric parameter uncertainties.
+#|       - name: obs_total_fine_root_mass_2014_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         temporal_extent: Per-plot date stored in census_date_2014.
+#|         description: |
+#|           Fine-root carbon mass estimated from 2014 DBH using Riutta et al.
+#|           (2018) coarse-root allometry and the Kenzo et al. (2015)
+#|           coarse-to-fine root biomass ratio.
+#|       - name: obs_total_fine_root_mass_2014_se_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         temporal_extent: Per-plot date stored in census_date_2014.
+#|         description: |
+#|           SE from coarse-to-fine root biomass ratio uncertainty only;
+#|           uncertainty in the allometric prediction is not included.
 #|
 #| package_dependencies:
 #|   - readxl
@@ -113,8 +130,8 @@
 #|
 #| usage_notes: |
 #|   Mass values are standardised from 25 m x 25 m plots to kg C ha-1.
-#|   Standard errors represent allometric parameter uncertainty only. The stem
-#|   increment is net standing-carbon change, not gross woody productivity.
+#|   Stem and leaf SEs reflect allometric parameter uncertainty; fine-root SEs
+#|   reflect coarse-to-fine root ratio uncertainty only.
 #| ---
 
 # Load required packages
@@ -514,6 +531,33 @@ tree_census_11_20$obs_total_leaf_mass_2014_kg_c_tree <- total_leaf_2014_kg_c_tre
 
 #####
 
+# Riutta et al. (2018) coarse-root allometry and carbon fraction, converted to
+# fine roots using the Kenzo et al. (2015) coarse-to-fine biomass ratio.
+
+# Calculation notes (from Table 4 in Kenzo et al., 2015, Balai Ringin site):
+#   - Coarse root biomass (C): 38.8 ± 2.5 Mg ha^-1
+#   - Total small/fine root biomass (F): 2.8 ± 0.5 Mg ha^-1 (depth <= 10 cm) +
+#     3.0 ± 0.5 Mg ha^-1 (depth > 10 cm) = 5.8 Mg ha^-1
+#   - Combined SE for F (assuming independence): sqrt(0.5^2 + 0.5^2) = 0.707 Mg ha^-1
+#   - Ratio (R = C / F): 38.8 / 5.8 = 6.6897 (~6.69)
+#   - Propagated SE (first-order Taylor approximation, zero covariance assumed):
+#     R * sqrt((SE_C / C)^2 + (SE_F / F)^2) = 6.6897 * sqrt((2.5 / 38.8)^2 + (0.707 / 5.8)^2) = 0.922 (~0.92)
+
+coarse_to_fine_ratio <- 6.69 #
+coarse_to_fine_ratio_se <- 0.92
+total_fine_root_2014_kg_c_tree <- calculate_allometric_carbon(
+  tree_census_11_20$DBH2014_mm_clean,
+  coefficient = 0.023,
+  exponent = 2.59,
+  carbon_fraction = 0.474
+) /
+  coarse_to_fine_ratio
+
+tree_census_11_20$obs_total_fine_root_mass_2014_kg_c_tree <-
+  total_fine_root_2014_kg_c_tree
+
+#####
+
 # Now calculate the mass and se per plot and standardize to kg per hectare
 
 # Each OG plot is 25 m by 25 m. Scale its 625 m2 total by 10000 / 625 = 16.
@@ -522,17 +566,20 @@ plot_to_hectare <- 10000 / plot_area_m2
 
 tree_mass_columns <- c(
   "obs_total_stem_mass_2014_kg_c_tree",
-  "obs_total_leaf_mass_2014_kg_c_tree"
+  "obs_total_leaf_mass_2014_kg_c_tree",
+  "obs_total_fine_root_mass_2014_kg_c_tree"
 )
 
 plot_mass_columns <- c(
   "obs_total_stem_mass_2014_kg_c_plot",
-  "obs_total_leaf_mass_2014_kg_c_plot"
+  "obs_total_leaf_mass_2014_kg_c_plot",
+  "obs_total_fine_root_mass_2014_kg_c_plot"
 )
 
 hectare_mass_columns <- c(
   "obs_total_stem_mass_2014_kg_ha",
-  "obs_total_leaf_mass_2014_kg_ha"
+  "obs_total_leaf_mass_2014_kg_ha",
+  "obs_total_fine_root_mass_2014_kg_ha"
 )
 
 plot_summary <- aggregate(
@@ -591,6 +638,11 @@ plot_summary$obs_total_leaf_mass_2014_se_kg_ha <- vapply(
   numeric(1)
 )
 
+plot_summary$obs_total_fine_root_mass_2014_se_kg_ha <-
+  plot_summary$obs_total_fine_root_mass_2014_kg_ha *
+  coarse_to_fine_ratio_se /
+  coarse_to_fine_ratio
+
 # Add census date as column
 
 # The census date columns were forced to load as dates above.
@@ -630,6 +682,8 @@ variables <- c(
   "obs_total_stem_mass_2014_se_kg_ha",
   "obs_total_leaf_mass_2014_kg_ha",
   "obs_total_leaf_mass_2014_se_kg_ha",
+  "obs_total_fine_root_mass_2014_kg_ha",
+  "obs_total_fine_root_mass_2014_se_kg_ha",
   "census_date_2014"
 )
 

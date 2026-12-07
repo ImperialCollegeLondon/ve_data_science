@@ -60,10 +60,10 @@
 #|   The census period and observed census date columns are derived from the
 #|   mapped variable names. The predicted file links each cell to a single
 #|   plot, so an observed plot without a predicted match is dropped.
-#|   Spatial and temporal aggregation are exact because rows retain one plot,
-#|   one cell and one census period. The observed SE and
-#|   predicted SD columns are kept but empty, as neither input has an
-#|   uncertainty variable for mortality.
+#|   Spatial aggregation is exact for each plot and cell. Temporal aggregation
+#|   is pooled for observed and predicted mortality over each census period.
+#|   The observed SE and predicted SD columns are kept but empty, as neither
+#|   input has an uncertainty variable for mortality.
 #| ---
 
 library(data.table)
@@ -221,9 +221,8 @@ dev.off()
 # In the predicted data, each period's mortality count and fraction are filled
 # only on the rows whose timestep falls within that period, and are NA on all
 # other rows.
-# The timestep containing a census date is counted in full in both the period
-# ending there and the period starting there, so those rows hold values for two
-# periods at once. The start and end dates are therefore stored per period.
+# Timesteps are assigned to periods by their end dates, so adjacent periods do
+# not share a timestep. The start and end dates are stored per period.
 # For each period we keep the rows where that period has a value and take, per
 # cell and plot:
 # - the earliest timestep_start_date as the predicted start date of the period,
@@ -346,8 +345,8 @@ comparison_rows <- rbindlist(
     merged_rows[, predicted_variable := predicted_variable]
     merged_rows[, observed_spatial_aggregation := "exact"]
     merged_rows[, predicted_spatial_aggregation := "exact"]
-    merged_rows[, observed_temporal_aggregation := "exact"]
-    merged_rows[, predicted_temporal_aggregation := "exact"]
+    merged_rows[, observed_temporal_aggregation := "pooled"]
+    merged_rows[, predicted_temporal_aggregation := "pooled"]
     merged_rows[, observed_spatial_extent := PlotID]
     merged_rows[, predicted_spatial_extent := cell_id]
     merged_rows[,

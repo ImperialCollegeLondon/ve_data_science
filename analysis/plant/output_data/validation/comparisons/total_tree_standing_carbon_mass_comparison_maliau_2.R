@@ -3,9 +3,9 @@
 #|
 #| description: |
 #|   Compares observed total plot-level tree standing carbon mass for the 2014
-#|   census with Virtual Ecosystem cell-level total stem and foliage carbon mass
-#|   for Maliau-2. Each row represents one plot, one overlapping VE cell, and
-#|   one matched model timestep.
+#|   census with Virtual Ecosystem cell-level total stem, foliage and fine-root
+#|   carbon mass for Maliau-2. Each row represents one plot, one overlapping
+#|   VE cell, and one matched model timestep.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -18,12 +18,15 @@
 #| input_files:
 #|   - name: total_tree_standing_carbon_mass_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
-#|     description: Total observed stem and leaf mass and plot data for 2014.
+#|     description: Total observed stem, leaf and fine-root carbon mass, SEs and plot data for 2014.
 #|   - name: total_tree_standing_carbon_mass_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/predicted_outputs_processing
 #|     description: |
 #|       VE cell-time total standing carbon mass, including all cohorts and
 #|       recruits. Repeated totals are reduced to one cell-time row.
+#|   - name: total_tree_standing_carbon_mass_mapping_maliau_2.yml
+#|     path: analysis/plant/output_data/validation/variable_mapping
+#|     description: Observed-to-predicted variable and date mappings.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
 #|     description: Maliau-2 grid geometry and cell dimensions.
@@ -32,19 +35,23 @@
 #|   - name: total_tree_standing_carbon_mass_comparison_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/comparisons
 #|     description: |
-#|       Observed and predicted total stem and leaf carbon mass comparisons
-#|       for the 2014 census, with spatial and temporal aggregation status.
+#|       Observed and predicted total stem, foliage and fine-root carbon mass
+#|       comparisons for the 2014 census, with spatial and temporal aggregation
+#|       status.
 #|
 #| package_dependencies:
 #|   - data.table
 #|   - sf
 #|   - toml
+#|   - yaml
 #|
 #| usage_notes: |
 #|   Observed plot values are repeated for every VE cell intersecting the plot
 #|   footprint. These repeated comparison rows are not independent observations.
 #|   The comparison uses the 2014 total tree population, including recruits,
 #|   and matches each plot census date to its containing model timestep.
+#|   Observed fine-root SEs reflect coarse-to-fine root ratio uncertainty only,
+#|   not uncertainty in the underlying allometric prediction.
 #| ---
 
 library(data.table)
@@ -80,7 +87,8 @@ predicted_data <- unique(
     timestep_start_date,
     time_index,
     total_stem_c_mass_kg_ha,
-    total_foliage_c_mass_kg_ha
+    total_foliage_c_mass_kg_ha,
+    total_fine_root_c_mass_kg_ha
   )],
   by = c("cell_id", "time_index")
 )
@@ -179,16 +187,18 @@ plot_cell_mass_kg_ha <- predicted_data[cell_id %in% plot_cell_ids][
 cell_colours <- hcl.colors(length(plot_cell_ids), palette = "Dark 3")
 tissue_plots <- c(
   total_stem_c_mass_kg_ha = "Total stem carbon mass",
-  total_foliage_c_mass_kg_ha = "Total foliage carbon mass"
+  total_foliage_c_mass_kg_ha = "Total foliage carbon mass",
+  total_fine_root_c_mass_kg_ha = "Total fine-root carbon mass"
 )
 
 old_par <- par(mfrow = c(1, 1), mar = c(3, 4, 2, 1))
 for (tissue_column in names(tissue_plots)) {
-  observed_prefix <- if (tissue_column == "total_stem_c_mass_kg_ha") {
-    "obs_total_stem_mass"
-  } else {
-    "obs_total_leaf_mass"
-  }
+  observed_prefix <- switch(
+    tissue_column,
+    total_stem_c_mass_kg_ha = "obs_total_stem_mass",
+    total_foliage_c_mass_kg_ha = "obs_total_leaf_mass",
+    total_fine_root_c_mass_kg_ha = "obs_total_fine_root_mass"
+  )
   observed_2014 <- observed_data[[paste0(observed_prefix, "_2014_kg_ha")]]
   first_cell_mass_kg_ha <-
     plot_cell_mass_kg_ha[cell_id == plot_cell_ids[1]]
