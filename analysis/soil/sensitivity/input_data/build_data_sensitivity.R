@@ -57,7 +57,7 @@ source("tools/R/R/summarise_spatial.R")
 
 # constants and paths
 project_root <- here::here()
-in_dir <- file.path(project_root, "data/scenarios/maliau/maliau_2/data")
+in_dir <- file.path(project_root, "data/scenarios/maliau/maliau_2/data/main")
 out_dir <- file.path(project_root, "data/sensitivity/soil_litter_inputs/data")
 grid_definition_path <- file.path(
   project_root,

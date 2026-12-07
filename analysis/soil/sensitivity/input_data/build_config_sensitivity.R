@@ -8,7 +8,7 @@ grid_definition_path <- file.path(
 )
 plant_constants_path <- file.path(
   project_root,
-  "data/derived/plant/input_data/scenarios/maliau_2/plant_constants_maliau_2.csv"
+  "data/scenarios/maliau/maliau_2/data/main/plant_constants_maliau_2.csv"
 )
 config_dir <- file.path(
   project_root,
