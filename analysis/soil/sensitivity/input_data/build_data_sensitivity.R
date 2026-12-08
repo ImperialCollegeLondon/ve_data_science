@@ -229,6 +229,11 @@ sobol_df <-
       soil_cnp_pool_necromass_N,
       soil_cnp_pool_necromass_P
     ),
+    fungal_fruiting_bodies_cnp = merge_triplet(
+      fungal_fruiting_bodies_cnp_C,
+      fungal_fruiting_bodies_cnp_N,
+      fungal_fruiting_bodies_cnp_P
+    ),
     litter_pool_above_metabolic_cnp = merge_triplet(
       litter_pool_above_metabolic_cnp_C,
       litter_pool_above_metabolic_cnp_N,
