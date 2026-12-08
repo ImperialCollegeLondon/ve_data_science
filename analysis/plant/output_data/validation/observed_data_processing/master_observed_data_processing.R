@@ -23,6 +23,8 @@
 #|   - path: analysis/plant/output_data/validation/observed_data_processing/total_tree_standing_carbon_mass_maliau.R
 #|   - path: analysis/plant/output_data/validation/observed_data_processing/dbh_growth_maliau.R
 #|   - path: analysis/plant/output_data/validation/observed_data_processing/mortality_maliau.R
+#|   - path: analysis/plant/output_data/validation/observed_data_processing/recruitment_maliau.R
+#|   - path: analysis/plant/output_data/validation/observed_data_processing/leaf_area_index_maliau.R
 #|
 #| output_files:
 #|   - name: master_observed_data_processing_metadata.yml
@@ -261,7 +263,9 @@ scripts <- c(
   "tree_standing_carbon_mass_maliau.R",
   "total_tree_standing_carbon_mass_maliau.R",
   "dbh_growth_maliau.R",
-  "mortality_maliau.R"
+  "mortality_maliau.R",
+  "recruitment_maliau.R",
+  "leaf_area_index_maliau.R"
 )
 
 n_scripts <- length(scripts)

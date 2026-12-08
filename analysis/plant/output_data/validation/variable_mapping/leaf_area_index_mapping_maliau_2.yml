@@ -1,0 +1,13 @@
+# Variable mappings for Maliau-2 leaf area index validation.
+# The observed SD is the primary forest value reported in the source paper; the
+# predicted SD describes variation between the pooled cells and timesteps.
+
+variable_mappings:
+  - observed:
+      file: "../../../../../data/derived/plant/output_data/validation/observed_data_processing/leaf_area_index_maliau.csv"
+      variable: "leaf_area_index_mean"
+      sd_variable: "leaf_area_index_sd"
+    predicted:
+      file: "../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/leaf_area_index_maliau_2.csv"
+      variable: "mean_tree_leaf_area_index_12_13"
+      sd_variable: "sd_tree_leaf_area_index_12_13"
