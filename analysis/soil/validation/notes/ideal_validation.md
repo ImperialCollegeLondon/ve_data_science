@@ -31,7 +31,7 @@ immediately face some challenges because these models:
 
 - do not use the same input data
 - do not share the same spatiotemporal properties
-- use slightly different definitions of state variables, pools, constants etc.
+- use different definitions of state variables, pools, constants etc.
 - do not exist in a form where you can just run them
 
 Other more naive alternatives exist, such as a random drift model. Comparing VE
@@ -41,8 +41,11 @@ predictions are more or less accurate than random, but setting up a random drift
 model still does not feel trivial as it sounds.
 
 Or, we could compare to static-mode models, but VE's static mode is not 100%
-biologically meaningful, so we are not sure how meaningful a comparison this
-will be.
+biologically meaningful. There are ways to make static mode more meaningful
+(basically track down good time-varying estimates for all the exchanges with
+other modules), but that would be a huge data gathering task, and we strongly
+suspect that a lot of the exchange variables (e.g. animal consumption of soil)
+will have big data gaps.
 
 When we have a neutral-model extension later, we could compare non-neutral to
 neutral, but the neutral extension is still a VE model, so this is still not an
