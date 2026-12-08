@@ -217,7 +217,7 @@ scores
    3: burslem_2025   DV003 soil_p_pool_labile_per_mass 1.098563e-06
    4: burslem_2025   DV004 soil_p_pool_labile_per_mass 2.801437e-06
    5: burslem_2025   DV005 soil_p_pool_labile_per_mass 3.601437e-06
-  ---                                                              
+  ---
 3746:  riutta_2021 Car_Ser            soil_respiration 3.755829e-03
 3747:  riutta_2021  Car_LC       total_soil_c_per_area 1.392228e+00
 3748:  riutta_2021  Car_LC            soil_respiration 2.813988e-03
@@ -230,7 +230,7 @@ scores
    3: 1.586304e-12 0.28014988       P
    4: 6.972317e-12 0.44341310       P
    5: 1.183714e-11 0.50124031       P
-  ---                                
+  ---
 3746: 1.405444e-05         NA       C
 3747: 1.920516e+00 0.07122399       C
 3748: 7.879723e-06         NA       C
@@ -668,7 +668,7 @@ receive a fixed weight of 1. This is open for discussion.
 >        dataset             n n_inside_grid weight_min weight_median weight_max
 >        <chr>           <int>         <int>      <dbl>         <dbl>      <dbl>
 >      1 burslem_2025      300             0      0.907         0.926      0.931
->      2 dobert_2019       594            12      0.873         0.938      1    
+>      2 dobert_2019       594            12      0.873         0.938      1
 >      3 drewer_2019       112             0      0.878         0.898      0.924
 >      4 drewer_2019_1a     94             0      0.926         0.933      0.937
 >      5 drewer_2019_1b   1208             0      0.903         0.926      0.942
