@@ -5,7 +5,8 @@
 #|     This R script calculates distance-based weights for soil
 #|     validation datasets against the maliau_2 reference distribution. Each
 #|     validation dataset is compared with every Maliau grid-cell profile using
-#|     a Gower distance scaled by fixed global covariate bounds, then weighted
+#|     a Gower distance scaled by fixed regional (northern Borneo) covariate
+#|     bounds, then weighted
 #|     by 1 - mean Gower distance = mean Gower similarity.
 #|     Mean distance is the average Gower distance to all Maliau grids.
 #|     Locations inside or on the maliau_2 grid receive a final weight of 1.
@@ -84,21 +85,25 @@ weighted_database_path <-
   "data/derived/soil/validation/database_combined_weighted"
 
 
-# Global profile bounds and covariate weights -------------------------------
+# Regional profile bounds and covariate weights -----------------------------
 
 # Gower distance normalises each covariate difference by the covariate range.
-# Fixed global bounds set that range to keep distances comparable across
-# validation databases. Precipitation and SOC have no published global range;
-# their empirical global maxima are rounded up.
-# NOTE: Global bounds shrink distances because Maliau and the validation sites
-# span a small part of each global range. The choice of global_profile_bounds
-# remains open for discussion (issue #816).
+# Fixed regional bounds set that range for northern Borneo (114.0-117.8 E,
+# 4.18-4.96 N; the extent of the local SoilGrids crop, which spans all current
+# validation sites and maliau_2). Each bound is the central 95% (2.5th-97.5th
+# percentile) of the cached rasters in data/primary/validation over that
+# extent, rounded outwards. Precipitation uses monthly 2010-2020 layers because
+# profiles average precipitation over short observation windows.
+# Global bounds were used previously but compressed all weights to 0.94-1
+# because Maliau and the validation sites span only 5-22% of each global range.
+# Regional bounds are fixed values rather than the validation range, so adding
+# validation data does not change existing weights (issue #816).
 
-global_profile_bounds <- tibble(
-  elevation_mean = c(-512, 8768), # m; NASADEM estimated min and max
-  humanfootprint_mean = c(0, 50), # index range (Mu et al. 2022)
-  worldclim_prec_mean = c(0, 3500), # mm month-1; 2010-2020 global max 3339
-  soc_0_5cm_mean_mean = c(0, 500) # g kg-1; SoilGrids ~4 km global max 466
+regional_profile_bounds <- tibble(
+  elevation_mean = c(0, 1500), # m; NASADEM 2.5-97.5%: 6-1484
+  humanfootprint_mean = c(0, 30), # index; 2010-2020 mean 2.5-97.5%: 0.4-27
+  worldclim_prec_mean = c(50, 550), # mm month-1; monthly 2.5-97.5%: 70-551
+  soc_0_5cm_mean_mean = c(50, 200) # g kg-1; SoilGrids 2.5-97.5%: 57-178
 )
 
 # Equal weights for now; change these to weight covariates or covariate groups.
@@ -135,22 +140,37 @@ validation_profiles <-
   read_csv(validation_profile_path, show_col_types = FALSE) |>
   summarise_profiles(longitude, latitude, time_start, time_end)
 
-covariates <- names(global_profile_bounds)
+covariates <- names(regional_profile_bounds)
+
+# Values outside the bounds would give covariate distances above 1 (invalid).
+# Clamp them to the bounds so data points beyond the region count as maximally
+# dissimilar on that covariate.
+clamp_to_bounds <- function(profile_matrix, bounds) {
+  for (covariate in names(bounds)) {
+    profile_matrix[, covariate] <- pmin(
+      pmax(profile_matrix[, covariate], bounds[[covariate]][1]),
+      bounds[[covariate]][2]
+    )
+  }
+  profile_matrix
+}
+
 maliau_matrix <- as.matrix(maliau_profiles[covariates])
 validation_matrix <- as.matrix(validation_profiles[covariates])
 
-# Values outside the bounds would give covariate distances above 1 (invalid).
-# Check and stop if any data point falls outside the bounds.
 outside_bounds <- map2_lgl(
   as.data.frame(rbind(maliau_matrix, validation_matrix)),
-  global_profile_bounds,
+  regional_profile_bounds,
   \(values, bounds) any(values < bounds[1] | values > bounds[2], na.rm = TRUE)
 )
 if (any(outside_bounds)) {
-  cli::cli_abort(
-    "Profiles fall outside {.var global_profile_bounds}: {.field {names(which(outside_bounds))}}"
+  cli::cli_inform(
+    "Clamping profiles outside {.var regional_profile_bounds}: {.field {names(which(outside_bounds))}}"
   )
 }
+
+maliau_matrix <- clamp_to_bounds(maliau_matrix, regional_profile_bounds)
+validation_matrix <- clamp_to_bounds(validation_matrix, regional_profile_bounds)
 
 
 # Calculate environmental distance ------------------------------------------
@@ -176,7 +196,7 @@ calculate_mean_distance <- function(profiles, reference, bounds, weights) {
 maliau_check <- calculate_mean_distance(
   maliau_matrix,
   maliau_matrix,
-  global_profile_bounds,
+  regional_profile_bounds,
   covariate_weights
 )
 stopifnot(
@@ -187,7 +207,7 @@ stopifnot(
 validation_distance <- calculate_mean_distance(
   validation_matrix,
   maliau_matrix,
-  global_profile_bounds,
+  regional_profile_bounds,
   covariate_weights
 )
 

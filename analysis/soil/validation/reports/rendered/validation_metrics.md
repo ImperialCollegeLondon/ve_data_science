@@ -1,7 +1,7 @@
 # Towards cross-module (weighted) validation metrics
 
 Lai, Hao Ran
-2026-12-01
+2026-12-08
 
 ## Abstract
 
@@ -10,8 +10,10 @@ Lai, Hao Ran
 2. Absolute percentage error is proper and can compare across modules
    or variables, but it requires positive-support data. Other
    relativised scores suffer from the same issue or may not be proper.
-3. The weighted-score pipeline is in place, but we need to decide on
-   the range normalisation of Gower similarity.
+3. The weighted-score pipeline is in place. Gower similarity now uses a
+   regional (northern Borneo) normalisation range instead of a global
+   one, which widens the weight spread; we still need to agree on the
+   final range.
 4. Decisions needed:
     - [ ] Zero and negative VE data variables
     - [ ] Aggregation level of scores: per variable, module, or others
@@ -215,7 +217,7 @@ scores
    3: burslem_2025   DV003 soil_p_pool_labile_per_mass 1.098563e-06
    4: burslem_2025   DV004 soil_p_pool_labile_per_mass 2.801437e-06
    5: burslem_2025   DV005 soil_p_pool_labile_per_mass 3.601437e-06
-  ---
+  ---                                                              
 3746:  riutta_2021 Car_Ser            soil_respiration 3.755829e-03
 3747:  riutta_2021  Car_LC       total_soil_c_per_area 1.392228e+00
 3748:  riutta_2021  Car_LC            soil_respiration 2.813988e-03
@@ -228,7 +230,7 @@ scores
    3: 1.586304e-12 0.28014988       P
    4: 6.972317e-12 0.44341310       P
    5: 1.183714e-11 0.50124031       P
-  ---
+  ---                                
 3746: 1.405444e-05         NA       C
 3747: 1.920516e+00 0.07122399       C
 3748: 7.879723e-06         NA       C
@@ -625,7 +627,30 @@ receive a fixed weight of 1. This is open for discussion.
 > using the global range is that it shrinks every site’s Gower distance
 > to very small values (close to zero), because the global range $R_k$
 > tends to be large. A large denominator shrinks the values. This means
-> that Gower *similarity* tends to be very large (close to 1).
+> that Gower *similarity* tends to be very large (close to 1). A third
+> option sits between the two: a fixed *regional* range. It is wider
+> than the Maliau range, so it covers regional rather than site-level
+> variation, but much narrower than the global range. Because it is
+> fixed rather than derived from the validation database, adding
+> validation data does not change existing weights.
+>
+> I now use regional bounds for northern Borneo (114.0–117.8° E,
+> 4.18–4.96° N, which contains `maliau_2` and all current validation
+> sites). Each bound is the central 95% (2.5th–97.5th percentile) of the
+> source raster over that extent, rounded outwards:
+>
+> | Covariate | Regional bounds | Raster 2.5–97.5% | `maliau_2` range |
+> | ---- | ---- | ---- | ---- |
+> | Elevation (m) | 0–1500 | 6–1484 | 251–536 |
+> | Human footprint (index) | 0–30 | 0.4–27 | 1.3–1.6 |
+> | Precipitation (mm month<sup>-1</sup>) | 50–550 | 70–551 | 219 |
+> | Topsoil SOC (g kg<sup>-1</sup>) | 50–200 | 57–178 | 73–105 |
+>
+> Precipitation bounds use monthly 2010–2020 layers rather than the
+> long-term mean, because each validation profile averages precipitation
+> over a short observation window. Values outside the bounds are
+> clamped, so a data point beyond the region counts as maximally
+> dissimilar on that covariate.
 >
 > ``` r
 > validation_database |>
@@ -642,26 +667,27 @@ receive a fixed weight of 1. This is open for discussion.
 >     # A tibble: 10 × 6
 >        dataset             n n_inside_grid weight_min weight_median weight_max
 >        <chr>           <int>         <int>      <dbl>         <dbl>      <dbl>
->      1 burslem_2025      300             0      0.966         0.974      0.975
->      2 dobert_2019       594            12      0.938         0.977      1
->      3 drewer_2019       112             0      0.960         0.967      0.976
->      4 drewer_2019_1a     94             0      0.972         0.973      0.974
->      5 drewer_2019_1b   1208             0      0.969         0.972      0.975
->      6 drewer_2019_b    1343             0      0.960         0.967      0.976
->      7 elias_2020         60             0      0.973         0.976      0.978
->      8 miyamoto_2015       3             0      0.960         0.960      0.960
->      9 nottingham_2021    14             0      0.969         0.969      0.969
->     10 riutta_2021        22             0      0.954         0.976      0.994
+>      1 burslem_2025      300             0      0.907         0.926      0.931
+>      2 dobert_2019       594            12      0.873         0.938      1    
+>      3 drewer_2019       112             0      0.878         0.898      0.924
+>      4 drewer_2019_1a     94             0      0.926         0.933      0.937
+>      5 drewer_2019_1b   1208             0      0.903         0.926      0.942
+>      6 drewer_2019_b    1343             0      0.878         0.898      0.924
+>      7 elias_2020         60             0      0.923         0.932      0.940
+>      8 miyamoto_2015       3             0      0.810         0.810      0.810
+>      9 nottingham_2021    14             0      0.884         0.884      0.884
+>     10 riutta_2021        22             0      0.861         0.930      0.975
 >
-> The global range is what I used in this prototype. As a result, every
-> dataset has weights between about 0.94 and 1, and only one location
-> (12 rows of `dobert_2019`) lies inside the grid. The main reason for
-> this narrow spread is the use of global bounds. Maliau and the
-> validation sites together span only 5–22% of each global covariate
-> range, so every covariate difference is divided by a range 5–20 times
-> wider than the spread we actually observe. I kept global bounds
-> because they keep weights comparable across validation databases, but
-> the choice is still open
+> An earlier prototype used global bounds. Maliau and the validation
+> sites together span only 5–22% of each global covariate range, so
+> every weight fell between about 0.94 and 1. With regional bounds, they
+> span 37–59% of each range, and weights now range from about 0.81
+> (`miyamoto_2015`) to 1. Only one location (12 rows of `dobert_2019`)
+> lies inside the grid and receives a fixed weight of 1. Weights are
+> still concentrated (interquartile range 0.92–0.93), because human
+> footprint and precipitation differences remain small relative to their
+> regional ranges. The exact regional extent and quantiles are still
+> open for discussion
 > ([\#816](https://github.com/ImperialCollegeLondon/ve_data_science/issues/816)).
 >
 > I don’t think changing to another (dis)similarity index can circumvent
@@ -771,11 +797,12 @@ ggplot(
 
 ![](weighted-scores-1.png)
 
-Since the weights barely vary, the weighted scores remain very close to
-the 1:1 lines and weighting does not meaningfully change or reorder the
-scores. This is a property of the current weights rather than evidence
-that weighting is unimportant in general. The main value of this section
-is therefore the workflow itself — joining weights onto pointwise scores
-and re-aggregating with `weighted.mean()` — which we can reuse once
-weights feed into calibration. It also reveals that the weight
-normalisation range requires a group discussion.
+Even with regional bounds, the weights vary only modestly, so the
+weighted scores remain within about 2.5% of the unweighted scores and
+weighting does not reorder the variables. This is a property of the
+current weights rather than evidence that weighting is unimportant in
+general. The main value of this section is therefore the workflow itself
+— joining weights onto pointwise scores and re-aggregating with
+`weighted.mean()` — which we can reuse once weights feed into
+calibration. It also reveals that the weight normalisation range
+requires a group discussion.
