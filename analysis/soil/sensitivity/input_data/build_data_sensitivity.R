@@ -386,8 +386,14 @@ plant_cohort <-
     plant_cohorts_n = floor(mean(plant_cohorts_n)),
     plant_cohorts_dbh = mean(plant_cohorts_dbh),
   ) |>
-  # reset cell_id to start from zero here too
-  mutate(plant_cohorts_cell_id = 0)
+  # VE maps cohorts to cells from XY coordinates; place all cohorts at the
+  # centre of the single-cell grid so none fall on a cell boundary
+  mutate(
+    plant_cohorts_x = maliau_2$core$grid$xoff +
+      sqrt(maliau_2$core$grid$cell_area) / 2,
+    plant_cohorts_y = maliau_2$core$grid$yoff +
+      sqrt(maliau_2$core$grid$cell_area) / 2
+  )
 write_csv(
   plant_cohort,
   file.path(out_dir, "cohort_data_1_cm_maliau_2.csv")
