@@ -399,6 +399,63 @@ scripts:
     is pooled for observed and predicted mortality over each census period.
     The observed SE and predicted SD columns are kept but empty, as neither
     input has an uncertainty variable for mortality.
+- script_path: recruitment_comparison_maliau_2.R
+  title: recruitment_comparison_maliau_2
+  description: |
+    Compares observed plot-level seedling counts with Virtual Ecosystem
+    cell-level counts for Maliau-2. The count of individuals with dbh <= 1 cm
+    per hectare is compared for three census years (2012, 2015, and 2017).
+    Each comparison row represents one observed plot, one overlapping VE cell,
+    and one mapped variable for one census year.
+  virtual_ecosystem_module: Plant
+  author: Arne Scheire
+  status: final
+  input_files:
+  - name: recruitment_maliau.csv
+    path: data/derived/plant/output_data/validation/observed_data_processing
+    description: |
+      Observed plot counts of seedlings with dbh <= 1 cm per hectare for the
+      2012, 2015, and 2017 censuses, and plot coordinates.
+  - name: recruitment_maliau_2.csv
+    path: data/derived/plant/output_data/validation/predicted_outputs_processing
+    description: |
+      VE cohort records by cell and timestep. The census-year mean and
+      standard deviation of the count of individuals with dbh <= 0.01 m per
+      hectare are filled only on rows whose timestep falls within that year,
+      and are reduced to one row per cell and plot for comparison.
+  - name: recruitment_mapping_maliau_2.yml
+    path: analysis/plant/output_data/validation/variable_mapping
+    description: Observed-to-predicted variable mappings.
+  - name: maliau_grid_definition.toml
+    path: data/derived/site/maliau
+    description: Maliau-2 grid geometry and cell dimensions.
+  output_files:
+  - name: recruitment_comparison_maliau_2.csv
+    path: data/derived/plant/output_data/validation/comparisons
+    description: |
+      Row-level observed and predicted count comparisons for each
+      plot-cell-year combination, including the predicted timestep span and
+      spatial and temporal aggregation status.
+  package_dependencies:
+  - data.table
+  - sf
+  - toml
+  - yaml
+  usage_notes: |
+    Run the observed and predicted processing scripts first. Observed and
+    predicted values are linked by PlotID; the census years are matched in the
+    predicted processing, not by date here. The census year is derived from
+    the mapped variable names. The predicted file links each cell to a single
+    plot, so an observed plot without a predicted match is dropped.
+    The observed file has no census dates, so the observed date columns are
+    kept but empty and the observed temporal extent is the census year.
+    The observed value is a single census count, whereas the predicted value
+    is the mean across the timesteps within the census year, so the predicted
+    temporal aggregation is pooled. The predicted SD describes the variation
+    between those timesteps, not prediction uncertainty. The output column
+    predicted_spatial_sd retains the existing comparison-table convention.
+    The observed SE column is kept but empty, as the observed counts have no
+    uncertainty variable.
 - script_path: leaf_area_index_comparison_maliau_2.R
   title: leaf_area_index_comparison_maliau_2
   description: |

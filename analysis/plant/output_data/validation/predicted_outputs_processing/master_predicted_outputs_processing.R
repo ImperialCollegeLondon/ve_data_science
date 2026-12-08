@@ -26,6 +26,7 @@
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/symbiote_allocation_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/mortality_maliau_2.R
+#|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/recruitment_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/leaf_area_index_maliau_2.R
 #|
 #| output_files:
@@ -194,6 +195,7 @@ scripts <- c(
   "total_tree_standing_carbon_mass_maliau_2.R",
   "dbh_growth_maliau_2.R",
   "mortality_maliau_2.R",
+  "recruitment_maliau_2.R",
   "leaf_area_index_maliau_2.R"
 )
 
