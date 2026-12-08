@@ -445,6 +445,32 @@ mappings:
       file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/mortality_maliau_2.csv
       variable: mortality_fraction_17_19_yr
       sd_variable: ~
+- mapping_path: recruitment_mapping_maliau_2.yml
+  variable_mappings:
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/recruitment_maliau.csv
+      variable: recruitment_count_1cm_12_ha
+      se_variable: ~
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/recruitment_maliau_2.csv
+      variable: mean_recruitment_count_1cm_12_ha
+      sd_variable: sd_recruitment_count_1cm_12_ha
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/recruitment_maliau.csv
+      variable: recruitment_count_1cm_15_ha
+      se_variable: ~
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/recruitment_maliau_2.csv
+      variable: mean_recruitment_count_1cm_15_ha
+      sd_variable: sd_recruitment_count_1cm_15_ha
+  - observed:
+      file: ../../../../../data/derived/plant/output_data/validation/observed_data_processing/recruitment_maliau.csv
+      variable: recruitment_count_1cm_17_ha
+      se_variable: ~
+    predicted:
+      file: ../../../../../data/derived/plant/output_data/validation/predicted_outputs_processing/recruitment_maliau_2.csv
+      variable: mean_recruitment_count_1cm_17_ha
+      sd_variable: sd_recruitment_count_1cm_17_ha
 - mapping_path: leaf_area_index_mapping_maliau_2.yml
   variable_mappings:
   - observed:
