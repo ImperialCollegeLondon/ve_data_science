@@ -614,6 +614,10 @@ regional ranges. The exact regional extent and quantiles are still open for
 discussion
 ([#816](https://github.com/ImperialCollegeLondon/ve_data_science/issues/816)).
 
+A potential sensitivity analysis is to increase the covariate weight assigned to
+human footprint if we want to exaggerate dissimilarity. This would make Maliau
+more dissimilar from disturbed habitats, including logged forests.
+
 I don't think changing to another (dis)similarity index can circumvent this
 decision point. Euclidean and Mahalanobis distances, for example, also require
 some scaling to place all covariates in the same multivariate space.
