@@ -16,7 +16,7 @@ title: "Summarised findings from the SAFE soil spatial model"
 author: "Lai, Hao Ran"
 date: last-modified
 format: gfm
-execute:
+execute: 
   warning: false
   message: false
 ---
@@ -77,9 +77,11 @@ coef_df |>
 
 ## Variance partitioning
 
-For clarity, the model terms are grouped as intercept, topographic predictors,
-LiDAR predictors, and canopy traits. Spatial basis terms are included as a
-separate spatial residual component.
+The `groupX` vector assigns the intercept to Group 1; elevation, topography,
+and hydrology to Group 2; above-ground carbon density (`acd`) and EVI to
+Group 3; and canopy traits to Group 4. Group 3 combines LiDAR- and
+satellite-derived predictors, so it is labelled "Remote sensing" below.
+Spatial basis terms are included as a separate spatial residual component.
 
 ```text {r}
 #| label: plot-variance-partition
@@ -99,8 +101,8 @@ var_part_df <-
     predictor = recode_values(
       predictor,
       "Group1" ~ "Intercept",
-      "Group2" ~ "Topographic",
-      "Group3" ~ "LiDAR",
+      "Group2" ~ "Topography and hydrology",
+      "Group3" ~ "Remote sensing",
       "Group4" ~ "Canopy traits",
       "varpart_B_space" ~ "spatial_residual"
     )
