@@ -32,6 +32,21 @@
 #|   - name: tree_standing_carbon_mass_comparison_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/comparisons
 #|     description: Matched observed and predicted standing-carbon values.
+#|   - name: total_tree_standing_carbon_mass_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Matched observed and predicted total standing-carbon values.
+#|   - name: dbh_growth_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Matched observed and predicted DBH growth and basal area.
+#|   - name: mortality_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Matched observed and predicted mortality count and fraction.
+#|   - name: recruitment_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Observed and census-year mean predicted counts of stems <= 1 cm dbh.
+#|   - name: leaf_area_index_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Observed and pooled predicted tree canopy leaf area index.
 #|
 #| output_files:
 #|   - name: observed_predicted_summary_maliau_2.png
@@ -51,7 +66,12 @@ comparison_files <- c(
   "../../../../../../data/derived/plant/output_data/validation/comparisons/reproductive_turnover_comparison_maliau_2.csv",
   "../../../../../../data/derived/plant/output_data/validation/comparisons/symbiote_allocation_comparison_maliau_2.csv",
   "../../../../../../data/derived/plant/output_data/validation/comparisons/respiration_and_turnover_comparison_maliau_2.csv",
-  "../../../../../../data/derived/plant/output_data/validation/comparisons/tree_standing_carbon_mass_comparison_maliau_2.csv"
+  "../../../../../../data/derived/plant/output_data/validation/comparisons/tree_standing_carbon_mass_comparison_maliau_2.csv",
+  "../../../../../../data/derived/plant/output_data/validation/comparisons/total_tree_standing_carbon_mass_comparison_maliau_2.csv",
+  "../../../../../../data/derived/plant/output_data/validation/comparisons/dbh_growth_comparison_maliau_2.csv",
+  "../../../../../../data/derived/plant/output_data/validation/comparisons/mortality_comparison_maliau_2.csv",
+  "../../../../../../data/derived/plant/output_data/validation/comparisons/recruitment_comparison_maliau_2.csv",
+  "../../../../../../data/derived/plant/output_data/validation/comparisons/leaf_area_index_comparison_maliau_2.csv"
 )
 output_file <- "observed_predicted_summary_maliau_2.png"
 
@@ -139,8 +159,8 @@ draw_comparison_figure <- function(data, pairs, file_path) {
     )
   }
 
-  grDevices::png(file_path, width = 2400, height = 2800, res = 200)
-  graphics::layout(matrix(c(1, 2), nrow = 2), heights = c(5, 2.2))
+  grDevices::png(file_path, width = 2400, height = 5200, res = 200)
+  graphics::layout(matrix(c(1, 2), nrow = 2), heights = c(5, 6.7))
   old_par <- graphics::par(
     mar = c(4.5, 4.5, 3.5, 1),
     pty = "s"

@@ -22,7 +22,12 @@
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/reproductive_turnover_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/respiration_and_turnover_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/tree_standing_carbon_mass_maliau_2.R
+#|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/total_tree_standing_carbon_mass_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/symbiote_allocation_maliau_2.R
+#|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.R
+#|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/mortality_maliau_2.R
+#|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/recruitment_maliau_2.R
+#|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/leaf_area_index_maliau_2.R
 #|
 #| output_files:
 #|   - name: master_predicted_outputs_processing_metadata.yml
@@ -173,7 +178,8 @@ write_metadata_summary <- function(metadata_summary) {
 
   writeLines(
     yaml::as.yaml(metadata_summary),
-    con = output_path
+    con = output_path,
+    sep = ""
   )
 
   message(sprintf("Metadata catalogue written to: %s", output_path))
@@ -185,7 +191,12 @@ scripts <- c(
   "reproductive_turnover_maliau_2.R",
   "respiration_and_turnover_maliau_2.R",
   "symbiote_allocation_maliau_2.R",
-  "tree_standing_carbon_mass_maliau_2.R"
+  "tree_standing_carbon_mass_maliau_2.R",
+  "total_tree_standing_carbon_mass_maliau_2.R",
+  "dbh_growth_maliau_2.R",
+  "mortality_maliau_2.R",
+  "recruitment_maliau_2.R",
+  "leaf_area_index_maliau_2.R"
 )
 
 n_scripts <- length(scripts)

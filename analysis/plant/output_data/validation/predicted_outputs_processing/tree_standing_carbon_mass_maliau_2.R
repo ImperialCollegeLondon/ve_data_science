@@ -2,10 +2,11 @@
 #| title: tree_standing_carbon_mass_maliau_2
 #|
 #| description: |
-#|   This script calculates Virtual Ecosystem standing stem and foliage carbon
-#|   mass for every Maliau-2 grid cell and model timestep. Cohort-level biomass
-#|   is multiplied by cohort abundance, summed across cohorts, and standardised
-#|   to kg C ha-1.
+#|   This script calculates Virtual Ecosystem standing stem, foliage and fine-root
+#|   carbon mass for every Maliau-2 grid cell and model timestep for initial cohorts
+#|   only (trees present at simulation start, dbh > 0.002 m). Cohort-level
+#|   biomass is multiplied by cohort abundance, summed across cohorts, and
+#|   standardised to kg C ha-1.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -19,8 +20,10 @@
 #|   - name: plants_cohort_data.csv
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
-#|       Virtual Ecosystem plant cohort biomass, abundance, cell identifiers,
-#|       and timesteps.
+#|       Virtual Ecosystem plant cohort data including cohort identifiers, cell
+#|       coordinates (cell_x, cell_y), plant functional types, DBH values,
+#|       biomass components (stem, foliage and fine-root carbon), abundance,
+#|       crown GPP, and timesteps. Fine-root carbon is read from root_C_biomass.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
 #|     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
@@ -29,14 +32,17 @@
 #|     description: Simulation start date and update interval.
 #|   - name: tree_standing_carbon_mass_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
-#|     description: Observed plot data used for diagnostic figures only.
+#|     description: |
+#|       Observed plot data including plot locations, areas, and census dates
+#|       (2011, 2014, 2015, 2017, 2019). Used for spatial matching and diagnostic
+#|       figures only.
 #|
 #| output_files:
 #|   - name: tree_standing_carbon_mass_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/predicted_outputs_processing
 #|     description: |
-#|       Per-cell total and per-PFT standing stem and foliage carbon mass for
-#|       each timestep. Total masses repeat across the PFT rows for each cell
+#|       Per-cell total and per-PFT standing stem, foliage and fine-root carbon mass
+#|       for each timestep. Total masses repeat across the PFT rows for each cell
 #|       and timestep.
 #|     variables:
 #|       - name: cell_id
@@ -87,6 +93,14 @@
 #|         spatial_extent: Single Maliau-2 grid cell.
 #|         temporal_extent: Exact model timestep.
 #|         description: Total standing foliage carbon mass across PFTs, repeated on each PFT row.
+#|       - name: fine_root_c_mass_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: Single Maliau-2 grid cell.
+#|         temporal_extent: Exact model timestep.
+#|         description: |
+#|           Total standing fine-root carbon mass from root_C_biomass across PFTs,
+#|           repeated on each PFT row.
 #|       - name: pft_name
 #|         type: character
 #|         units: dimensionless
@@ -105,6 +119,12 @@
 #|         spatial_extent: Single Maliau-2 grid cell.
 #|         temporal_extent: Exact model timestep.
 #|         description: Standing foliage carbon mass per hectare for pft_name.
+#|       - name: fine_root_c_mass_per_pft_kg_ha
+#|         type: numeric
+#|         units: kg C ha-1
+#|         spatial_extent: Single Maliau-2 grid cell.
+#|         temporal_extent: Exact model timestep.
+#|         description: Standing fine-root carbon mass per hectare for pft_name.
 #|       - name: units
 #|         type: character
 #|         units: dimensionless
@@ -136,6 +156,19 @@
 #|     path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
 #|     description: Mean total and PFT-specific foliage carbon mass across grid cells from timestep index 4 onward.
 #|
+#|   - name: fine_root_c_mass_by_pft_and_cell_all_time_indices_kg_ha.png
+#|     path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+#|     description: Fine-root carbon mass per PFT and cell, standardised to kg C ha-1.
+#|   - name: fine_root_c_mass_by_pft_and_cell_from_time_index_4_kg_ha.png
+#|     path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+#|     description: Fine-root carbon mass per PFT and cell from timestep index 4 onward.
+#|   - name: fine_root_c_mass_mean_across_cells_all_time_indices_kg_ha.png
+#|     path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+#|     description: Mean total and PFT-specific fine-root carbon mass across grid cells for all timesteps.
+#|   - name: fine_root_c_mass_mean_across_cells_from_time_index_4_kg_ha.png
+#|     path: data/derived/plant/output_data/validation/predicted_outputs_processing/predicted_outputs_processing_figures_maliau_2
+#|     description: Mean total and PFT-specific fine-root carbon mass across grid cells from timestep index 4 onward.
+#|
 #| package_dependencies:
 #|   - data.table
 #|   - sf
@@ -143,8 +176,12 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   Initialisation rows without whole_crown_gpp are excluded before cohort
-#|   aggregation to avoid double-counting timestep zero.
+#|   Only initial cohorts are retained (timestep 0, dbh > 0.002 m) to match the
+#|   validation dataset which comprises only 2011 census trees. Initialisation
+#|   rows without whole_crown_gpp are excluded before cohort aggregation to avoid
+#|   double-counting timestep zero. Observed data census dates (2011, 2014,
+#|   2015, 2017, 2019)
+#|   are parsed and available for plot-level diagnostic comparisons.
 #| ---
 
 library(data.table)
@@ -176,6 +213,9 @@ figures_dir <- normalizePath(
 observed_data <- fread(observed_data_path)
 observed_data[, census_date_2011 := as.Date(census_date_2011)]
 observed_data[, census_date_2014 := as.Date(census_date_2014)]
+observed_data[, census_date_2015 := as.Date(census_date_2015)]
+observed_data[, census_date_2017 := as.Date(census_date_2017)]
+observed_data[, census_date_2019 := as.Date(census_date_2019)]
 
 # Load grid definition and model timing ------------------------------------
 
@@ -314,16 +354,26 @@ text(
 # Load and filter the large VE cohort output -------------------------------
 # Only the fields needed for the standing-mass calculation are loaded. This
 # avoids loading the full plants_cohort_data.csv into memory.
+
+column_names <- names(
+  data.table::fread(plants_cohort_data_path, nrows = 0)
+)
+print(column_names)
+
 required_columns <- c(
   "cell_x",
   "cell_y",
+  "cohort_id",
   "pft_name",
   "time",
   "time_index",
   "n_individuals",
   "whole_crown_gpp",
+  "dbh_value",
+  "dbh",
   "stem_C_biomass",
-  "foliage_C_biomass"
+  "foliage_C_biomass",
+  "root_C_biomass"
 )
 plants_cohort_data <- data.table::fread(
   plants_cohort_data_path,
@@ -340,6 +390,24 @@ plants_cohort_data$cell_id <- grid_cells$cell_id[
   )
 ]
 
+# Here we filter to initial cohorts only (because the validation data only focuses
+# on the 2011 initial trees)
+# We cannot use NA for GPP here because the new recruit cohorts also have NA
+# Hence, filter to cohorts at timestep 0 with dbh > 0.002 (since this is the
+# minimum starting dbh for ALL new recruits)
+initial_cohorts <-
+  unique(plants_cohort_data$cohort_id[
+    plants_cohort_data$time_index == 0 & plants_cohort_data$dbh_value > 0.002
+  ])
+length(initial_cohorts)
+
+total_cohorts <- unique(plants_cohort_data$cohort_id)
+length(total_cohorts)
+
+# Subset to initial cohorts
+plants_cohort_data <-
+  plants_cohort_data[plants_cohort_data$cohort_id %in% initial_cohorts, ]
+
 # Exclude initialisation rows, which have no computed GPP and would otherwise
 # duplicate the timestep-0 biomass.
 plants_cohort_data <- plants_cohort_data[!is.na(whole_crown_gpp)]
@@ -351,12 +419,13 @@ plants_cohort_data[, time_index := as.numeric(time_index)]
 plants_cohort_data[, n_individuals := as.numeric(n_individuals)]
 plants_cohort_data[, stem_C_biomass := as.numeric(stem_C_biomass)]
 plants_cohort_data[, foliage_C_biomass := as.numeric(foliage_C_biomass)]
+plants_cohort_data[, root_C_biomass := as.numeric(root_C_biomass)]
 plants_cohort_data[,
   timestep_end_date := simulation_start_date +
     (time_index + 1) * timestep_interval_in_days
 ]
 
-# Calculate stem and foliage carbon mass per PFT, cell, and timestep. These
+# Calculate stem, foliage and fine-root carbon per PFT, cell, and timestep. These
 # values are for diagnostic plots because validation data are not PFT-resolved.
 pft_cell_mass_kg <- plants_cohort_data[,
   .(
@@ -364,7 +433,8 @@ pft_cell_mass_kg <- plants_cohort_data[,
     foliage_c_mass_kg_cell = sum(
       foliage_C_biomass * n_individuals,
       na.rm = TRUE
-    )
+    ),
+    fine_root_c_mass_kg_cell = sum(root_C_biomass * n_individuals, na.rm = TRUE)
   ),
   by = .(pft_name, cell_id, timestep_end_date, time_index)
 ]
@@ -374,7 +444,14 @@ pft_cell_mass_kg_ha[,
   foliage_c_mass_kg_ha := foliage_c_mass_kg_cell / cell_area_ha
 ]
 pft_cell_mass_kg_ha[,
-  c("stem_c_mass_kg_cell", "foliage_c_mass_kg_cell") := NULL
+  fine_root_c_mass_kg_ha := fine_root_c_mass_kg_cell / cell_area_ha
+]
+pft_cell_mass_kg_ha[,
+  c(
+    "stem_c_mass_kg_cell",
+    "foliage_c_mass_kg_cell",
+    "fine_root_c_mass_kg_cell"
+  ) := NULL
 ]
 
 # Repeat for cell total
@@ -384,7 +461,8 @@ cell_mass_kg <- plants_cohort_data[,
     foliage_c_mass_kg_cell = sum(
       foliage_C_biomass * n_individuals,
       na.rm = TRUE
-    )
+    ),
+    fine_root_c_mass_kg_cell = sum(root_C_biomass * n_individuals, na.rm = TRUE)
   ),
   by = .(cell_id, timestep_end_date, time_index)
 ]
@@ -397,7 +475,16 @@ cell_mass_kg[,
 cell_mass_kg_ha <- data.table::copy(cell_mass_kg)
 cell_mass_kg_ha[, stem_c_mass_kg_ha := stem_c_mass_kg_cell / cell_area_ha]
 cell_mass_kg_ha[, foliage_c_mass_kg_ha := foliage_c_mass_kg_cell / cell_area_ha]
-cell_mass_kg_ha[, c("stem_c_mass_kg_cell", "foliage_c_mass_kg_cell") := NULL]
+cell_mass_kg_ha[,
+  fine_root_c_mass_kg_ha := fine_root_c_mass_kg_cell / cell_area_ha
+]
+cell_mass_kg_ha[,
+  c(
+    "stem_c_mass_kg_cell",
+    "foliage_c_mass_kg_cell",
+    "fine_root_c_mass_kg_cell"
+  ) := NULL
+]
 
 # Diagnostic figures: inspect all 100 VE cell trajectories -------------------
 plot_cell_ids <- grid_cells$cell_id
@@ -407,16 +494,19 @@ pft_names <- sort(unique(pft_cell_mass_kg_ha$pft_name))
 
 tissue_plots <- c(
   stem_c_mass_kg_ha = "Stem carbon mass",
-  foliage_c_mass_kg_ha = "Foliage carbon mass"
+  foliage_c_mass_kg_ha = "Foliage carbon mass",
+  fine_root_c_mass_kg_ha = "Fine-root carbon mass"
 )
 figure_file_names <- list(
   all_time_indices = c(
     stem_c_mass_kg_ha = "stem_c_mass_by_pft_and_cell_all_time_indices_kg_ha.png",
-    foliage_c_mass_kg_ha = "foliage_c_mass_by_pft_and_cell_all_time_indices_kg_ha.png"
+    foliage_c_mass_kg_ha = "foliage_c_mass_by_pft_and_cell_all_time_indices_kg_ha.png",
+    fine_root_c_mass_kg_ha = "fine_root_c_mass_by_pft_and_cell_all_time_indices_kg_ha.png"
   ),
   from_time_index_4 = c(
     stem_c_mass_kg_ha = "stem_c_mass_by_pft_and_cell_from_time_index_4_kg_ha.png",
-    foliage_c_mass_kg_ha = "foliage_c_mass_by_pft_and_cell_from_time_index_4_kg_ha.png"
+    foliage_c_mass_kg_ha = "foliage_c_mass_by_pft_and_cell_from_time_index_4_kg_ha.png",
+    fine_root_c_mass_kg_ha = "fine_root_c_mass_by_pft_and_cell_from_time_index_4_kg_ha.png"
   )
 )
 
@@ -491,11 +581,13 @@ pft_colours <- hcl.colors(length(pft_names), palette = "Dark 3")
 mean_figure_file_names <- list(
   all_time_indices = c(
     stem_c_mass_kg_ha = "stem_c_mass_mean_across_cells_all_time_indices_kg_ha.png",
-    foliage_c_mass_kg_ha = "foliage_c_mass_mean_across_cells_all_time_indices_kg_ha.png"
+    foliage_c_mass_kg_ha = "foliage_c_mass_mean_across_cells_all_time_indices_kg_ha.png",
+    fine_root_c_mass_kg_ha = "fine_root_c_mass_mean_across_cells_all_time_indices_kg_ha.png"
   ),
   from_time_index_4 = c(
     stem_c_mass_kg_ha = "stem_c_mass_mean_across_cells_from_time_index_4_kg_ha.png",
-    foliage_c_mass_kg_ha = "foliage_c_mass_mean_across_cells_from_time_index_4_kg_ha.png"
+    foliage_c_mass_kg_ha = "foliage_c_mass_mean_across_cells_from_time_index_4_kg_ha.png",
+    fine_root_c_mass_kg_ha = "fine_root_c_mass_mean_across_cells_from_time_index_4_kg_ha.png"
   )
 )
 
@@ -628,7 +720,8 @@ pft_mass_for_output <- pft_cell_mass_kg_ha[, .(
   time_index,
   pft_name,
   stem_c_mass_per_pft_kg_ha = stem_c_mass_kg_ha,
-  foliage_c_mass_per_pft_kg_ha = foliage_c_mass_kg_ha
+  foliage_c_mass_per_pft_kg_ha = foliage_c_mass_kg_ha,
+  fine_root_c_mass_per_pft_kg_ha = fine_root_c_mass_kg_ha
 )]
 predicted_data <- merge(
   cell_mass_kg_ha,
@@ -654,9 +747,11 @@ output_columns <- c(
   "time_index",
   "stem_c_mass_kg_ha",
   "foliage_c_mass_kg_ha",
+  "fine_root_c_mass_kg_ha",
   "pft_name",
   "stem_c_mass_per_pft_kg_ha",
   "foliage_c_mass_per_pft_kg_ha",
+  "fine_root_c_mass_per_pft_kg_ha",
   "units"
 )
 predicted_data <- predicted_data[, output_columns, with = FALSE]
