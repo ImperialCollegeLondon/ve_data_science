@@ -212,15 +212,23 @@ runtime module loads to `build_data_and_config.sh` and
 `post_process_outputs.sh`. Build tools such as CMake and Cargo are not needed
 for ordinary package loading.
 
+The job takes an exclusive lock, then replaces
+`data/sensitivity/soil_litter_inputs/data/` and
+`data/sensitivity/soil_litter_inputs/config/`. This removes stale numbered
+inputs and configuration from earlier test runs. Existing output under `out/`
+is not changed. Do not rebuild while an array job may still read these inputs.
+
 The job writes the Sobol matrix, `n_scenarios.txt`, numbered NetCDF inputs,
 fixed inputs, and `data/sensitivity/soil_litter_inputs/config/config.toml`.
 The current design uses base sample size 100 and seed 777. Its 64 R workers
 match the PBS CPU request; adjust both together if changing resources.
 
-Wait for successful completion before submitting VE. Inspect the PBS log and
-exit status with `qstat -x -f <job_id>`. Check the scenario count, generated
-files, and configuration. The count file alone does not prove preparation
-completed. Keep the checkout and R library unchanged while jobs use them.
+A successful job validates the exact data and config file set, then creates
+`data/sensitivity/soil_litter_inputs/.build-complete`. Failed or interrupted
+jobs leave no completion marker. Wait for successful completion before
+submitting VE. Inspect the PBS log and exit status with
+`qstat -x -f <job_id>`. Keep the checkout and R library unchanged while jobs
+use them.
 
 ## 3. Submit the VE array
 
@@ -234,10 +242,11 @@ quota
 bash analysis/soil/sensitivity/input_data/submit_ve_array.sh
 ```
 
-The submitter runs `uv sync --locked --group dev` and submits one PBS array
-task per scenario, with at most 100 tasks running concurrently. Save the array
-job ID. Each task runs [ve.sh](ve.sh), selects its one-based input index, and
-requests one CPU, 4 GB, and one hour. The task runs the locked development VE
+The submitter requires the completion marker and validates the exact prepared
+file set before it runs `uv sync --locked --group dev`. It then submits one PBS
+array task per scenario, with at most 100 tasks running concurrently. Save the
+array job ID. Each task runs [ve.sh](ve.sh), selects its one-based input index,
+and requests one CPU, 4 GB, and one hour. The task runs the locked development VE
 version and stops at update 24. The report currently selects time index 24;
 confirm that this endpoint is appropriate for the analysis.
 
