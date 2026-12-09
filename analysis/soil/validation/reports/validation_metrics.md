@@ -11,7 +11,7 @@ jupyter:
     display_name: Python 3 (ipykernel)
     language: python
     name: python3
-    path: C:\Users\User\Documents\ve_data_science\.venv\share\jupyter\kernels\python3
+    path: C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\share\jupyter\kernels\python3
 title: "Towards cross-module (weighted) validation metrics"
 author: Lai, Hao Ran
 date: last-modified
@@ -45,6 +45,12 @@ We need to choose a standard set of validation metrics across VE modules to
 compare results. While it's easy to select metrics for a single variable, it's
 much harder for multiple variables or multiple modules because of their vastly
 different scales. This report focuses on the latter problem.
+
+::: {.callout-note}
+For broader validation goals --- including alternative models, gold-standard
+data, and qualitative multi-variable assessment --- see opnions on
+[What an ideal VE validation looks like](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/notes/ideal_validation.md).
+:::
 
 I will refer to "validation metrics" more formally as "scores" from here on.
 
