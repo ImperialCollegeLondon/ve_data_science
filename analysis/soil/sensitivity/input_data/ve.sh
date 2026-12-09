@@ -40,8 +40,8 @@ mkdir -p "${OUTDIR}"
 # Preserve Zarr output; the generic HPC runner converts it to NetCDF and removes
 # the store after each run.
 
-# Run the development version pinned by uv.lock; the submitter prepares the environment.
-uv run --locked --no-sync --group dev ve_run \
+# Run the VE release pinned by uv.lock; the submitter prepares the environment.
+uv run --locked --no-sync ve_run \
   "${CONFIG_DIR}/config.toml" \
   -p SOIL_LITTER_DATA="${SOIL_LITTER_FILE}" \
   -c "core.debug.truncate_run_at_update=${TRUNCATE_AT_UPDATE}" \

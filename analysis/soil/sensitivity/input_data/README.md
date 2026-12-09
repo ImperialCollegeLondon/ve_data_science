@@ -19,12 +19,12 @@ Clone the repository into your personal HPC directory if needed. From the
 checkout root, prepare Python and the PBS log directory:
 
 ```bash
-uv sync --locked --group dev
+uv sync --locked
 mkdir -p analysis/soil/sensitivity/input_data/pbs_logs
 ```
 
-Python uses the development VE commit pinned in the repository's existing
-`uv.lock`. Do not change `.venv` while array jobs use it. See
+Python uses VE 0.2.4 from PyPI, pinned in the repository's `uv.lock`. Do not
+change `.venv` while array jobs use it. See
 [uv setup](../../../../docs/uv_setup.md).
 
 ## Set up R on CX3
@@ -245,12 +245,12 @@ bash analysis/soil/sensitivity/input_data/submit_ve_array.sh
 ```
 
 The submitter requires the completion marker and validates the exact prepared
-file set before it runs `uv sync --locked --group dev`. It then submits one PBS
-array task per scenario, with at most 100 tasks running concurrently. Save the
-array job ID. Each task runs [ve.sh](ve.sh), selects its one-based input index,
-and requests one CPU, 4 GB, and one hour. The task runs the locked development VE
-version and stops at update 24. The report currently selects time index 24;
-confirm that this endpoint is appropriate for the analysis.
+file set before it runs `uv sync --locked`. It then submits one PBS array task
+per scenario, with at most 100 tasks running concurrently. Save the array job
+ID. Each task runs [ve.sh](ve.sh), selects its one-based input index, and
+requests one CPU, 4 GB, and one hour. The task runs the locked VE 0.2.4 release
+and stops at update 24. The report currently selects time index 24; confirm that
+this endpoint is appropriate for the analysis.
 
 Keep the checkout, `uv.lock`, and `.venv` unchanged until every task finishes.
 Monitor with `qstat -u "$USER"` and inspect completed status with
