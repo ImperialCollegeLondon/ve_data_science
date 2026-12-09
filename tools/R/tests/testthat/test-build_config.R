@@ -206,6 +206,14 @@ test_that("build_variable_groups returns TOML-ready variable groups", {
   expect_identical(variable_groups$hydrology[[2]]$var_name, "elevation")
   expect_identical(variable_groups$hydrology[[2]]$file_path, "elevation.nc")
   expect_identical(
+    vapply(variable_groups$plants[1:3], `[[`, character(1), "var_name"),
+    c(
+      "plant_pft_propagules",
+      "subcanopy_vegetation_cnp",
+      "subcanopy_seedbank_cnp"
+    )
+  )
+  expect_identical(
     variable_groups$plants[[4]]$var_name,
     "downward_shortwave_radiation"
   )

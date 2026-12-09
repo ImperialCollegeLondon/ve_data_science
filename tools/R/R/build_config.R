@@ -89,8 +89,8 @@ build_variable_groups <- function(
         plants_path,
         c(
           "plant_pft_propagules",
-          "subcanopy_vegetation_biomass",
-          "subcanopy_seedbank_biomass"
+          "subcanopy_vegetation_cnp",
+          "subcanopy_seedbank_cnp"
         )
       ),
       make_entries(climate_path, "downward_shortwave_radiation")

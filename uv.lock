@@ -4203,15 +4203,15 @@ dependencies = [
     { name = "trafilatura" },
     { name = "tree-sitter-language-pack" },
     { name = "types-pyyaml" },
-    { name = "virtual-ecosystem", version = "0.2.3", source = { registry = "https://pypi.org/simple" }, marker = "(extra != 'group-15-ve-data-science-dev' and extra != 'group-15-ve-data-science-dev-pinned') or (extra == 'group-15-ve-data-science-dev' and extra == 'group-15-ve-data-science-dev-pinned')" },
-    { name = "virtual-ecosystem", version = "0.2.3", source = { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git#b37a27f7e21cb8920772ccd0ba6bf7ff32b2eb7c" }, marker = "extra == 'group-15-ve-data-science-dev'" },
     { name = "virtual-ecosystem", version = "0.2.3", source = { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git?rev=2febd6bd0732eeda6f70f7aa413e40b560d74c54#2febd6bd0732eeda6f70f7aa413e40b560d74c54" }, marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "virtual-ecosystem", version = "0.2.4", source = { registry = "https://pypi.org/simple" }, marker = "(extra != 'group-15-ve-data-science-dev' and extra != 'group-15-ve-data-science-dev-pinned') or (extra == 'group-15-ve-data-science-dev' and extra == 'group-15-ve-data-science-dev-pinned')" },
+    { name = "virtual-ecosystem", version = "0.2.4", source = { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git#35a74af18ba58e87deb50d20793a17d8cc0c57dc" }, marker = "extra == 'group-15-ve-data-science-dev'" },
     { name = "xarray", extra = ["io"] },
 ]
 
 [package.dev-dependencies]
 dev = [
-    { name = "virtual-ecosystem", version = "0.2.3", source = { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git#b37a27f7e21cb8920772ccd0ba6bf7ff32b2eb7c" } },
+    { name = "virtual-ecosystem", version = "0.2.4", source = { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git#35a74af18ba58e87deb50d20793a17d8cc0c57dc" } },
 ]
 dev-pinned = [
     { name = "virtual-ecosystem", version = "0.2.3", source = { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git?rev=2febd6bd0732eeda6f70f7aa413e40b560d74c54#2febd6bd0732eeda6f70f7aa413e40b560d74c54" } },
@@ -4256,6 +4256,43 @@ dev-pinned = [{ name = "virtual-ecosystem", git = "https://github.com/ImperialCo
 [[package]]
 name = "virtual-ecosystem"
 version = "0.2.3"
+source = { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git?rev=2febd6bd0732eeda6f70f7aa413e40b560d74c54#2febd6bd0732eeda6f70f7aa413e40b560d74c54" }
+resolution-markers = [
+    "python_full_version >= '3.15' and sys_platform == 'win32'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*' and sys_platform == 'win32'",
+    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
+    "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'emscripten'",
+    "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+dependencies = [
+    { name = "bottleneck", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "dask", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "dpath", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "netcdf4", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "numpy", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "openpyxl", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "pint", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "pydantic", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "pyrealm", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "scipy", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "shapely", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "tomli-w", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "tqdm", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "types-tabulate", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "xarray", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+    { name = "zarr", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
+]
+
+[[package]]
+name = "virtual-ecosystem"
+version = "0.2.4"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
@@ -4289,15 +4326,15 @@ dependencies = [
     { name = "xarray", marker = "(extra != 'group-15-ve-data-science-dev' and extra != 'group-15-ve-data-science-dev-pinned') or (extra == 'group-15-ve-data-science-dev' and extra == 'group-15-ve-data-science-dev-pinned')" },
     { name = "zarr", marker = "(extra != 'group-15-ve-data-science-dev' and extra != 'group-15-ve-data-science-dev-pinned') or (extra == 'group-15-ve-data-science-dev' and extra == 'group-15-ve-data-science-dev-pinned')" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e1/02/f918ab68eedc318ee48fc0da2550d6f5d84de11e09a4b0e5b5ed94638970/virtual_ecosystem-0.2.3.tar.gz", hash = "sha256:2911e10035b5593f23a430e618ad59a0e9d09ccec1628af5123771d610575a09", size = 617774, upload-time = "2026-10-12T10:43:09.991Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c7/22/7f4917ba256efa3171a6272ec90d94756061edff77b65bf5e66cbffe6bf7/virtual_ecosystem-0.2.4.tar.gz", hash = "sha256:8c4324b5db57aad3d507941ac8f786b35edf46f52606151dc1acd76d8ce0e5a3", size = 638273, upload-time = "2026-12-08T15:12:17.29Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/c7/158ac0527defed9fb8365bb35842b9ba84c81f841037f8912b706f8bf78a/virtual_ecosystem-0.2.3-py3-none-any.whl", hash = "sha256:9abc3b96944e1f38bfb2a4f5f7135a480a42a6dcbdb7fb4f00f2438908c18443", size = 679031, upload-time = "2026-10-12T10:43:08.002Z" },
+    { url = "https://files.pythonhosted.org/packages/77/38/a6d2f5df2e869d96525946e14389b26c0f946f0b11c616327456569e53c3/virtual_ecosystem-0.2.4-py3-none-any.whl", hash = "sha256:c565b31451af1c8acd0949e2693423b293c6e538d3e51e2b667cd58e8e5c9ba5", size = 699782, upload-time = "2026-12-08T15:12:15.623Z" },
 ]
 
 [[package]]
 name = "virtual-ecosystem"
-version = "0.2.3"
-source = { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git#b37a27f7e21cb8920772ccd0ba6bf7ff32b2eb7c" }
+version = "0.2.4"
+source = { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git#35a74af18ba58e87deb50d20793a17d8cc0c57dc" }
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and sys_platform == 'emscripten'",
@@ -4329,43 +4366,6 @@ dependencies = [
     { name = "types-tabulate", marker = "extra == 'group-15-ve-data-science-dev'" },
     { name = "xarray", marker = "extra == 'group-15-ve-data-science-dev'" },
     { name = "zarr", marker = "extra == 'group-15-ve-data-science-dev'" },
-]
-
-[[package]]
-name = "virtual-ecosystem"
-version = "0.2.3"
-source = { git = "https://github.com/ImperialCollegeLondon/virtual_ecosystem.git?rev=2febd6bd0732eeda6f70f7aa413e40b560d74c54#2febd6bd0732eeda6f70f7aa413e40b560d74c54" }
-resolution-markers = [
-    "python_full_version >= '3.15' and sys_platform == 'win32'",
-    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version == '3.14.*' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'emscripten'",
-    "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-]
-dependencies = [
-    { name = "bottleneck", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "dask", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "dpath", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "netcdf4", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "numpy", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "openpyxl", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "pint", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "pydantic", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "pyrealm", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "scipy", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "shapely", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "tomli-w", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "tqdm", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "types-tabulate", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "xarray", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
-    { name = "zarr", marker = "extra == 'group-15-ve-data-science-dev-pinned'" },
 ]
 
 [[package]]
