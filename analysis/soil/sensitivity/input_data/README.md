@@ -179,7 +179,7 @@ The scripts use Maliau inputs under
 `data/derived/site/maliau/maliau_grid_definition.toml`.
 
 `git pull` first. Git supplies the grid definition; the command below copies
-the other nine non-Git inputs from shared RDS. Confirm all nine source files
+the other eleven non-Git inputs from shared RDS. Confirm all eleven source files
 are present and match the selected dataset and VE version in `uv.lock`. If an
 input is unavailable through Globus or absent from shared RDS, obtain it from
 its data owner before running this all-file command.
@@ -196,6 +196,8 @@ data/scenarios/maliau/maliau_2/data/main/cohort_data_1_cm_maliau_2.csv
 data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level5.csv
 data/scenarios/maliau/maliau_2/data/main/plant_pft_definitions_maliau_2.csv
 data/scenarios/maliau/maliau_2/data/main/plant_constants_maliau_2.csv
+data/scenarios/maliau/maliau_2/data/main/example_enzyme_parameters.csv
+data/scenarios/maliau/maliau_2/data/main/example_microbial_groups.csv
 EOF
 ```
 

@@ -27,6 +27,8 @@ fixed_files=(
   "cohort_data_1_cm_maliau_2.csv"
   "animal_functional_groups_Maliau_level5.csv"
   "plant_pft_definitions_maliau_2.csv"
+  "example_enzyme_parameters.csv"
+  "example_microbial_groups.csv"
 )
 
 for filename in "${fixed_files[@]}"; do

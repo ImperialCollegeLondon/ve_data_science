@@ -72,6 +72,14 @@ plant_cohort_input_path <- file.path(
   in_dir,
   "cohort_data_1_cm_maliau_2.csv"
 )
+enzyme_class_definition_path <- file.path(
+  in_dir,
+  "example_enzyme_parameters.csv"
+)
+microbial_group_definition_path <- file.path(
+  in_dir,
+  "example_microbial_groups.csv"
+)
 
 require_path <- function(path) {
   if (!file.exists(path)) {
@@ -86,7 +94,9 @@ required_inputs <- c(
   elevation_input_path,
   climate_input_path,
   plant_input_path,
-  plant_cohort_input_path
+  plant_cohort_input_path,
+  enzyme_class_definition_path,
+  microbial_group_definition_path
 )
 purrr::walk(required_inputs, require_path)
 
@@ -402,7 +412,9 @@ write_csv(
 # Copy over other data that do not need to be modified
 files_to_copy <- c(
   "animal_functional_groups_Maliau_level5.csv",
-  "plant_pft_definitions_maliau_2.csv"
+  "plant_pft_definitions_maliau_2.csv",
+  "example_enzyme_parameters.csv",
+  "example_microbial_groups.csv"
 )
 copy_ok <- file.copy(
   file.path(in_dir, files_to_copy),

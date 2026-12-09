@@ -54,6 +54,11 @@ animal <- list(
   cohort_data_export = list(enabled = FALSE)
 )
 
+soil <- list(
+  enzyme_class_definition_path = "../data/example_enzyme_parameters.csv",
+  microbial_group_definition_path = "../data/example_microbial_groups.csv"
+)
+
 config_lines <- c(
   render_comment("Core settings"),
   render_module("core"),
@@ -71,7 +76,7 @@ config_lines <- c(
   render_module("plants", plants),
   render_array_tables("core.data.variable", variable_groups$plants),
   render_table("plants.constants", plants$constants),
-  render_module("soil"),
+  render_module("soil", soil),
   render_array_tables("core.data.variable", variable_groups$soil),
   render_module("litter"),
   render_array_tables("core.data.variable", variable_groups$litter)
