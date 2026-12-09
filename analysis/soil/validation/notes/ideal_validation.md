@@ -51,6 +51,19 @@ When we have a neutral-model extension later, we could compare non-neutral to
 neutral, but the neutral extension is still a VE model, so this is still not an
 independent comparison.
 
+> [!WARNING]
+> Even if we are able to compare VE to other mechanistic models, we should be
+> careful when comparing their prediction accuracies. If VE gets a lower
+> prediction accuracy than another mechanistic model, it does not necessarily
+> mean that VE is performing worse. Those mechanistic models aims to predict a
+> narrower scope, whereas VE aims to be more holistic. A mechanistic model that
+> is fine-tuned to a smaller set of variables is expected to predict these
+> variables better than a broad-scope model like VE. My gut feeling is that
+> there is an inherent tradeoff between predicting few things extremely well vs.
+> predicting many things acceptably well. I haven't checked this intuition
+> against the literature, but the gut feeling comes from the **overfitting**
+> concept in statistics.
+
 ## Gold standard
 
 > Can we identify a gold standard for test data? That is, can we develop a
@@ -81,6 +94,10 @@ contains every required input, constant and output data
 ([one could really dream](https://www.youtube.com/watch?v=dik_wnOE4dk)).
 
 ## What can we do without these ideals?
+
+If we do not have an alternative model to compare VE to, then we could compare
+modules within VE. VE modules are basically sub-models, each makes a set of
+predictions.
 
 ## References
 
