@@ -223,7 +223,8 @@ is not changed. Do not rebuild while an array job may still read these inputs.
 The job writes the Sobol matrix, `n_scenarios.txt`, numbered NetCDF inputs,
 fixed inputs, and `data/sensitivity/soil_litter_inputs/config/config.toml`.
 The current design uses base sample size 100 and seed 777. Its 64 R workers
-match the PBS CPU request; adjust both together if changing resources.
+match the PBS CPU request; adjust both together if changing resources. The
+`SA_WORKERS` environment variable overrides the worker count for local tests.
 
 A successful job validates the exact data and config file set, then creates
 `data/sensitivity/soil_litter_inputs/.build-complete`. Failed or interrupted
@@ -231,6 +232,56 @@ jobs leave no completion marker. Wait for successful completion before
 submitting VE. Inspect the PBS log and exit status with
 `qstat -x -f <job_id>`. Keep the checkout and R library unchanged while jobs
 use them.
+
+## Optional: test one VE run locally before submitting
+
+A single local run catches failures that would affect every array task, such
+as invalid configuration, unresolved data paths, or model errors. It does not
+catch failures caused by specific input values, CX3-specific problems, or
+quota limits. Run it on a local checkout, from the repository root, in Bash
+(Git Bash works on Windows). It needs R with the packages listed above,
+including `carrier >= 0.3.0`, and the input data from step 1.
+
+Build the inputs locally with fewer R workers. `SA_WORKERS` overrides the 64
+workers used on CX3; two workers keep the local machine responsive. The build
+writes about 5,000 small NetCDF files and takes a few minutes.
+
+```bash
+P=data/sensitivity/soil_litter_inputs
+rm -rf "$P/data" "$P/config"
+mkdir -p "$P/data" "$P/config"
+SA_WORKERS=2 Rscript analysis/soil/sensitivity/input_data/build_data_sensitivity.R
+Rscript analysis/soil/sensitivity/input_data/build_config_sensitivity.R
+bash analysis/soil/sensitivity/input_data/validate_prepared_inputs.sh
+```
+
+Check the configuration and data paths without running the model. The output
+directory must already exist:
+
+```bash
+uv sync --locked
+mkdir -p "$P/validate_only"
+uv run --locked --no-sync ve_run "$P/config/config.toml" \
+  -p SOIL_LITTER_DATA="$P/data/soil_litter_data_1.nc" \
+  --validate-config-only -o "$P/validate_only"
+rm -rf "$P/validate_only"
+```
+
+Run array task 1 exactly as PBS would, with one thread:
+
+```bash
+export PBS_O_WORKDIR="$(pwd)" PBS_ARRAY_INDEX=1
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+time bash analysis/soil/sensitivity/input_data/ve.sh
+```
+
+The test passes if `ve.sh` exits with status 0, `$P/out/array_subJob_1/logfile.log`
+has no errors, and `model_data.zarr` contains time index 24. Record the run
+time, peak memory, and the file count and size of `model_data.zarr`. Compare
+these, multiplied by the value in `n_scenarios.txt` where relevant, with the
+1-hour and 4 GB task request and your CX3 quota.
+
+Delete local `$P/out/` afterwards. The submitter refuses to run if it exists.
 
 ## 3. Submit the VE array
 

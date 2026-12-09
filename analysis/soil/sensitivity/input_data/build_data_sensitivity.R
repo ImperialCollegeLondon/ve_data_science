@@ -107,7 +107,8 @@ if (!dir.exists(out_dir)) {
 # sensitivity analysis settings
 n_sample <- 100
 sobol_seed <- 777
-parallel_daemons <- 64
+# Override with SA_WORKERS for local tests; keep 64 to match the PBS request
+parallel_daemons <- as.integer(Sys.getenv("SA_WORKERS", "64"))
 
 
 # Maliau input data -------------------------------------------------------
