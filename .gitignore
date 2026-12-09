@@ -124,8 +124,8 @@ rsconnect/
 __pycache__
 
 # Jupyter notebook
-.ipynb_checkpoints
-.ipynb
+*.ipynb_checkpoints
+*.ipynb
 
 # Mac .DS_store
 .DS_store
