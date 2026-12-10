@@ -515,8 +515,8 @@ Included datasets:
 | --- | --- | --- | --- |
 | doi-10-5281-zenodo-1198564 | Included | 2.1 | Earthworm abundance and biomass density from topsoil and litter. |
 | doi-10-5281-zenodo-1198838 | Included | 2.1 | Soil-living ant abundance for invertebrate density benchmarking. |
-| doi-10-5281-zenodo-3265745 | Included | 2.1, 2.3 | Leaf-litter invertebrate density and termite feeding activity proxy for consumption partitions. |
-| doi-10-5281-zenodo-3975972 | Included | 2.1 | Control-quadrat invertebrate density from exclusion experiment. |
+| doi-10-5281-zenodo-3265745 | Included | 2.1, 2.3 | Leaf-litter invertebrate density and termite feeding activity proxy for consumption partitions. The latter requires assumption that 0-5 scoring of termite attack as a valid proxy of wood consumption. |
+| doi-10-5281-zenodo-3975972 | Included | 2.1 | Control-quadrat invertebrate density from exclusion experiment. What does "visual survey" defined as? is it counting what is inside the cage? Low priorirty as we have similar dataset. |
 
 Deferred datasets:
 
@@ -526,8 +526,8 @@ Deferred datasets:
 | doi-10-5281-zenodo-1303009 | Defer | 2.1 | Leaf-litter amphibian dataset lacks clear quadrat metadata for robust density estimates. |
 | doi-10-5281-zenodo-3247484 | Defer | 2.3 | Ant attendance and bait-removal interpretation requires clearer mapping to model resource pools. |
 | doi-10-5281-zenodo-3247492 | Defer | 2.2 | Unclear whether to compare dung removal with constants or derived scavenging rates. |
-| doi-10-5281-zenodo-3265747 | Defer | 2.3 | Bait types and exclusion treatments need clearer model-pool alignment and priority setting. |
+| doi-10-5281-zenodo-3265747 | Defer | 2.3 | Bait types and exclusion treatments need clearer model-pool alignment and priority setting. How do bait type, especially biscuit map to model resource pool? |
 | doi-10-5281-zenodo-3906117 | Defer | 2.2 | Same dung-removal comparability question same as 2011 data set. |
-| doi-10-5281-zenodo-3908117 | Defer | 2.3 | Seed and mealworm metrics require assumptions and include seed pools not yet explicit in model outputs. |
+| doi-10-5281-zenodo-3908117 | Defer | 2.3 | Seed and mealworm metrics require assumptions and include seed pools not yet explicit in model outputs. Is the 3 point resolution of mealworm eaten enough? |
 
 <!-- markdownlint-enable MD013 -->
