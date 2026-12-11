@@ -115,6 +115,65 @@ test_that("a blanket coordinate is applied to every row", {
 })
 
 
+test_that("a blanket bounding box is applied to every row", {
+  dir <- withr::local_tempdir()
+  bbox <- list(
+    latitude_min = 4.6,
+    latitude_max = 4.8,
+    longitude_min = 116.8,
+    longitude_max = 117.0
+  )
+  source_dat <- make_source(
+    dir,
+    coordinates = list(same_for_all_rows = bbox)
+  )
+
+  out <- add_coordinates(test_data(), source_dat)
+
+  expect_equal(out$latitude, c(4.7, 4.7))
+  expect_equal(out$longitude, c(116.9, 116.9))
+  expect_equal(out$latitude_max, c(4.8, 4.8))
+  expect_equal(out$longitude_min, c(116.8, 116.8))
+
+  bbox$latitude_max <- NULL
+  expect_error(
+    add_coordinates(
+      test_data(),
+      make_source(dir, coordinates = list(same_for_all_rows = bbox))
+    ),
+    "needs all of"
+  )
+  bbox$latitude_max <- 4.5
+  expect_error(
+    add_coordinates(
+      test_data(),
+      make_source(dir, coordinates = list(same_for_all_rows = bbox))
+    ),
+    "no greater than"
+  )
+})
+
+
+test_that("rows without a bounding box become zero-width point extents", {
+  out <- fill_point_extent(
+    tibble::tibble(
+      latitude = c(4.7, 4.5),
+      longitude = c(117.6, 117.5),
+      latitude_min = c(NA, 4.4),
+      latitude_max = c(NA, 4.6),
+      longitude_min = c(NA, 117.4),
+      longitude_max = c(NA, 117.6)
+    )
+  )
+  expect_equal(out$latitude_min, c(4.7, 4.4))
+  expect_equal(out$longitude_max, c(117.6, 117.6))
+
+  legacy <- fill_point_extent(tibble::tibble(latitude = 4.7, longitude = 117.6))
+  expect_equal(legacy$latitude_max, 4.7)
+  expect_equal(legacy$longitude_min, 117.6)
+})
+
+
 test_that("template entries left as NA are treated as not supplied", {
   dir <- withr::local_tempdir()
   write_locations(dir)

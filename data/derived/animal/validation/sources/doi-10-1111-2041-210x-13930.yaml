@@ -93,9 +93,10 @@ datasets:
   - site
   coordinates:
     same_for_all_rows:
-      latitude: 4.7744711
-      longitude: 116.957115
-      note: Placeholder. Georeferenced location for centre of OG plots. On hold till PR for bounding box
+      latitude_min: 4.733843
+      latitude_max: 4.75361
+      longitude_min: 116.947441
+      longitude_max: 116.96874
   temporal:
     same_for_all_rows:
       start: 2011-05-01

@@ -659,7 +659,11 @@ new_schema_template <- function() {
       longitude_column = NULL,
       same_for_all_rows = list(
         latitude = NULL,
-        longitude = NULL
+        longitude = NULL,
+        latitude_min = NULL,
+        latitude_max = NULL,
+        longitude_min = NULL,
+        longitude_max = NULL
       )
     ),
     temporal = list(

@@ -91,7 +91,14 @@ test_that("new_schema_template returns the builder contract", {
   )
   expect_named(
     template$coordinates$same_for_all_rows,
-    c("latitude", "longitude")
+    c(
+      "latitude",
+      "longitude",
+      "latitude_min",
+      "latitude_max",
+      "longitude_min",
+      "longitude_max"
+    )
   )
   expect_named(
     template$temporal,
