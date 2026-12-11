@@ -213,6 +213,6 @@ test_that("classify_spatial_bounds separates within, partial and outside", {
       longitude_max = c(117.5, 118.5, 117.5, NA),
       bounds_spatial = bounds
     ),
-    c("within", "partial", "outside", NA)
+    c("within", "partial", "outside", "outside")
   )
 })

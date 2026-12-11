@@ -114,7 +114,12 @@ classify_spatial_bounds <- function(
   overlaps <-
     (longitude_min <= bounds_spatial[3] & longitude_max >= bounds_spatial[1]) &
     (latitude_min <= bounds_spatial[4] & latitude_max >= bounds_spatial[2])
+  missing <- is.na(latitude_min) |
+    is.na(latitude_max) |
+    is.na(longitude_min) |
+    is.na(longitude_max)
   dplyr::case_when(
+    missing ~ "outside",
     within ~ "within",
     overlaps ~ "partial",
     !overlaps ~ "outside"
