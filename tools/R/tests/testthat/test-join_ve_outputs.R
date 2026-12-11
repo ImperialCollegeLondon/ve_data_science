@@ -144,7 +144,7 @@ test_that("join_ve_outputs_per_row matches landscape density without coordinates
       time_end = as.POSIXct(NA, tz = "UTC"),
       latitude = NA_real_,
       longitude = NA_real_,
-      spatiotemporal_join_class = "spatial_within_temporal_within"
+      spatiotemporal_join_class = "spatial_missing_temporal_within"
     )
 
   expect_equal(result["value_VE_q50"], c(value_VE_q50 = 100))

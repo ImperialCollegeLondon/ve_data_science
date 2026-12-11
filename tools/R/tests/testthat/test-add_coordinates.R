@@ -135,6 +135,21 @@ test_that("a blanket bounding box is applied to every row", {
   expect_equal(out$latitude_max, c(4.8, 4.8))
   expect_equal(out$longitude_min, c(116.8, 116.8))
 
+  invalid_coordinates <- c(
+    bbox,
+    list(latitude = 100, longitude = 116.9)
+  )
+  expect_error(
+    add_coordinates(
+      test_data(),
+      make_source(
+        dir,
+        coordinates = list(same_for_all_rows = invalid_coordinates)
+      )
+    ),
+    "outside the valid range"
+  )
+
   bbox$latitude_max <- NULL
   expect_error(
     add_coordinates(

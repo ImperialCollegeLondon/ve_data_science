@@ -372,14 +372,16 @@ add_coordinates <- function(dat, src) {
       !is.null(blanket$latitude) &&
       !is.null(blanket$longitude)
   ) {
-    return(dplyr::mutate(
+    dat <- dplyr::mutate(
       dat,
       latitude = as.numeric(blanket$latitude),
       longitude = as.numeric(blanket$longitude),
       !!!extent,
       location_type = "whole dataset",
       coordinate_source = "same_for_all_rows"
-    ))
+    )
+    validate_coordinates(dat, src$source_id)
+    return(dat)
   }
   if (length(blanket) > 0) {
     cli::cli_abort(

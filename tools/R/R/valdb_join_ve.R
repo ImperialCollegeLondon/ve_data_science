@@ -207,10 +207,6 @@ join_ve_outputs_per_row <- function(
     value_VE_q95 = NA_real_
   )
 
-  if (startsWith(spatiotemporal_join_class, "spatial_missing_temporal_")) {
-    return(empty_quantiles)
-  }
-
   # flag indicating whether the matched variable data has a spatial scope
   matched_variable_data <-
     ve_data |>
@@ -218,6 +214,16 @@ join_ve_outputs_per_row <- function(
   has_spatial_scope <- "spatial_scope" %in%
     names(matched_variable_data) &&
     any(!is.na(matched_variable_data$spatial_scope))
+
+  if (startsWith(spatiotemporal_join_class, "spatial_missing_temporal_")) {
+    if (
+      !has_spatial_scope ||
+        !endsWith(spatiotemporal_join_class, "_temporal_within")
+    ) {
+      return(empty_quantiles)
+    }
+    spatiotemporal_join_class <- "spatial_outside_temporal_within"
+  }
 
   # function to summarise/aggregate VE outputs
   # currently it is median and the lower/upper quantiles; this can be changed
