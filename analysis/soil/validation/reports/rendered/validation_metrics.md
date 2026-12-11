@@ -55,7 +55,7 @@ Ideally, this step fulfils the following criteria:
 >
 > A point forecast can represent different things: the average
 > prediction (mean), the middle prediction (median), or a so-called
-> $\beta$-median. The score must match what the forecast represents.
+> $`\beta`$-median. The score must match what the forecast represents.
 > Each score is **proper** for its matching forecast summary. This means
 > that, on average, the score is lowest when forecasts report that
 > summary of the predictive distribution. For example, a score designed
@@ -76,43 +76,46 @@ and [Gneiting 2011](https://doi.org/10.1198/jasa.2011.r10138)), making
 them highly defensible.
 
 Before defining the scores, it helps to distinguish source records from
-values that are paired for scoring. Let $y_i^{\mathrm{obs}}$ denote the
-raw observation in a dataset’s source row $i$
-($i = 1, \ldots, n_{\mathrm{obs}}$), and let $\hat{y}_j^{\mathrm{VE}}$
-denote the raw VE output in model-output row $j$
-($j = 1, \ldots, n_{\mathrm{pred}}$). Here, *raw* means the value
-supplied to the validation pipeline; it does not necessarily mean an
-individual replicate. A source row may already contain an empirical mean
-or median, or a model summary reported in a publication. A raw VE output
-row can be a single grid cell and timestep.
+values that are paired for scoring. Let $`y_i^{\mathrm{obs}}`$ denote
+the raw observation in a dataset’s source row $`i`$
+($`i = 1, \ldots, n_{\mathrm{obs}}`$), and let
+$`\hat{y}_j^{\mathrm{VE}}`$ denote the raw VE output in model-output row
+$`j`$ ($`j = 1, \ldots, n_{\mathrm{pred}}`$). Here, *raw* means the
+value supplied to the validation pipeline; it does not necessarily mean
+an individual replicate. A source row may already contain an empirical
+mean or median, or a model summary reported in a publication. A raw VE
+output row can be a single grid cell and timestep.
 
 Before we match observations to predictions, we may need to aggregate
-each of them to match $y_i^{\mathrm{obs}}$ and $\hat{y}_j^{\mathrm{VE}}$
-by time and/or space. After any required aggregation and matching, we
-have $n_{\mathrm{matched}}$ matched validation records
-$k = 1, \ldots, n_{\mathrm{matched}}$. For each matched validation
-record $k$, write $y_k$ for the observation and $\hat{y}_k$ for the
-prediction used in scoring, after any required aggregation and matching.
-In general, $y_k$ comes from one or more observed source rows
-$y_i^{\mathrm{obs}}$, and $\hat{y}_k$ comes from one or more VE output
-rows $\hat{y}_j^{\mathrm{VE}}$. Either may instead be a single raw
-value. For point forecasts, the `scoringutils` package uses three
-default scores:
+each of them to match $`y_i^{\mathrm{obs}}`$ and
+$`\hat{y}_j^{\mathrm{VE}}`$ by time and/or space. After any required
+aggregation and matching, we have $`n_{\mathrm{matched}}`$ matched
+validation records $`k = 1, \ldots, n_{\mathrm{matched}}`$. For each
+matched validation record $`k`$ in the validation database, denote
+$`y_k`$ for the observation and $`\hat{y}_k`$ for the prediction used in
+scoring. In general, $`y_k`$ comes from one or more observed source rows
+$`y_i^{\mathrm{obs}}`$, and $`\hat{y}_k`$ comes from one or more VE
+output rows $`\hat{y}_j^{\mathrm{VE}}`$. Either may instead be a single
+raw value if no aggregation was necessary (e.g., we got a raw
+observation that corresponds to a single VE grid and timestep).
+
+For point forecasts, the `scoringutils` package uses three default
+scores:
 
 | Score | Formula | Appropriate point forecast | Interpretation |
 | ---- | ---- | ---- | ---- |
-| Absolute error (AE) | $\lvert y_k - \hat{y}_k^{(\mathrm{median})} \rvert$ | Predictive median | Error in the same units as the observation. |
-| Squared error (SE) | $(y_k - \hat{y}_k^{(\mathrm{mean})})^2$ | Predictive mean | Error in squared units; penalises large errors more strongly. |
-| Absolute percentage error (APE) | $\lvert y_k - \hat{y}_k^{(\beta=-1)} \rvert / \lvert y_k \rvert$ | Predictive $\beta$-median with $\beta = -1$ | Relative error; undefined when the observation is zero. Multiply by 100 to express as a percentage. Can become large when the observation is close to zero. |
+| Absolute error (AE) | $`\lvert y_k - \hat{y}_k^{(\mathrm{median})} \rvert`$ | Predictive median | Error in the same units as the observation. |
+| Squared error (SE) | $`(y_k - \hat{y}_k^{(\mathrm{mean})})^2`$ | Predictive mean | Error in squared units; penalises large errors more strongly. |
+| Absolute percentage error (APE) | $`\lvert y_k - \hat{y}_k^{(\beta=-1)} \rvert / \lvert y_k \rvert`$ | Predictive $`\beta`$-median with $`\beta = -1`$ | Relative error; undefined when the observation is zero. Multiply by 100 to express as a percentage. Can become large when the observation is close to zero. |
 
-Each row gives a pointwise score for one matched validation record $k$.
-Lower scores are better (negative orientation). The three scores
-complement each other. Absolute error and squared error properly
-correspond to the predictive median and mean, respectively; the median
-is robust against a skewed predictive distribution, whereas the mean is
-analytically related to the sum. We include absolute percentage error to
-account for scale differences among variables because this score
-relativises by the observation.
+Each score equation above gives a *pointwise* score for one matched
+validation record $`k`$. Lower scores are better (negative orientation).
+The three scores complement each other. Absolute error and squared error
+properly correspond to the predictive median and mean, respectively; the
+median is robust against a skewed predictive distribution, whereas the
+mean is analytically related to the sum. We include absolute percentage
+error to account for scale differences among variables because this
+score relativises by the observation.
 
 > [!NOTE]
 >
@@ -190,7 +193,7 @@ are:
 - `value_canonical`: harmonised observed value
 - `value_VE_q50`: harmonised predictive median
 - `value_VE_mean`: harmonised predictive mean
-- `value_VE_med_neg1`: harmonised predictive $\beta$-median
+- `value_VE_med_neg1`: harmonised predictive $`\beta`$-median
 - `weight`: weight ranging from 0 to 1 (more on this later)
 
 ### Unweighted scores
@@ -275,22 +278,23 @@ relative score worth discussing.
 > [!NOTE]
 >
 > There are 11 of the 3,750 rows with an NA in `value_VE_med_neg1`
-> ($\beta$-median). All are `soil_respiration` rows from `riutta_2021`,
-> and every soil-respiration row from `riutta_2021` is affected. The
-> cause is exact zeros in the VE `soil_respiration` output. I am not
-> sure whether we should simply remove these zero observations.
+> ($`\beta`$-median). All are `soil_respiration` rows from
+> `riutta_2021`, and every soil-respiration row from `riutta_2021` is
+> affected. The cause is exact zeros in the VE `soil_respiration`
+> output. I am not sure whether we should simply remove these zero
+> observations.
 
 Next, we summarise pointwise scores by variable and by element (C, N,
 and P). Scores can be summarised at any level, including the module
-level once we have a cross-module validation database. For a group $g$
-with $n_g$ matched records, we calculate each metric as the mean of its
-pointwise scores:
+level once we have a cross-module validation database. For a group $`g`$
+with $`n_g`$ matched records, we calculate each metric as the mean of
+its pointwise scores:
 
-$$
+``` math
 \mathrm{MAE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{AE}_k,\qquad
 \mathrm{MSE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{SE}_k,\qquad
 \mathrm{MAPE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{APE}_k.
-$$
+```
 
 Thus, AE, SE, and APE are calculated for each record first; MAE, MSE,
 and MAPE are the corresponding within-group means.
@@ -364,8 +368,8 @@ not very comparable. Instead, I rank the variables for each score (1 =
 best) and check how well the rankings agree. Ranking also keeps the
 `Inf` MAPE values (tied as worst); the `NA` MAPE value for
 `soil_respiration` is dropped from MAPE comparisons. The upper panels
-show Spearman’s $\rho$ (the Pearson correlation of the ranks); the lower
-panels show the ranks against the 1:1 line.
+show Spearman’s $`\rho`$ (the Pearson correlation of the ranks); the
+lower panels show the ranks against the 1:1 line.
 
 ``` r
 score_ranks <-
@@ -454,19 +458,19 @@ small. Under MAPE, most of them drop, and some large-magnitude variables
 >
 > Out of curiosity, I checked whether the three scores could replace the
 > pair plot with a single diagram, similar to a Taylor diagram. For one
-> vector of errors $e = y - \hat{y}$, two exact identities hold:
+> vector of errors $`e = y - \hat{y}`$, two exact identities hold:
 >
-> - $\text{RMSE}^2 = \text{MAE}^2 + \text{SD}(\lvert e \rvert)^2$, a
->   right triangle with MAE and $\text{SD}(\lvert e \rvert)$ as the legs
->   and RMSE as the hypotenuse. The angle encodes MAE/RMSE, which
+> - $`\text{RMSE}^2 = \text{MAE}^2 + \text{SD}(\lvert e \rvert)^2`$, a
+>   right triangle with MAE and $`\text{SD}(\lvert e \rvert)`$ as the
+>   legs and RMSE as the hypotenuse. The angle encodes MAE/RMSE, which
 >   indicates how heavy-tailed the errors are.
-> - $\text{MAPE} = \text{MAE}/H + \text{Cov}(\lvert e \rvert, 1/\lvert y \rvert)$,
->   where $H$ is the harmonic mean of $\lvert y \rvert$. After scaling by $H$,
->   all three scores are unitless and fit on one plot.
+> - $`\text{MAPE} = \text{MAE}/H + \text{Cov}(\lvert e \rvert, 1/\lvert y \rvert)`$,
+>   where $`H`$ is the harmonic mean of $`\lvert y \rvert`$. After scaling by
+>   $`H`$, all three scores are unitless and fit on one plot.
 >
 > However, both identities need all three scores to use the same point
 > forecast. Here, each score uses its own proper forecast: the median
-> for AE, the mean for SE, and the $\beta$-median for APE. A combined
+> for AE, the mean for SE, and the $`\beta`$-median for APE. A combined
 > diagram would therefore be only approximate. On this database, the gap
 > was under 1% for MSE for most variables, but up to 15% for MAPE. The
 > harmonic mean is also undefined for zero observations. We keep proper
@@ -610,8 +614,8 @@ data points that fall within the scenario simulation period for now.
 >
 > The covariates are not strictly orthogonal, but they are only somewhat
 > correlated. In the pooled data, the largest correlations are
-> elevation–precipitation ($\rho = 0.49$) and human footprint–topsoil
-> SOC ($\rho = -0.47$). The pooled variance inflation factors are all
+> elevation–precipitation ($`\rho = 0.49`$) and human footprint–topsoil
+> SOC ($`\rho = -0.47`$). The pooled variance inflation factors are all
 > below 1.4, and the first principal component explains only 39% of the
 > variance, so no covariate is redundant.
 >
@@ -623,8 +627,8 @@ data points that fall within the scenario simulation period for now.
 
 Next, each validation profile is compared with every `maliau_2`
 grid-cell profile using Gower distance, with equal covariate weights.
-For a validation record $k$, the similarity weight is one minus its mean
-Gower distance to the Maliau grid cells. Records inside or on the
+For a validation record $`k`$, the similarity weight is one minus its
+mean Gower distance to the Maliau grid cells. Records inside or on the
 `maliau_2` grid receive a fixed weight of 1. This is open for
 discussion.
 
@@ -642,41 +646,42 @@ discussion.
 >
 > ### Scaling decision
 >
-> Gower distance $d_{km}$ normalises the difference in each covariate
-> $\ell$ between validation profile $k$ and Maliau grid cell $m$ by that
-> covariate’s range $R_\ell$:
+> Gower distance $`d_{km}`$ normalises the difference in each covariate
+> $`\ell`$ between validation profile $`k`$ and Maliau grid cell $`m`$
+> by that covariate’s range $`R_\ell`$:
 >
-> $$
+> ``` math
 > d_{km} = \frac{1}{p} \sum_{\ell=1}^{p}
 > \frac{|x_{k\ell} - x_{m\ell}|}{R_\ell}
-> $$
+> ```
 >
-> Here, $p$ is the number of covariates, $x_{k\ell}$ is covariate $\ell$
-> for validation profile $k$, and $x_{m\ell}$ is the same covariate for
-> Maliau cell $m$. If there are $M$ Maliau grid cells, the weight is
+> Here, $`p`$ is the number of covariates, $`x_{k\ell}`$ is covariate
+> $`\ell`$ for validation profile $`k`$, and $`x_{m\ell}`$ is the same
+> covariate for Maliau cell $`m`$. If there are $`M`$ Maliau grid cells,
+> the weight is
 >
-> $$
+> ``` math
 > w_k =
 > \begin{cases}
 > 1, & \text{if profile } k \text{ is inside or on the Maliau grid},\\
 > 1 - \bar{d}_k =
 > 1 - \frac{1}{M} \sum_{m=1}^{M} d_{km}, & \text{otherwise}.
 > \end{cases}
-> $$
+> ```
 >
-> We have two choices for the normalisation range $R_\ell$, and the
-> choice matters, as explained below. First, we could define $R_\ell$ as
-> the empirical range within the validation database. For example, if
+> We have two choices for the normalisation range $`R_\ell`$, and the
+> choice matters, as explained below. First, we could define $`R_\ell`$
+> as the empirical range within the validation database. For example, if
 > monthly rainfall observations in the validation database range from
-> 100 to 300 mm, then $R_\ell$ for rainfall is 200 mm. However, we would
-> need to update this normalisation range as soon as we add a new
+> 100 to 300 mm, then $`R_\ell`$ for rainfall is 200 mm. However, we
+> would need to update this normalisation range as soon as we add a new
 > validation data point *outside* this range; this approach is therefore
 > not stable. A second alternative is to use a global range, e.g., the
 > rainfall range across all terrestrial grid cells. This range will
 > accommodate any validation data point that we may add in the future.
 > However, a major downside of using the global range is that it shrinks
 > every site’s Gower distance to very small values (close to zero),
-> because the global range $R_\ell$ tends to be large. A large
+> because the global range $`R_\ell`$ tends to be large. A large
 > denominator shrinks the values. This means that Gower *similarity*
 > tends to be very large (close to 1). A third option sits between the
 > two: a fixed *regional* range. It is wider than the Maliau range, so
@@ -754,17 +759,17 @@ discussion.
 #### Weighted versus unweighted scores
 
 We take the same pointwise scores from the previous section and compare
-their unweighted means with weighted means. For group $g$, the weighted
-metrics are
+their unweighted means with weighted means. For group $`g`$, the
+weighted metrics are
 
-$$
+``` math
 \mathrm{MAE}_{g,w} =
 \frac{\sum_{k \in g} w_k \mathrm{AE}_k}{\sum_{k \in g} w_k},\qquad
 \mathrm{MSE}_{g,w} =
 \frac{\sum_{k \in g} w_k \mathrm{SE}_k}{\sum_{k \in g} w_k},\qquad
 \mathrm{MAPE}_{g,w} =
 \frac{\sum_{k \in g} w_k \mathrm{APE}_k}{\sum_{k \in g} w_k}.
-$$
+```
 
 Thus, the Gower-based similarity weight affects each pointwise score’s
 contribution to its group’s mean; it does not replace the pointwise

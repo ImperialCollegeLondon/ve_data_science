@@ -15,7 +15,7 @@ jupyter:
 title: "Towards cross-module (weighted) validation metrics"
 author: Lai, Hao Ran
 date: last-modified
-format: gfm
+format: gfm+tex_math_gfm
 execute:
   warning: false
   message: false
@@ -104,13 +104,15 @@ Before we match observations to predictions, we may need to aggregate each of
 them to match $y_i^{\mathrm{obs}}$ and $\hat{y}_j^{\mathrm{VE}}$ by time and/or
 space. After any required aggregation and matching, we have
 $n_{\mathrm{matched}}$ matched validation records
-$k = 1, \ldots, n_{\mathrm{matched}}$. For each matched validation record $k$,
-write $y_k$ for the observation and $\hat{y}_k$ for the prediction used in
-scoring, after any required aggregation and matching. In general, $y_k$ comes
-from one or more observed source rows $y_i^{\mathrm{obs}}$, and $\hat{y}_k$
-comes from one or more VE output rows $\hat{y}_j^{\mathrm{VE}}$. Either may
-instead be a single raw value. For point forecasts, the `scoringutils` package
-uses three default scores:
+$k = 1, \ldots, n_{\mathrm{matched}}$. For each matched validation record $k$ in
+the validation database, denote $y_k$ for the observation and $\hat{y}_k$ for
+the prediction used in scoring. In general, $y_k$ comes from one or more
+observed source rows $y_i^{\mathrm{obs}}$, and $\hat{y}_k$ comes from one or
+more VE output rows $\hat{y}_j^{\mathrm{VE}}$. Either may instead be a single
+raw value if no aggregation was necessary (e.g., we got a raw observation that
+corresponds to a single VE grid and timestep).
+
+For point forecasts, the `scoringutils` package uses three default scores:
 
 | Score | Formula | Appropriate point forecast | Interpretation |
 | --- | --- | --- | --- |
@@ -118,13 +120,13 @@ uses three default scores:
 | Squared error (SE) | $(y_k - \hat{y}_k^{(\mathrm{mean})})^2$ | Predictive mean | Error in squared units; penalises large errors more strongly. |
 | Absolute percentage error (APE) | $\lvert y_k - \hat{y}_k^{(\beta=-1)} \rvert / \lvert y_k \rvert$ | Predictive $\beta$-median with $\beta = -1$ | Relative error; undefined when the observation is zero. Multiply by 100 to express as a percentage. Can become large when the observation is close to zero. |
 
-Each row gives a pointwise score for one matched validation record $k$.
-Lower scores are better (negative orientation). The three scores complement
-each other. Absolute error and squared error properly correspond to the
-predictive median and mean, respectively; the median is robust against a
-skewed predictive distribution, whereas the mean is analytically related to
-the sum. We include absolute percentage error to account for scale differences
-among variables because this score relativises by the observation.
+Each score equation above gives a *pointwise* score for one matched validation
+record $k$. Lower scores are better (negative orientation). The three scores
+complement each other. Absolute error and squared error properly correspond to
+the predictive median and mean, respectively; the median is robust against a
+skewed predictive distribution, whereas the mean is analytically related to the
+sum. We include absolute percentage error to account for scale differences among
+variables because this score relativises by the observation.
 
 ::: {.callout-note}
 
