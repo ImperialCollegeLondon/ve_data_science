@@ -173,3 +173,46 @@ test_that("join_ve_outputs_per_row returns NA for unimplemented spatiotemporal c
 
   expect_true(all(is.na(result)))
 })
+
+test_that("join_ve_outputs_per_row aggregates cells overlapping a bounding box", {
+  ve_data <- tibble::tibble(
+    var_canonical = "soil_carbon",
+    date = as.POSIXct("2016-09-01", tz = "UTC"),
+    lat_min = c(4.0, 4.0, 4.0),
+    lat_max = c(5.0, 5.0, 5.0),
+    lon_min = c(117.0, 118.0, 119.0),
+    lon_max = c(118.0, 119.0, 120.0),
+    value = c(100, 200, 300)
+  )
+
+  # Box spans the first two cells only
+  result <- join_ve_outputs_per_row(
+    ve_data = ve_data,
+    var_canonical = "soil_carbon",
+    time_start = as.POSIXct("2016-09-15", tz = "UTC"),
+    time_end = as.POSIXct(NA, tz = "UTC"),
+    latitude = 4.5,
+    longitude = 118.0,
+    spatiotemporal_join_class = "spatial_partial_temporal_within",
+    latitude_min = 4.2,
+    latitude_max = 4.8,
+    longitude_min = 117.5,
+    longitude_max = 118.5
+  )
+
+  expect_equal(result["value_VE_q50"], c(value_VE_q50 = 150))
+})
+
+test_that("classify_spatial_bounds separates within, partial and outside", {
+  bounds <- c(117, 4, 118, 5)
+  expect_equal(
+    classify_spatial_bounds(
+      latitude_min = c(4.5, 4.5, 6, NA),
+      latitude_max = c(4.5, 4.6, 7, NA),
+      longitude_min = c(117.5, 117.9, 117.5, NA),
+      longitude_max = c(117.5, 118.5, 117.5, NA),
+      bounds_spatial = bounds
+    ),
+    c("within", "partial", "outside", NA)
+  )
+})
