@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1490 430" role="img" aria-labelledby="title description">
+  <title id="title">Raw rows are summarized, matched, scored, and aggregated</title>
+  <desc id="description">Observation source rows and VE output rows each flow into an optional aggregation step. Matched observation-prediction records receive pointwise scores. Those scores are averaged within a group to give MAE, MSE, and MAPE.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#65758b"/>
+    </marker>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #243247; }
+      .heading { font-size: 15px; font-weight: 700; }
+      .label { font-size: 13px; }
+      .math { font-family: Georgia, serif; font-size: 17px; font-style: italic; }
+      .math-small { font-family: Georgia, serif; font-size: 12px; font-style: italic; }
+      .small { font-size: 11px; fill: #526176; }
+      .row { fill: #fff; stroke-width: 1.5; }
+      .obs { stroke: #3974a5; }
+      .pred { stroke: #b66b2b; }
+      .flow { fill: none; stroke: #8795a7; stroke-width: 1.4; marker-end: url(#arrow); }
+      .obs-flow { stroke: #6b98b9; }
+      .pred-flow { stroke: #c8986d; }
+      .box { fill: #f3f6fa; stroke: #aab6c5; stroke-width: 1.2; }
+    </style>
+  </defs>
+
+  <rect width="1490" height="430" rx="14" fill="#fff"/>
+
+  <text class="heading" x="42" y="35">Raw source rows</text>
+  <text class="heading" x="300" y="35">Aggregate or pass through</text>
+  <text class="heading" x="584" y="35">Value for scoring</text>
+  <text class="heading" x="790" y="35">Match</text>
+  <text class="heading" x="948" y="35">Validation record</text>
+  <text class="heading" x="1133" y="35">Pointwise scores</text>
+  <text class="heading" x="1310" y="35">Mean within group</text>
+
+  <text class="label" x="42" y="68" fill="#3974a5">Observations</text>
+  <text class="label" x="42" y="260" fill="#a45b20">VE predictions</text>
+
+  <rect class="row obs" x="42" y="88" width="172" height="28" rx="5"/>
+  <rect class="row obs" x="42" y="124" width="172" height="28" rx="5"/>
+  <rect class="row obs" x="42" y="160" width="172" height="28" rx="5"/>
+  <rect class="row obs" x="42" y="196" width="172" height="28" rx="5"/>
+  <text class="math" x="55" y="108">y₁ᵒᵇˢ</text>
+  <text class="math" x="55" y="144">y₂ᵒᵇˢ</text>
+  <text class="math" x="55" y="180">y₃ᵒᵇˢ</text>
+  <text class="math" x="55" y="216">yᵢᵒᵇˢ</text>
+  <text class="small" x="155" y="108">row 1</text>
+  <text class="small" x="155" y="144">row 2</text>
+  <text class="small" x="155" y="180">row 3</text>
+  <text class="small" x="155" y="216">... row i</text>
+
+  <rect class="row pred" x="42" y="280" width="172" height="28" rx="5"/>
+  <rect class="row pred" x="42" y="316" width="172" height="28" rx="5"/>
+  <rect class="row pred" x="42" y="352" width="172" height="28" rx="5"/>
+  <rect class="row pred" x="42" y="388" width="172" height="28" rx="5"/>
+  <text class="math" x="55" y="300">ŷ₁ⱽᴱ</text>
+  <text class="math" x="55" y="336">ŷ₂ⱽᴱ</text>
+  <text class="math" x="55" y="372">ŷ₃ⱽᴱ</text>
+  <text class="math" x="55" y="408">ŷⱼⱽᴱ</text>
+  <text class="small" x="155" y="300">row 1</text>
+  <text class="small" x="155" y="336">row 2</text>
+  <text class="small" x="155" y="372">row 3</text>
+  <text class="small" x="155" y="408">... row j</text>
+
+  <path class="flow obs-flow" d="M214 102 C250 102 256 124 290 137"/>
+  <path class="flow obs-flow" d="M214 138 H290"/>
+  <path class="flow obs-flow" d="M214 174 C250 174 256 152 290 143"/>
+  <path class="flow obs-flow" d="M214 210 C250 210 256 166 290 149"/>
+  <path class="flow pred-flow" d="M214 294 C250 294 256 316 290 329"/>
+  <path class="flow pred-flow" d="M214 330 H290"/>
+  <path class="flow pred-flow" d="M214 366 C250 366 256 344 290 335"/>
+  <path class="flow pred-flow" d="M214 402 C250 402 256 358 290 341"/>
+
+  <rect class="box" x="300" y="106" width="218" height="64" rx="8"/>
+  <text class="label" text-anchor="middle" x="409" y="132">Empirical or reported</text>
+  <text class="label" text-anchor="middle" x="409" y="151">summary or single value</text>
+  <rect class="box" x="300" y="298" width="218" height="64" rx="8"/>
+  <text class="label" text-anchor="middle" x="409" y="324">Spatial and/or temporal</text>
+  <text class="label" text-anchor="middle" x="409" y="343">summary or single value</text>
+
+  <path class="flow obs-flow" d="M518 138 H568"/>
+  <path class="flow pred-flow" d="M518 330 H568"/>
+  <rect class="row obs" x="578" y="118" width="150" height="40" rx="7"/>
+  <rect class="row pred" x="578" y="310" width="150" height="40" rx="7"/>
+  <text class="math" text-anchor="middle" x="653" y="144">yₖ</text>
+  <text class="math" text-anchor="middle" x="653" y="336">ŷₖ</text>
+
+  <path class="flow obs-flow" d="M728 138 C758 138 758 183 786 190"/>
+  <path class="flow pred-flow" d="M728 330 C758 330 758 245 786 238"/>
+  <rect class="box" x="796" y="180" width="124" height="68" rx="9"/>
+  <text class="label" text-anchor="middle" x="858" y="207">Match by</text>
+  <text class="label" text-anchor="middle" x="858" y="227">variable, space, time</text>
+
+  <path class="flow" d="M920 214 H944"/>
+  <rect x="954" y="166" width="145" height="96" rx="9" fill="#edf4f8" stroke="#7189a0" stroke-width="1.4"/>
+  <text class="label" text-anchor="middle" x="1026" y="190">Record k</text>
+  <line x1="973" y1="201" x2="1080" y2="201" stroke="#c3ced8"/>
+  <line x1="1026" y1="207" x2="1026" y2="248" stroke="#c3ced8"/>
+  <text class="math" text-anchor="middle" x="1001" y="233">yₖ</text>
+  <text class="math" text-anchor="middle" x="1052" y="233">ŷₖ</text>
+
+  <path class="flow" d="M1099 214 H1125"/>
+  <rect class="box" x="1135" y="156" width="150" height="116" rx="9"/>
+  <text class="label" text-anchor="middle" x="1210" y="181">Calculate per k</text>
+  <line x1="1153" y1="192" x2="1267" y2="192" stroke="#c3ced8"/>
+  <text class="math" text-anchor="middle" x="1210" y="216">AEₖ</text>
+  <text class="math" text-anchor="middle" x="1210" y="238">SEₖ</text>
+  <text class="math" text-anchor="middle" x="1210" y="260">APEₖ</text>
+
+  <path class="flow" d="M1285 214 H1302"/>
+  <rect class="box" x="1312" y="137" width="160" height="154" rx="9"/>
+  <text class="label" text-anchor="middle" x="1392" y="162">Average for</text>
+  <text class="label" text-anchor="middle" x="1392" y="180">records in group g</text>
+  <line x1="1330" y1="191" x2="1454" y2="191" stroke="#c3ced8"/>
+  <text class="math-small" text-anchor="middle" x="1392" y="217">MAE_g = mean(AEₖ)</text>
+  <text class="math-small" text-anchor="middle" x="1392" y="241">MSE_g = mean(SEₖ)</text>
+  <text class="math-small" text-anchor="middle" x="1392" y="265">MAPE_g = mean(APEₖ)</text>
+</svg>
