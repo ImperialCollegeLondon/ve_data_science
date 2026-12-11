@@ -90,21 +90,41 @@ the body of work by Tilmann Gneiting et al. (e.g.,
 [Gneiting 2011](https://doi.org/10.1198/jasa.2011.r10138)), making them highly
 defensible.
 
-For point forecasts, the `scoringutils` package uses three default scores:
+Before defining the scores, it helps to distinguish source records from values
+that are paired for scoring. Let $y_i^{\mathrm{obs}}$ denote the raw observation
+in a dataset's source row $i$ ($i = 1, \ldots, n_{\mathrm{obs}}$), and let
+$\hat{y}_j^{\mathrm{VE}}$ denote the raw VE output in model-output row $j$
+($j = 1, \ldots, n_{\mathrm{pred}}$). Here, *raw* means the value supplied to
+the validation pipeline; it does not necessarily mean an individual replicate. A
+source row may already contain an empirical mean or median, or a model summary
+reported in a publication. A raw VE output row can be a single grid cell and
+timestep.
+
+Before we match observations to predictions, we may need to aggregate each of
+them to match $y_i^{\mathrm{obs}}$ and $\hat{y}_j^{\mathrm{VE}}$ by time and/or
+space. After any required aggregation and matching, we have
+$n_{\mathrm{matched}}$ matched validation records
+$k = 1, \ldots, n_{\mathrm{matched}}$. For each matched validation record $k$,
+write $y_k$ for the observation and $\hat{y}_k$ for the prediction used in
+scoring, after any required aggregation and matching. In general, $y_k$ comes
+from one or more observed source rows $y_i^{\mathrm{obs}}$, and $\hat{y}_k$
+comes from one or more VE output rows $\hat{y}_j^{\mathrm{VE}}$. Either may
+instead be a single raw value. For point forecasts, the `scoringutils` package
+uses three default scores:
 
 | Score | Formula | Appropriate point forecast | Interpretation |
 | --- | --- | --- | --- |
-| Absolute error (AE) | $\lvert y - \hat{y} \rvert$ | Predictive median | Error in the same units as the observation. |
-| Squared error (SE) | $(y - \hat{y})^2$ | Predictive mean | Error in squared units; penalises large errors more strongly. |
-| Absolute percentage error (APE) | $\lvert y - \hat{y} \rvert / \lvert y \rvert$ | Predictive $\beta$-median with $\beta = -1$ | Relative error; undefined when the observation is zero. Multiply by 100 to express as a percentage. Can become large when the observation is close to zero. |
+| Absolute error (AE) | $\lvert y_k - \hat{y}_k^{(\mathrm{median})} \rvert$ | Predictive median | Error in the same units as the observation. |
+| Squared error (SE) | $(y_k - \hat{y}_k^{(\mathrm{mean})})^2$ | Predictive mean | Error in squared units; penalises large errors more strongly. |
+| Absolute percentage error (APE) | $\lvert y_k - \hat{y}_k^{(\beta=-1)} \rvert / \lvert y_k \rvert$ | Predictive $\beta$-median with $\beta = -1$ | Relative error; undefined when the observation is zero. Multiply by 100 to express as a percentage. Can become large when the observation is close to zero. |
 
-Here, $y$ is the observation and $\hat{y}$ is the prediction. Lower scores are
-better (negative orientation). The three scores complement each other. Absolute
-error and squared error properly correspond to the predictive median and mean,
-respectively; the median is robust against a skewed predictive distribution,
-whereas the mean is analytically related to the sum. We include absolute
-percentage error in the mix to account for scale differences among variables
-because this score relativises by $y$.
+Each row gives a pointwise score for one matched validation record $k$.
+Lower scores are better (negative orientation). The three scores complement
+each other. Absolute error and squared error properly correspond to the
+predictive median and mean, respectively; the median is robust against a
+skewed predictive distribution, whereas the mean is analytically related to
+the sum. We include absolute percentage error to account for scale differences
+among variables because this score relativises by the observation.
 
 ::: {.callout-note}
 
@@ -228,11 +248,19 @@ the VE `soil_respiration` output. I am not sure whether we should simply remove
 these zero observations.
 :::
 
-Next, we summarise scores by variable. I also summarised scores by element (C,
-N, and P) to show that scores can be summarised or aggregated at any level,
-including the module level once we have a cross-module validation database. We
-will take the mean per group, so we score each group by the mean absolute error
-(MAE), mean squared error (MSE), and mean absolute percentage error (MAPE).
+Next, we summarise pointwise scores by variable and by element (C, N, and P).
+Scores can be summarised at any level, including the module level once we have
+a cross-module validation database. For a group $g$ with $n_g$ matched records,
+we calculate each metric as the mean of its pointwise scores:
+
+$$
+\mathrm{MAE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{AE}_k,\qquad
+\mathrm{MSE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{SE}_k,\qquad
+\mathrm{MAPE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{APE}_k.
+$$
+
+Thus, AE, SE, and APE are calculated for each record first; MAE, MSE, and
+MAPE are the corresponding within-group means.
 
 ::: {.callout-note}
 
@@ -535,10 +563,10 @@ than `maliau_2`.
 :::
 
 Next, each validation profile is compared with every `maliau_2` grid-cell
-profile using Gower distance, with equal covariate weights. The similarity
-weight is **1 minus the mean Gower distance** to all Maliau grid cells, and
-locations inside or on the `maliau_2` grid receive a fixed weight of 1. This is
-open for discussion.
+profile using Gower distance, with equal covariate weights. For a validation
+record $k$, the similarity weight is one minus its mean Gower distance to the
+Maliau grid cells. Records inside or on the `maliau_2` grid receive a fixed
+weight of 1. This is open for discussion.
 
 ::: {.callout-note}
 
@@ -553,30 +581,46 @@ distance metric for each variable type.
 
 ### Scaling decision
 
-Gower distance $d_{ij}$ normalises the difference in each kth covariate $x_{.k}$
-by that covariate's range $R_k$:
+Gower distance $d_{km}$ normalises the difference in each covariate $\ell$
+between validation profile $k$ and Maliau grid cell $m$ by that covariate's
+range $R_\ell$:
 
 $$
-d_{ij} = \frac{1}{p} \sum_{k=1}^{p} \frac{|x_{ik} - x_{jk}|}{R_k}
+d_{km} = \frac{1}{p} \sum_{\ell=1}^{p}
+\frac{|x_{k\ell} - x_{m\ell}|}{R_\ell}
 $$
 
-where $p$ is the number of covariates. We have two choices for the normalisation
-range $R_k$, and the choice matters, as explained below. First, we could define
-$R_k$ as the empirical range within the validation database. For example, if
-monthly rainfall observations in the validation database range from 100 to 300
-mm, then $R_k$ for rainfall is 200 mm. However, we would need to update this
-normalisation range as soon as we add a new validation data point *outside* this
-range; this approach is therefore not stable. A second alternative is to use a
-global range, e.g., the rainfall range across all terrestrial grid cells. This
-range will accommodate any validation data point that we may add in the future.
-However, a major downside of using the global range is that it shrinks every
-site's Gower distance to very small values (close to zero), because the global
-range $R_k$ tends to be large. A large denominator shrinks the values. This
-means that Gower *similarity* tends to be very large (close to 1). A third
-option sits between the two: a fixed *regional* range. It is wider than the
-Maliau range, so it covers regional rather than site-level variation, but much
-narrower than the global range. Because it is fixed rather than derived from the
-validation database, adding validation data does not change existing weights.
+Here, $p$ is the number of covariates, $x_{k\ell}$ is covariate $\ell$ for
+validation profile $k$, and $x_{m\ell}$ is the same covariate for Maliau cell
+$m$. If there are $M$ Maliau grid cells, the weight is
+
+$$
+w_k =
+\begin{cases}
+1, & \text{if profile } k \text{ is inside or on the Maliau grid},\\
+1 - \bar{d}_k =
+1 - \frac{1}{M} \sum_{m=1}^{M} d_{km}, & \text{otherwise}.
+\end{cases}
+$$
+
+We have two choices for the normalisation range $R_\ell$, and the choice
+matters, as explained below. First, we could define $R_\ell$ as the empirical
+range within the validation database. For example, if monthly rainfall
+observations in the validation database range from 100 to 300 mm, then
+$R_\ell$ for rainfall is 200 mm. However, we would need to update this
+normalisation range as soon as we add a new validation data point *outside*
+this range; this approach is therefore not stable. A second alternative is to
+use a global range, e.g., the rainfall range across all terrestrial grid cells.
+This range will accommodate any validation data point that we may add in the
+future. However, a major downside of using the global range is that it shrinks
+every site's Gower distance to very small values (close to zero), because the
+global range $R_\ell$ tends to be large. A large denominator shrinks the
+values. This means that Gower *similarity* tends to be very large (close to 1).
+A third option sits between the two: a fixed *regional* range. It is wider
+than the Maliau range, so it covers regional rather than site-level variation,
+but much narrower than the global range. Because it is fixed rather than
+derived from the validation database, adding validation data does not change
+existing weights.
 
 I now use regional bounds for northern Borneo (114.0--117.8° E, 4.18--4.96° N,
 which contains `maliau_2` and all current validation sites). Each bound is the
@@ -632,9 +676,20 @@ some scaling to place all covariates in the same multivariate space.
 #### Weighted versus unweighted scores
 
 We take the same pointwise scores from the previous section and compare their
-unweighted mean (MAE, MSE, and MAPE, as before) with the weighted mean, using
-`weight` as the weighting vector. We can repeat this step if we change the
-normalisation range of Gower.
+unweighted means with weighted means. For group $g$, the weighted metrics are
+
+$$
+\mathrm{MAE}_{g,w} =
+\frac{\sum_{k \in g} w_k \mathrm{AE}_k}{\sum_{k \in g} w_k},\qquad
+\mathrm{MSE}_{g,w} =
+\frac{\sum_{k \in g} w_k \mathrm{SE}_k}{\sum_{k \in g} w_k},\qquad
+\mathrm{MAPE}_{g,w} =
+\frac{\sum_{k \in g} w_k \mathrm{APE}_k}{\sum_{k \in g} w_k}.
+$$
+
+Thus, the Gower-based similarity weight affects each pointwise score's
+contribution to its group's mean; it does not replace the pointwise score.
+We can repeat this step if we change the normalisation range of Gower.
 
 ```text {r}
 #| label: weighted-scores
