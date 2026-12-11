@@ -31,7 +31,8 @@ temporal context.
 | Column | Meaning |
 | --- | --- |
 | `ID` | Stable observation ID generated from the source key. |
-| `latitude`, `longitude` | Observation location in decimal degrees (WGS84) when available. |
+| `latitude`, `longitude` | Observation location in decimal degrees (WGS84) when available. For a bounding box, this is its centre unless set explicitly. |
+| `latitude_min`, `latitude_max`, `longitude_min`, `longitude_max` | Observation bounding box in decimal degrees (WGS84). Point observations have zero width: each `_min` and `_max` equals the point. |
 | `location_type` | Location classification such as a point or plot-level location. |
 | `coordinate_source` | Where the coordinates came from: data columns, locations file, gazetteer fill, or missing. |
 | `time_start`, `time_end` | Observation time window in UTC, stored as a half-open interval `[time_start, time_end)`. |
@@ -402,7 +403,10 @@ only one of the following combination to use.
 1. **Blanket coordinates** (`same_for_all_rows`): Use this method when one
    location applies to the whole dataset. Set both
    `same_for_all_rows.latitude` and `same_for_all_rows.longitude` to scalar
-   values in WGS84 decimal degrees. Rows filled this way have
+   values in WGS84 decimal degrees. If the dataset only gives a study area,
+   set a bounding box instead with all four of `latitude_min`, `latitude_max`,
+   `longitude_min`, and `longitude_max`. The box centre becomes `latitude` and
+   `longitude` unless you also set them. Rows filled this way have
    `coordinate_source: same_for_all_rows`.
 
 2. **Data-column coordinates** (`latitude_column`, `longitude_column`): Use this
@@ -472,6 +476,22 @@ coordinates:
 
 All rows receive this single coordinate pair. The location is constant across
 the dataset.
+
+#### Example: Blanket bounding box
+
+```yaml
+coordinates:
+  same_for_all_rows:
+    latitude_min: 4.70
+    latitude_max: 4.78
+    longitude_min: 116.90
+    longitude_max: 117.00
+```
+
+All rows receive this bounding box. Use it when a source names a study area
+but gives no point coordinates. `join_ve_outputs()` then aggregates over every
+VE cell that overlaps the box. Only rectangles are supported; polygons are not
+supported yet.
 
 #### Example: External locations file (default)
 
@@ -667,8 +687,15 @@ three added columns: the lower quantile `value_VE_q05`, the median
 The current implementation supports:
 
 - full spatial and temporal matching (`spatial_within_temporal_within`)
+- matching of bounding boxes that partly overlap the scenario
+  (`spatial_partial_temporal_within`), using only the overlapping cells
 - temporal-only matching for observations outside VE spatial bounds
   (`spatial_outside_temporal_within`)
+
+Spatial matching treats every observation as a bounding box. A point is a box
+of zero width, so it matches the cell that contains it. A larger box matches
+every VE cell that it overlaps. Databases built before bounding boxes existed
+are read as points.
 
 Other spatiotemporal classes return `NA` quantiles with a warning.
 
