@@ -99,7 +99,7 @@ read_scenario_definition <- function(config_path) {
 #' @param bounds_spatial Numeric vector `c(xmin, ymin, xmax, ymax)`.
 #'
 #' @returns Character vector with values `"within"`, `"partial"`,
-#'   `"outside"`, or `NA`.
+#'   `"outside"`, or `"missing"`.
 
 classify_spatial_bounds <- function(
   latitude_min,
@@ -119,7 +119,7 @@ classify_spatial_bounds <- function(
     is.na(longitude_min) |
     is.na(longitude_max)
   dplyr::case_when(
-    missing ~ "outside",
+    missing ~ "missing",
     within ~ "within",
     overlaps ~ "partial",
     !overlaps ~ "outside"
@@ -206,6 +206,10 @@ join_ve_outputs_per_row <- function(
     value_VE_q50 = NA_real_,
     value_VE_q95 = NA_real_
   )
+
+  if (startsWith(spatiotemporal_join_class, "spatial_missing_temporal_")) {
+    return(empty_quantiles)
+  }
 
   # flag indicating whether the matched variable data has a spatial scope
   matched_variable_data <-
@@ -349,6 +353,7 @@ join_ve_outputs_per_row <- function(
 #'         used.
 #'   \item `spatial_outside_temporal_within`: aggregate within the matched time
 #'         interval across all cells (temporal matching only, no spatial filter).
+#'   \item `spatial_missing`: return `NA` quantiles with a warning.
 #'   \item Other classes are not yet implemented and currently return `NA` quantiles by design. There will be a warning to the user.
 #' }
 #'
@@ -541,6 +546,16 @@ join_ve_outputs <- function(
         sep = "_"
       )
     )
+
+  n_missing_spatial <- sum(
+    validation_database_classified$spatial_join_class == "missing"
+  )
+  if (n_missing_spatial > 0) {
+    cli::cli_warn(
+      "{n_missing_spatial} observation{?s} have missing spatial coordinates;
+       their VE quantiles will be NA."
+    )
+  }
 
   # A summary warning if any of the unimplemented spatiotemporal classes is
   # found in the database

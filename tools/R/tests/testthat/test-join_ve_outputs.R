@@ -203,7 +203,7 @@ test_that("join_ve_outputs_per_row aggregates cells overlapping a bounding box",
   expect_equal(result["value_VE_q50"], c(value_VE_q50 = 150))
 })
 
-test_that("classify_spatial_bounds separates within, partial and outside", {
+test_that("classify_spatial_bounds separates missing from outside", {
   bounds <- c(117, 4, 118, 5)
   expect_equal(
     classify_spatial_bounds(
@@ -213,6 +213,83 @@ test_that("classify_spatial_bounds separates within, partial and outside", {
       longitude_max = c(117.5, 118.5, 117.5, NA),
       bounds_spatial = bounds
     ),
-    c("within", "partial", "outside", "outside")
+    c("within", "partial", "outside", "missing")
   )
+})
+
+test_that("missing coordinates never produce VE quantiles", {
+  ve_data <- tibble::tibble(
+    var_canonical = "soil_carbon",
+    date = as.POSIXct("2016-09-01", tz = "UTC"),
+    lat_min = 4,
+    lat_max = 5,
+    lon_min = 117,
+    lon_max = 118,
+    value = 100
+  )
+  points <- fill_point_extent(tibble::tibble(
+    latitude = c(NA_real_, 4.5),
+    longitude = c(NA_real_, NA_real_)
+  ))
+  classes <- classify_spatial_bounds(
+    points$latitude_min,
+    points$latitude_max,
+    points$longitude_min,
+    points$longitude_max,
+    c(117, 4, 118, 5)
+  )
+  expect_equal(classes, c("missing", "missing"))
+
+  for (temporal in c("within", "partial", "outside", "NA")) {
+    result <- join_ve_outputs_per_row(
+      ve_data = ve_data,
+      var_canonical = "soil_carbon",
+      time_start = as.POSIXct("2016-09-15", tz = "UTC"),
+      time_end = as.POSIXct(NA, tz = "UTC"),
+      latitude = NA_real_,
+      longitude = NA_real_,
+      spatiotemporal_join_class = paste0("spatial_missing_temporal_", temporal)
+    )
+    expect_true(all(is.na(result)))
+  }
+
+  result <- join_ve_outputs_per_row(
+    ve_data = ve_data,
+    var_canonical = "soil_carbon",
+    time_start = as.POSIXct(NA, tz = "UTC"),
+    time_end = as.POSIXct(NA, tz = "UTC"),
+    latitude = NA_real_,
+    longitude = NA_real_,
+    spatiotemporal_join_class = "spatial_missing_temporal_NA"
+  )
+  expect_true(all(is.na(result)))
+})
+
+test_that("a complete bounding box does not need a point coordinate", {
+  expect_equal(
+    classify_spatial_bounds(4.2, 4.8, 117.2, 117.8, c(117, 4, 118, 5)),
+    "within"
+  )
+  result <- join_ve_outputs_per_row(
+    ve_data = tibble::tibble(
+      var_canonical = "soil_carbon",
+      date = as.POSIXct("2016-09-01", tz = "UTC"),
+      lat_min = 4,
+      lat_max = 5,
+      lon_min = 117,
+      lon_max = 118,
+      value = 100
+    ),
+    var_canonical = "soil_carbon",
+    time_start = as.POSIXct("2016-09-15", tz = "UTC"),
+    time_end = as.POSIXct(NA, tz = "UTC"),
+    latitude = NA_real_,
+    longitude = NA_real_,
+    spatiotemporal_join_class = "spatial_within_temporal_within",
+    latitude_min = 4.2,
+    latitude_max = 4.8,
+    longitude_min = 117.2,
+    longitude_max = 117.8
+  )
+  expect_equal(result["value_VE_q50"], c(value_VE_q50 = 100))
 })

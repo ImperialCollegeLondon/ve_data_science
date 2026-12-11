@@ -697,6 +697,10 @@ of zero width, so it matches the cell that contains it. A larger box matches
 every VE cell that it overlaps. Databases built before bounding boxes existed
 are read as points.
 
+Observations with missing spatial coordinates are classified as
+`spatial_missing` and receive `NA` quantiles with a warning; they are not
+treated as observations outside the scenario.
+
 Other spatiotemporal classes return `NA` quantiles with a warning.
 
 ## Notes for users
