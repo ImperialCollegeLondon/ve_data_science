@@ -187,6 +187,33 @@ test_that("validation time windows are checked", {
 })
 
 
+test_that("validation weights match the shared regional workflow", {
+  reference <- data.frame(
+    assetid = 1:2,
+    elevation_mean = c(0, 750),
+    humanfootprint_mean = 0,
+    worldclim_prec_mean = 50,
+    soc_0_5cm_mean_mean = 50
+  )
+  profiles <- rbind(reference[1, ], reference[1, ])
+  profiles$assetid <- 1:2
+  profiles$elevation_mean <- c(0, 2000)
+  profiles$worldclim_prec_mean <- c(50, 551)
+
+  weights <- calculate_validation_weights(
+    profiles,
+    reference,
+    inside_grid = c(TRUE, FALSE)
+  )
+  second_profile_distance <- ((1 / 4 + 501 / 510 / 4) +
+    (0.5 / 4 + 501 / 510 / 4)) /
+    2
+
+  expect_equal(weights$mean_distance, c(0.0625, second_profile_distance))
+  expect_equal(weights$weight, c(1, 1 - second_profile_distance))
+})
+
+
 test_that("validation dataset inputs are checked", {
   expect_error(
     prepare_mapme_polygons(longitude = 1),

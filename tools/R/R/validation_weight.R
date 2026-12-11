@@ -21,10 +21,14 @@
 #|
 #| package_dependencies:
 #|   - cli
+#|   - dplyr
 #|   - mapme.biodiversity
+#|   - proxy
+#|   - purrr
 #|   - sf
 #|   - terra
 #|   - tibble
+#|   - tidyr
 #|
 #| usage_notes: |
 #|     Profiling requires internet access unless all requested resources are
@@ -34,6 +38,136 @@
 #|     deduplication, while a missing local crop retains remote SoilGrids
 #|     extraction. The first crop can be slow; subsequent runs reuse it.
 #| ---
+
+regional_validation_profile_bounds <- tibble::tibble(
+  elevation_mean = c(0, 1500),
+  humanfootprint_mean = c(0, 30),
+  worldclim_prec_mean = c(50, 560),
+  soc_0_5cm_mean_mean = c(50, 200)
+)
+
+validation_covariate_weights <- c(
+  elevation_mean = 1,
+  humanfootprint_mean = 1,
+  worldclim_prec_mean = 1,
+  soc_0_5cm_mean_mean = 1
+)
+
+#' Summarise environmental profiles to one row per asset
+#'
+#' @param profiles A long-form environmental profile.
+#' @param ... Asset-level columns retained in the output.
+#'
+#' @returns A wide tibble with one row per asset.
+summarise_validation_profiles <- function(profiles, ...) {
+  profiles |>
+    dplyr::group_by(assetid, ..., variable) |>
+    dplyr::summarise(
+      value = mean(value, na.rm = TRUE),
+      .groups = "drop"
+    ) |>
+    dplyr::mutate(value = dplyr::if_else(is.nan(value), NA_real_, value)) |>
+    tidyr::pivot_wider(names_from = variable, values_from = value)
+}
+
+#' Clamp profile values to fixed covariate bounds
+#'
+#' @param profile_matrix Numeric profile matrix.
+#' @param bounds Named tibble containing lower and upper bounds.
+#'
+#' @returns The clamped profile matrix.
+clamp_validation_profiles <- function(profile_matrix, bounds) {
+  for (covariate in names(bounds)) {
+    profile_matrix[, covariate] <- pmin(
+      pmax(profile_matrix[, covariate], bounds[[covariate]][1]),
+      bounds[[covariate]][2]
+    )
+  }
+  profile_matrix
+}
+
+#' Calculate mean Gower distance to reference profiles
+#'
+#' @param profiles Numeric profile matrix to compare.
+#' @param reference Numeric reference profile matrix.
+#' @param bounds Named tibble containing fixed covariate bounds.
+#' @param weights Named numeric vector of covariate weights.
+#'
+#' @returns A tibble containing one mean distance per profile row.
+calculate_mean_profile_distance <- function(
+  profiles,
+  reference,
+  bounds = regional_validation_profile_bounds,
+  weights = validation_covariate_weights
+) {
+  distances <- proxy::dist(
+    reference,
+    profiles,
+    method = "Gower",
+    weights = weights[names(bounds)],
+    ranges = purrr::map_dbl(bounds, \(x) diff(range(x)))
+  )
+  tibble::tibble(mean_distance = unname(colMeans(distances)))
+}
+
+#' Calculate similarity weights with the current validation workflow
+#'
+#' @param profiles Wide profile data to weight.
+#' @param reference Wide reference profiles.
+#' @param inside_grid Logical vector identifying profiles on the reference grid.
+#' @param bounds Named tibble containing fixed covariate bounds.
+#' @param weights Named numeric vector of covariate weights.
+#'
+#' @returns A tibble with mean distance, grid membership, and final weight.
+calculate_validation_weights <- function(
+  profiles,
+  reference,
+  inside_grid,
+  bounds = regional_validation_profile_bounds,
+  weights = validation_covariate_weights
+) {
+  covariates <- names(bounds)
+  profile_matrix <- as.matrix(profiles[covariates])
+  reference_matrix <- as.matrix(reference[covariates])
+
+  outside_bounds <- purrr::map2_lgl(
+    as.data.frame(rbind(reference_matrix, profile_matrix)),
+    bounds,
+    \(values, limits) {
+      any(
+        values < limits[1] | values > limits[2],
+        na.rm = TRUE
+      )
+    }
+  )
+  if (any(outside_bounds)) {
+    cli::cli_inform(
+      paste(
+        "Clamping profiles outside regional validation bounds:",
+        paste(names(which(outside_bounds)), collapse = ", ")
+      )
+    )
+  }
+
+  profile_matrix <- clamp_validation_profiles(profile_matrix, bounds)
+  reference_matrix <- clamp_validation_profiles(reference_matrix, bounds)
+  result <- calculate_mean_profile_distance(
+    profile_matrix,
+    reference_matrix,
+    bounds,
+    weights
+  ) |>
+    dplyr::mutate(
+      inside_grid = inside_grid,
+      weight = dplyr::if_else(inside_grid, 1, 1 - mean_distance)
+    )
+
+  stopifnot(
+    length(inside_grid) == nrow(result),
+    all(result$weight >= 0 & result$weight <= 1)
+  )
+  result
+}
 
 #' Profile the remote-sensing environment for validation datasets
 #'
