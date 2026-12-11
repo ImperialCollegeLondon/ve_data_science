@@ -101,7 +101,7 @@ observation that corresponds to a single VE grid and timestep).
 
 ![Multiple observation rows and VE output rows are each summarized when
 needed, matched, scored pointwise, and then averaged within groups. Row
-counts are illustrative.](validation_metrics_rows.svg)
+counts are illustrative.](../validation_metrics_rows.svg)
 
 For point forecasts, the `scoringutils` package uses three default
 scores:
