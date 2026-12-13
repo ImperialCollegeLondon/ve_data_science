@@ -305,6 +305,11 @@ profile_validation_environment <- function(
       resources,
       mapme.biodiversity::calc_elevation(),
       mapme.biodiversity::calc_humanfootprint(),
+      # Possible speed-up: replace with one bulk terra::extract(fun = mean)
+      # over all features, mimicking calc_precipitation_wc() (clamp > 65534 to
+      # NA, parse YYYY-MM from band names, variable "worldclim_prec_mean").
+      # Fall back to mapme if features may be split (bbox area > chunk_size or
+      # near the dateline). Must match mapme output exactly; test against it.
       mapme.biodiversity::calc_precipitation_wc()
     )
     portfolio$soilproperties <- extract_local_soilproperties(
