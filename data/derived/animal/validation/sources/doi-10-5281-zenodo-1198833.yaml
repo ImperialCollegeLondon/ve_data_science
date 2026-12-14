@@ -1,0 +1,61 @@
+schema_version: 1
+record_id: doi-10-5281-zenodo-1198833
+doi: 10.5281/zenodo.1198833
+screening:
+  decision: proceed
+  reason: relevant_validation_data
+  notes: this dataset contains soil pit abundance data for maliau and safe(OP included)
+    collected in 2015
+  screened_at: '2026-12-14T01:46:18Z'
+metadata:
+  title: 'Ant And Termite Assemblages Along A Tropical Forest Disturbance Gradient
+    In Sabah, Malaysia: A Study Of Co-Variation And Trophic Interactions'
+  authors: Luke, Sarah
+  year: 2018
+  journal: ~
+  publisher: Zenodo
+  url: https://zenodo.org/record/1198833
+  keywords:
+  - termite
+  - community composition
+  - soil pit
+  - deadwood
+  provider: doi_content_search
+  retrieved_at: '2026-12-14T01:38:53Z'
+datasets:
+- source_id: author_year
+  data_file: data/primary/<module>/author_year/*.csv
+  data_file_original: ~
+  preprocess_script: ~
+  skip_rows: 0
+  variables:
+    var_original_1:
+      var_canonical: var_ve_1
+      unit: unit
+      description: ~
+  dedup_key:
+  - sample_id
+  - date
+  - site_id
+  coordinates:
+    from_file: ~
+    match_data_column: ~
+    match_location_column: ~
+    latitude_column: ~
+    longitude_column: ~
+    same_for_all_rows:
+      latitude: ~
+      longitude: ~
+  temporal:
+    date_column: ~
+    start_column: ~
+    end_column: ~
+    format: ~
+    timezone: ~
+    precision: ~
+    same_for_all_rows:
+      start: ~
+      end: ~
+      precision: ~
+      note: ~
+  row_filter: ~
