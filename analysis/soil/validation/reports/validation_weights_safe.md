@@ -12,11 +12,12 @@ jupyter:
     language: python
     name: python3
     path: C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\share\jupyter\kernels\python3
-title: "SAFE sampling-unit validation weights"
+title: "Gazetteer validation weights"
 author: "Hao Ran Lai"
 date: last-modified
 format: gfm+tex_math_gfm
 execute:
+  cache: false
   warning: false
   message: false
   fig-dpi: 300
@@ -24,16 +25,19 @@ execute:
 
 ## Purpose
 
-This side report applies the current validation-weight workflow to every SAFE
-sampling block in `data/primary/site/gazetteer.geojson`. It checks whether the
-weights separate land-use types in a way that supports the ecological questions
-about Maliau, logged forest, forest fragments, and oil palm raised in PR #865.
+This side report applies the current validation-weight workflow to every point
+and polygon in `data/primary/site/gazetteer.geojson`. It checks whether the
+weights separate land-use types represented in the gazetteer and the
+`maliau_2` reference. Line features are excluded because the profiling workflow
+does not support them.
 
-The report treats the 17 `SAFE Sampling block` polygons as sampling units. It
-profiles each polygon and uses its centroid to test membership of the
-`maliau_2` grid. The gazetteer does not contain a land-use field, so land-use
-groups are derived from the established block identifiers (`A`--`F`, `LFE`,
-`LF1`--`LF3`, `OG1`--`OG3`, `OP1`--`OP3`, and `VJR`).
+Land-use labels come from the `Habitat` and `Logging` fields in
+`data/primary/site/Fractal_point_nesting.xlsx`, joined by the site prefix in
+each gazetteer location. Never-logged and twice-logged forests are labelled
+separately; low-intensity and variable logging are excluded from the matched
+categories. Features without a selected workbook match remain included as
+`Unmatched`. Missing centroid coordinates use a point-on-surface fallback for
+grid-membership checks.
 
 ```text {r}
 #| label: setup
@@ -42,11 +46,12 @@ library(mapme.biodiversity)
 library(RcppTOML)
 library(sf)
 library(tidyverse)
+library(readxl)
 
 source(here::here("tools/R/R/validation_weight.R"))
 ```
 
-## Sampling units
+## Gazetteer features
 
 ```text {r}
 #| label: load-sampling-units
@@ -56,67 +61,184 @@ gazetteer <- st_read(
   quiet = TRUE
 )
 
-sampling_blocks <- gazetteer |>
-  filter(type == "SAFE Sampling block") |>
+nested_sites <- read_excel(
+  here::here("data/primary/site/Fractal_point_nesting.xlsx"),
+  sheet = "Fractal_point_nesting",
+  skip = 5,
+  .name_repair = "minimal"
+)
+
+site_land_uses <- nested_sites |>
+  distinct(Site, Habitat, Logging) |>
   mutate(
-    block = str_remove(location, "^BL_"),
     land_use = case_when(
-      block %in% LETTERS[1:6] ~ "Forest fragment",
-      block == "LFE" ~ "Logged forest edge",
-      str_detect(block, "^LF[0-9]+$") ~ "Logged forest",
-      str_detect(block, "^OG[0-9]+$") | block == "VJR" ~
-        "Old-growth forest",
-      str_detect(block, "^OP[0-9]+$") ~ "Oil palm",
-      TRUE ~ NA_character_
+      Habitat == "Forest" & Logging == "Never" ~ "Forest",
+      Habitat == "Forest" & Logging == "Twice" ~ "Logged forest",
+      Habitat == "OilPalm" ~ "Oil palm",
+      .default = "Unmatched"
     )
   )
 
-stopifnot(
-  !anyNA(sampling_blocks$land_use),
-  !anyNA(sampling_blocks$centroid_x),
-  !anyNA(sampling_blocks$centroid_y)
+sampling_units <- gazetteer |>
+  filter(st_geometry_type(gazetteer) != "LINESTRING") |>
+  mutate(
+    site = str_match(
+      location,
+      "^(?:BL_)?(LFE|LF[0-9]+|OG[0-9]+|OP[0-9]+|VJR|[A-F])(?:_|-|[0-9]|$)"
+    )[, 2]
+  ) |>
+  left_join(site_land_uses, by = c("site" = "Site")) |>
+  mutate(land_use = replace_na(land_use, "Unmatched"))
+
+missing_centroids <- is.na(sampling_units$centroid_x) |
+  is.na(sampling_units$centroid_y)
+centroid_fallback <- st_coordinates(
+  st_point_on_surface(sampling_units[missing_centroids, ])
 )
 
-sampling_centroids <- sampling_blocks |>
+sampling_centroids <- sampling_units |>
   st_drop_geometry() |>
+  mutate(
+    centroid_x = replace(
+      centroid_x,
+      missing_centroids,
+      centroid_fallback[, "X"]
+    ),
+    centroid_y = replace(
+      centroid_y,
+      missing_centroids,
+      centroid_fallback[, "Y"]
+    )
+  ) |>
   select(location, centroid_x, centroid_y) |>
   st_as_sf(coords = c("centroid_x", "centroid_y"), crs = 4326)
 
-sampling_blocks |>
+stopifnot(
+  !anyNA(sampling_centroids$centroid_x),
+  !anyNA(sampling_centroids$centroid_y)
+)
+
+sampling_units |>
   st_drop_geometry() |>
   count(land_use, name = "sampling_units")
 ```
 
 ## Environmental profiles
 
-The profiles use the same four candidate covariates, equal covariate weights,
-and fixed northern-Borneo normalisation bounds as
-`weigh_validation_database.R`: elevation, human footprint, monthly
-precipitation, and topsoil organic carbon. Gazetteer blocks have no observation
-windows, so the shared profiling helper uses its default 2010--2020 period.
-The calculation reuses local raster caches and the existing profiling functions.
+The profiles use the same four candidate covariates and fixed northern-Borneo
+normalisation bounds as `weigh_validation_database.R`: elevation, human
+footprint, monthly precipitation, and topsoil organic carbon. This report
+compares equal covariate weights with a scenario that gives human footprint
+weight 10. Gazetteer features have no observation windows, so the report
+profiles them over a fixed 2010--2020 period. The calculation reuses local
+raster caches and the existing profiling functions. Precipitation is extracted
+in bulk where mapme does not need to split features. The completed gazetteer
+portfolio is saved to `data/derived/validation/gazetteer_portfolio.rds` with a
+signature of its inputs. It is reused only when the geometry, profiling
+settings, an md5 of `tools/R/R/validation_weight.R` (the only helper file the
+profiling uses), and cached raster file metadata all match. Raster freshness is
+checked by file size and modification time, not by reading every raster pixel.
+The SoilGrids crop that profiling generates is excluded because it is derived
+from the hashed inputs. Other edits to the chunk code are not tracked; delete
+the `.rds` file to force a rebuild after such edits. Land-use labels are applied
+after profiling.
 
 ```text {r}
 #| label: profile-sampling-units
-#| cache: true
+#| cache: false
 
-soilgrids_path <- prepare_local_validation_soilgrids(sampling_blocks)
-profile_grids <- read_validation_profile_grids(
-  soilgrids_path = soilgrids_path
-)
-
-sampling_portfolio <- profile_validation_environment(
-  sampling_blocks,
+profile_input <- sampling_units |> select(location)
+profile_settings <- list(
+  point_radius_m = 5,
   time_zone = "Asia/Kuching",
-  mapme.outdir = here::here("data/primary/validation"),
-  verbose = TRUE,
-  grid_rasters = profile_grids,
-  soilgrids_path = soilgrids_path
+  years = 2010:2020
 )
+resource_dir <- here::here("data/primary/validation")
+cache_path <- here::here("data/derived/validation/gazetteer_portfolio.rds")
+helper_path <- here::here("tools/R/R/validation_weight.R")
+
+# Invalidate the portfolio when inputs, helper code, or raster caches change.
+profile_signature <- function() {
+  raster_dirs <- file.path(
+    resource_dir,
+    c("nasa_srtm", "humanfootprint", "worldclim_precipitation", "soilgrids")
+  )
+  raster_files <- sort(unlist(lapply(
+    raster_dirs,
+    list.files,
+    recursive = TRUE,
+    full.names = TRUE
+  )))
+  # Profiling (re)writes the SoilGrids crop; including it would make the
+  # pre- and post-profiling signatures differ and the cache never match.
+  raster_files <- raster_files[!grepl("_validation_crop", raster_files)]
+  raster_info <- file.info(raster_files)[, c("size", "mtime"), drop = FALSE]
+  if (anyNA(raster_info)) {
+    stop("Cannot inspect all cached raster files.")
+  }
+  list(
+    input = profile_input,
+    settings = profile_settings,
+    helper = unname(tools::md5sum(helper_path)),
+    rasters = raster_info
+  )
+}
+
+saved_portfolio <- if (file.exists(cache_path)) readRDS(cache_path)
+# Reuse the expensive profile only when its inputs still match.
+if (identical(saved_portfolio$signature, profile_signature())) {
+  sampling_portfolio <- saved_portfolio$portfolio
+  cat("Reusing gazetteer portfolio:", cache_path, "\n")
+} else {
+  cat("Profiling gazetteer features; no matching portfolio was found.\n")
+  soilgrids_path <- prepare_local_validation_soilgrids(
+    profile_input,
+    source_path = file.path(resource_dir, "soilgrids", "soc_0-5cm_mean.vrt"),
+    destination_path = file.path(
+      resource_dir,
+      "soilgrids",
+      "soc_0-5cm_mean_validation_crop.tif"
+    ),
+    point_radius_m = profile_settings$point_radius_m
+  )
+  profile_grids <- read_validation_profile_grids(
+    mapme.outdir = resource_dir,
+    soilgrids_path = soilgrids_path
+  )
+
+  sampling_portfolio <- profile_validation_environment(
+    profile_input,
+    point_radius_m = profile_settings$point_radius_m,
+    time_zone = profile_settings$time_zone,
+    years = profile_settings$years,
+    mapme.outdir = resource_dir,
+    verbose = TRUE,
+    grid_rasters = profile_grids,
+    soilgrids_path = soilgrids_path
+  )
+
+  if (is.null(soilgrids_path) || is.null(profile_grids)) {
+    stop("Cannot save the portfolio without all local raster caches.")
+  }
+  dir.create(dirname(cache_path), recursive = TRUE, showWarnings = FALSE)
+  # Store the signature with the result so later renders can validate reuse.
+  saveRDS(
+    list(signature = profile_signature(), portfolio = sampling_portfolio),
+    cache_path
+  )
+}
+
+stopifnot(nrow(sampling_portfolio) == nrow(sampling_units))
+sampling_portfolio$site <- sampling_units$site
+sampling_portfolio$land_use <- sampling_units$land_use
+```
+
+```text {r}
+#| label: summarise-profiles
 
 sampling_profiles <- sampling_portfolio |>
   portfolio_long(drop_geoms = TRUE) |>
-  summarise_validation_profiles(location, block, land_use)
+  summarise_validation_profiles(location, site, land_use)
 
 maliau_profiles <- read_csv(
   here::here("data/derived/validation/maliau_portfolio.csv"),
@@ -168,21 +290,30 @@ list(
 stopifnot(nrow(missing_profiles) == 0L)
 ```
 
-## SAFE weight distribution
+## Weight scenarios
 
-Sampling blocks whose centroids are inside or on the `maliau_2` grid receive
-weight 1. Other blocks receive one minus the mean Gower distance from their
-polygon profile to all `maliau_2` grid-cell profiles, exactly as in
-`weigh_validation_database.R`.
+Features whose recorded or fallback points are inside or on the `maliau_2` grid
+receive weight 1. Other features receive one minus the mean Gower distance from
+their profile to all `maliau_2` grid-cell profiles. Both scenarios use the same
+profiles, grid-membership rule, reference grid, and unchanged normalisation
+bounds. Only the human-footprint covariate weight changes.
 
 ```text {r}
 #| label: calculate-weights
 
+weight_scenarios <- list(
+  Equal = validation_covariate_weights,
+  "HFP x10" = replace(
+    validation_covariate_weights,
+    "humanfootprint_mean",
+    10
+  )
+)
+
 scenario <- "maliau_2"
-scenario_definition <-
-  parseTOML(here::here(
-    "data/derived/site/maliau/maliau_grid_definition.toml"
-  ))$Scenario[[scenario]]
+scenario_definition <- parseTOML(
+  here::here("data/derived/site/maliau/maliau_grid_definition.toml")
+)$Scenario[[scenario]]
 
 maliau_boundary <- st_as_sfc(
   st_bbox(
@@ -201,58 +332,125 @@ inside_grid <- sampling_centroids |>
   st_intersects(maliau_boundary, sparse = FALSE) |>
   as.vector()
 
-sampling_weights <- sampling_profiles |>
-  bind_cols(calculate_validation_weights(
-    profiles = sampling_profiles,
-    reference = maliau_profiles,
-    inside_grid = inside_grid
-  )) |>
+sampling_weights <- map_dfr(
+  names(weight_scenarios),
+  \(weight_scenario) {
+    sampling_profiles |>
+      bind_cols(calculate_validation_weights(
+        profiles = sampling_profiles,
+        reference = maliau_profiles,
+        inside_grid = inside_grid,
+        weights = weight_scenarios[[weight_scenario]]
+      )) |>
+      mutate(weight_scenario = weight_scenario)
+  }
+) |>
   mutate(
+    weight_scenario = factor(
+      weight_scenario,
+      levels = names(weight_scenarios)
+    ),
     land_use = factor(
       land_use,
-      levels = c(
-        "Old-growth forest",
-        "Logged forest",
-        "Logged forest edge",
-        "Forest fragment",
-        "Oil palm"
-      )
+      levels = c("Forest", "Logged forest", "Oil palm", "Unmatched")
     )
   )
 
+mean_distance_summary <- sampling_weights |>
+  mutate(land_use = as.character(land_use)) |>
+  bind_rows(
+    sampling_weights |>
+      mutate(land_use = "Overall")
+  ) |>
+  group_by(weight_scenario, land_use) |>
+  summarise(
+    n = n(),
+    mean_distance = mean(mean_distance),
+    median_distance = median(mean_distance),
+    .groups = "drop"
+  )
+
 weight_summary <- sampling_weights |>
-  group_by(land_use) |>
+  group_by(weight_scenario, land_use) |>
   summarise(
     n = n(),
     inside_grid = sum(inside_grid),
     minimum = min(weight),
     median = median(weight),
     maximum = max(weight),
+    mean = mean(weight),
     .groups = "drop"
   )
 
-weight_summary
+scenario_changes <- sampling_weights |>
+  select(location, land_use, weight_scenario, mean_distance, weight) |>
+  pivot_wider(
+    names_from = weight_scenario,
+    values_from = c(mean_distance, weight)
+  ) |>
+  mutate(
+    land_use = as.character(land_use),
+    distance_change = `mean_distance_HFP x10` - mean_distance_Equal,
+    weight_change = `weight_HFP x10` - weight_Equal
+  )
+
+change_summary <- scenario_changes |>
+  bind_rows(scenario_changes |> mutate(land_use = "Overall")) |>
+  group_by(land_use) |>
+  summarise(
+    n = n(),
+    mean_distance_change = mean(distance_change),
+    median_distance_change = median(distance_change),
+    mean_weight_change = mean(weight_change),
+    median_weight_change = median(weight_change),
+    .groups = "drop"
+  )
+
+oil_palm_site_summary <- scenario_changes |>
+  left_join(
+    sampling_profiles |> select(location, site),
+    by = "location"
+  ) |>
+  filter(land_use == "Oil palm") |>
+  group_by(site) |>
+  summarise(
+    n = n(),
+    equal_distance = mean(mean_distance_Equal),
+    weighted_distance = mean(`mean_distance_HFP x10`),
+    distance_change = mean(distance_change),
+    weighted_median = median(`weight_HFP x10`),
+    .groups = "drop"
+  ) |>
+  arrange(weighted_distance)
+
+list(
+  mean_gower_distance = mean_distance_summary,
+  weights = weight_summary,
+  scenario_changes = change_summary,
+  oil_palm_sites = oil_palm_site_summary
+)
 ```
 
 ```text {r}
 #| label: fig-safe-weights
-#| fig-cap: "Validation weights for SAFE sampling blocks by land-use type."
-#| fig-width: 8
+#| fig-cap: "Validation-weight distributions by land use and covariate-weight scenario."
+#| fig-width: 9
 #| fig-height: 5
 
 land_use_labels <- weight_summary |>
-  mutate(label = paste0(land_use, " (n=", n, ")")) |>
-  select(land_use, label)
+  distinct(land_use, n) |>
+  mutate(label = paste0(land_use, " (n=", n, ")"))
 
 sampling_weights |>
-  left_join(land_use_labels, by = "land_use") |>
+  left_join(land_use_labels, by = "land_use", relationship = "many-to-one") |>
   ggplot(aes(label, weight, fill = land_use)) +
   geom_boxplot(width = 0.65, outlier.shape = NA, alpha = 0.7) +
   geom_point(
-    position = position_jitter(width = 0.12, seed = 1),
-    size = 2,
-    alpha = 0.8
+    position = position_jitter(width = 0.12, height = 0, seed = 1),
+    size = 1.5,
+    alpha = 0.65
   ) +
+  facet_wrap(~weight_scenario) +
   scale_y_continuous(limits = c(0, 1)) +
   labs(
     x = "Land-use type",
@@ -267,20 +465,353 @@ sampling_weights |>
   )
 ```
 
+## Covariate diagnostics
+
+The covariate diagnostics use the same clamped profiles and fixed ranges as the
+weights. Each covariate distance is averaged across all `maliau_2` reference
+profiles. Weighted contributions divide that distance by the scenario's total
+weight; their sum equals the mean Gower distance for each sampling unit.
+
+```text {r}
+#| label: covariate-diagnostics
+
+clamped_sampling <- clamp_validation_profiles(
+  as.matrix(sampling_profiles[covariates]),
+  regional_validation_profile_bounds
+)
+clamped_reference <- clamp_validation_profiles(
+  as.matrix(maliau_profiles[covariates]),
+  regional_validation_profile_bounds
+)
+
+mean_absolute_reference_distance <- function(values, reference) {
+  reference <- sort(reference)
+  cumulative_sum <- cumsum(reference)
+  lower_count <- findInterval(values, reference)
+  lower_sum <- c(0, cumulative_sum)[lower_count + 1]
+  reference_sum <- cumulative_sum[length(reference)]
+  reference_count <- length(reference)
+
+  (
+    values * lower_count - lower_sum +
+      reference_sum - lower_sum -
+      values * (reference_count - lower_count)
+  ) / reference_count
+}
+
+covariate_distances <- map_dfr(
+  covariates,
+  \(covariate) {
+    range_width <- diff(regional_validation_profile_bounds[[covariate]])
+    tibble(
+      location = sampling_profiles$location,
+      land_use = factor(
+        sampling_profiles$land_use,
+        levels = c("Forest", "Logged forest", "Oil palm", "Unmatched")
+      ),
+      covariate = covariate,
+      normalized_distance = mean_absolute_reference_distance(
+        clamped_sampling[, covariate],
+        clamped_reference[, covariate]
+      ) / range_width
+    )
+  }
+)
+
+weighted_covariate_distances <- map_dfr(
+  names(weight_scenarios),
+  \(weight_scenario) {
+    scenario_weights <- weight_scenarios[[weight_scenario]]
+    covariate_distances |>
+      mutate(
+        weight_scenario = weight_scenario,
+        weighted_contribution = normalized_distance *
+          scenario_weights[covariate] / sum(scenario_weights)
+      )
+  }
+) |>
+  mutate(
+    weight_scenario = factor(
+      weight_scenario,
+      levels = names(weight_scenarios)
+    )
+  )
+
+covariate_contribution_summary <- weighted_covariate_distances |>
+  filter(land_use == "Oil palm") |>
+  group_by(weight_scenario, covariate) |>
+  summarise(
+    mean_normalized_distance = mean(normalized_distance),
+    mean_weighted_contribution = mean(weighted_contribution),
+    .groups = "drop"
+  )
+
+humanfootprint_summary <- sampling_profiles |>
+  group_by(land_use) |>
+  summarise(
+    median_hfp = median(humanfootprint_mean),
+    p10_hfp = quantile(humanfootprint_mean, 0.1),
+    p90_hfp = quantile(humanfootprint_mean, 0.9),
+    .groups = "drop"
+  )
+
+list(
+  human_footprint_by_land_use = humanfootprint_summary,
+  oil_palm_covariate_contributions = covariate_contribution_summary
+)
+```
+
+```text {r}
+#| label: fig-covariate-contributions
+#| fig-cap: "Mean covariate contributions to Gower distance for oil-palm profiles."
+#| fig-width: 8
+#| fig-height: 5
+
+covariate_contribution_summary |>
+  mutate(
+    covariate = recode(
+      covariate,
+      elevation_mean = "Elevation",
+      humanfootprint_mean = "Human footprint",
+      worldclim_prec_mean = "Precipitation",
+      soc_0_5cm_mean_mean = "Soil carbon"
+    )
+  ) |>
+  ggplot(aes(covariate, mean_weighted_contribution, fill = weight_scenario)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.65) +
+  labs(
+    x = NULL,
+    y = "Mean weighted contribution",
+    fill = "Scenario"
+  ) +
+  theme_bw() +
+  theme(
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(angle = 20, hjust = 1)
+  )
+```
+
+## Environmental ordination
+
+A principal coordinates analysis (PCoA) places site-level gazetteer profiles
+and `maliau_2` grid cells in one environmental space. It uses the same clamped
+profiles, fixed ranges, and covariate weights as the validation weights. Site
+means reduce duplicated raster values before ordination; the full feature-level
+weight comparison above remains unchanged. With only numeric covariates, Gower
+distance is a range-scaled Manhattan distance. Its square root is Euclidean, so
+the ordination uses `sqrt(gower)` to avoid negative eigenvalues.
+
+```text {r}
+#| label: calculate-ordination
+
+ordination_sampling_profiles <- sampling_profiles |>
+  filter(!is.na(site), land_use != "Unmatched") |>
+  group_by(site, land_use) |>
+  summarise(
+    across(all_of(covariates), mean),
+    sampling_units = n(),
+    .groups = "drop"
+  )
+
+ordination_results <- map(
+  names(weight_scenarios),
+  \(weight_scenario) {
+    scenario_profiles <- ordination_sampling_profiles |>
+      bind_cols(calculate_mean_profile_distance(
+        as.matrix(ordination_sampling_profiles[covariates]),
+        as.matrix(maliau_profiles[covariates]),
+        weights = weight_scenarios[[weight_scenario]]
+      )) |>
+      mutate(
+        weight_scenario = weight_scenario,
+        source = "Gazetteer site mean"
+      )
+    ordination_profiles <- bind_rows(
+      scenario_profiles,
+      maliau_profiles |>
+        mutate(
+          weight_scenario = weight_scenario,
+          source = "maliau_2 grid"
+        )
+    )
+    is_reference <- ordination_profiles$source == "maliau_2 grid"
+
+    gower_distance <- ordination_profiles |>
+      select(all_of(covariates)) |>
+      as.matrix() |>
+      clamp_validation_profiles(regional_validation_profile_bounds) |>
+      proxy::dist(
+        method = "Gower",
+        weights = weight_scenarios[[weight_scenario]][covariates],
+        ranges = map_dbl(
+          regional_validation_profile_bounds,
+          \(x) diff(range(x))
+        )
+      )
+
+    pcoa <- cmdscale(sqrt(gower_distance), k = 2, eig = TRUE)
+    axis_percent <- round(
+      100 * pcoa$eig[1:2] / sum(pmax(pcoa$eig, 0)),
+      1
+    )
+    scores <- ordination_profiles |>
+      mutate(
+        PCoA1 = pcoa$points[, 1],
+        PCoA2 = pcoa$points[, 2],
+        is_reference = is_reference
+      )
+
+    ordination_distance <- as.matrix(dist(pcoa$points))
+    check <- scores |>
+      filter(!is_reference) |>
+      mutate(
+        mean_ordination_distance = rowMeans(
+          ordination_distance[
+            !.env$is_reference,
+            .env$is_reference,
+            drop = FALSE
+          ]
+        )
+      )
+
+    fidelity <- tibble(
+      weight_scenario = weight_scenario,
+      PCoA1 = axis_percent[1],
+      PCoA2 = axis_percent[2],
+      all_pairs = cor(
+        as.vector(dist(pcoa$points)),
+        as.vector(sqrt(gower_distance)),
+        method = "spearman"
+      ),
+      mean_to_maliau = cor(
+        check$mean_ordination_distance,
+        check$mean_distance,
+        method = "spearman"
+      )
+    )
+
+    stopifnot(isTRUE(all.equal(
+      check$mean_distance,
+      unname(rowMeans(
+        as.matrix(gower_distance)[!is_reference, is_reference]
+      ))
+    )))
+
+    list(scores = scores, check = check, fidelity = fidelity)
+  }
+) |>
+  set_names(names(weight_scenarios))
+
+ordination_scores <- map_dfr(ordination_results, "scores") |>
+  mutate(
+    weight_scenario = factor(
+      weight_scenario,
+      levels = names(weight_scenarios)
+    )
+  )
+ordination_check <- map_dfr(ordination_results, "check") |>
+  mutate(
+    weight_scenario = factor(
+      weight_scenario,
+      levels = names(weight_scenarios)
+    )
+  )
+ordination_fidelity <- map_dfr(ordination_results, "fidelity") |>
+  mutate(
+    weight_scenario = factor(
+      weight_scenario,
+      levels = names(weight_scenarios)
+    )
+  )
+
+ordination_fidelity
+```
+
+```text {r}
+#| label: fig-safe-ordination
+#| fig-cap: "Scenario-specific PCoA of square-root Gower distances. Gazetteer site means are coloured by mean distance to the `maliau_2` grid cells (grey)."
+#| fig-width: 9
+#| fig-height: 6
+
+ggplot(ordination_scores, aes(PCoA1, PCoA2)) +
+  geom_point(
+    data = filter(ordination_scores, is_reference),
+    colour = "grey60",
+    size = 1.5
+  ) +
+  geom_point(
+    data = filter(ordination_scores, !is_reference),
+    aes(colour = mean_distance, shape = land_use),
+    size = 2.5,
+    alpha = 0.8
+  ) +
+  facet_wrap(~weight_scenario) +
+  scale_colour_viridis_c(direction = -1) +
+  coord_equal() +
+  labs(
+    x = "PCoA1",
+    y = "PCoA2",
+    colour = "Mean Gower\ndistance",
+    shape = "Habitat type"
+  ) +
+  theme_bw() +
+  theme(panel.grid.minor = element_blank())
+```
+
+```text {r}
+#| label: fig-safe-ordination-check
+#| fig-cap: "Scenario-specific mean PCoA distance to `maliau_2` grid cells against mean Gower distance for gazetteer site means."
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(
+  ordination_check,
+  aes(mean_distance, mean_ordination_distance, colour = land_use)
+) +
+  geom_point(size = 2, alpha = 0.8) +
+  facet_wrap(~weight_scenario, scales = "free") +
+  labs(
+    x = "Mean Gower distance",
+    y = "Mean PCoA distance",
+    colour = "Habitat type"
+  ) +
+  theme_bw() +
+  theme(panel.grid.minor = element_blank())
+```
+
+Read the ordination only as far as the two axes allow. A low axis percentage or
+Spearman correlation means that some environmental differences are hidden in
+the plot but still count in the weights.
+
 ## Interpretation
 
-The distribution tests whether the current, fixed environmental profile can
-separate different SAFE land uses from the `maliau_2` reference. In particular,
-compare oil-palm weights with old-growth weights rather than judging either
-group against an unvalidated exclusion threshold.
+Increasing the human-footprint weight from 1 to 10 moves the oil-palm profiles
+farther from `maliau_2`. Mean oil-palm Gower distance increases from about 0.069
+to 0.111, while median validation weight falls from about 0.940 to 0.908. The
+mean weight change is --0.042. OP1 remains the closest oil-palm site under both
+scenarios, with weighted mean distance about 0.085.
 
-The boxplot cannot establish that a sampling block is representative of Maliau.
-It only describes similarity across the four selected rasters. It does not test
-whether datasets sample comparable study systems, dates, treatments, or
-processes. It also cannot reveal information omitted from the selected
-covariates, including within-block variation and categorical land-use effects.
+Human footprint drives this change. Forest profiles cluster around HFP 1.35,
+whereas oil-palm profiles cluster around HFP 4.45 and have a 10th percentile of
+4.38. Under equal weights, oil-palm similarity mainly comes from small
+normalized distances in elevation, precipitation, and soil carbon. Weighting HFP
+by 10 makes it the dominant weighted contribution. Forest becomes slightly more
+similar, while logged forest changes little.
 
-The weight rule still has several open choices: the covariate set, regional
-normalisation bounds, covariate weights, spatial decay, temporal distance, and
-whether inside-grid units should always receive weight 1. Low-match observations
-should therefore not be excluded from validation solely because of this plot.
+The shift is material but not complete separation: oil-palm weights still center
+near 0.9. Normalisation bounds remain unchanged, as requested. The result
+supports a later sensitivity test with narrower, evidence-based ranges,
+especially for HFP, but does not by itself justify changing them. The spatial
+resolution mismatch can also make nearby profiles share values: current inputs
+include 1 km HFP, 250 m soil carbon, and roughly 18 km precipitation.
+
+The boxplot cannot establish that a gazetteer feature is representative of
+Maliau. It describes similarity across four selected rasters, not comparable
+study systems, dates, treatments, or processes. Shared raster values and time
+averaging can obscure fine-scale variation, although the HFP difference between
+oil palm and forest persists across the profile period.
+
+The weight rule still has open choices: covariate set, regional normalisation
+bounds, covariate weights, spatial decay, temporal distance, and treatment of
+inside-grid units. Low-match observations should not be excluded solely because
+of this plot.
