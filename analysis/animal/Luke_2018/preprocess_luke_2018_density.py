@@ -7,7 +7,7 @@ description: |
   divide by sampled pit area, and min-max scale density within each site.
 
 virtual_ecosystem_module: Animal
-author: []
+author: Nicholas Wei Cheng Tan
 status: final
 
 input_files:
@@ -23,8 +23,7 @@ output_files:
       One row per second-order point, with site, adult totals, sampling effort,
       density in individuals per cm2 and per hectare, and site-scaled density.
 
-imported_files: []
-package_dependencies: []
+package_dependencies: pathlib
 
 usage_notes: |
   Run from the repository root:
