@@ -39,6 +39,7 @@ usage_notes: |
 import csv
 from pathlib import Path
 
+# calcualte circular pit area with radius 6 cm, round up to 2 decimal places
 PIT_AREA_CM2 = round(3.14 * 6 * 6, 2)
 CM2_PER_HECTARE = 100_000_000
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -74,15 +75,20 @@ with INPUT_FILE.open(newline="", encoding="utf-8-sig") as source:
             )
         if (point, pit) in seen_pits:
             raise ValueError(f"Duplicate pit {pit} at second-order point {point}.")
+        # Mark this pit as seen for the current point
         seen_pits.add((point, pit))
+        # Calculate abundance- sum `No..of.termites` across pits at each location.
         totals[point] = totals.get(point, 0) + adults
         pit_counts[point] = pit_counts.get(point, 0) + 1
+        # Exclude juveniles; do not add `Unknown` or genus counts, which overlap adults.
 
 if not totals:
     raise ValueError("Input contains no pit observations.")
+# calculate densities for each location
 densities = {
     point: total / (pit_counts[point] * PIT_AREA_CM2) for point, total in totals.items()
 }
+# min max across all locations
 minimum = min(densities.values())
 maximum = max(densities.values())
 if minimum == maximum:
@@ -112,7 +118,9 @@ with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
                 totals[point],
                 pit_counts[point],
                 PIT_AREA_CM2,
+                # total pit area for the current location
                 pit_counts[point] * PIT_AREA_CM2,
+                # density = adult abundance / total pit area, in individuals/cm²
                 density,
                 density * CM2_PER_HECTARE,
                 (density - minimum) / (maximum - minimum),
