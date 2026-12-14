@@ -211,6 +211,73 @@ test_that("validation weights match the shared regional workflow", {
 
   expect_equal(weights$mean_distance, c(0.0625, second_profile_distance))
   expect_equal(weights$weight, c(1, 1 - second_profile_distance))
+
+  hfp_weights <- replace(
+    validation_covariate_weights,
+    "humanfootprint_mean",
+    10
+  )
+  profiles$humanfootprint_mean <- c(0, 15)
+  hfp_distance <- calculate_validation_weights(
+    profiles,
+    reference,
+    inside_grid = c(TRUE, FALSE),
+    weights = hfp_weights
+  )$mean_distance[2]
+  expect_equal(
+    hfp_distance,
+    second_profile_distance * 4 / 13 + 10 * 0.5 / 13
+  )
+})
+
+
+test_that("validation bounds and weights are checked", {
+  profiles <- data.frame(
+    elevation_mean = 0,
+    humanfootprint_mean = 0,
+    worldclim_prec_mean = 50,
+    soc_0_5cm_mean_mean = 50
+  )
+  bounds <- regional_validation_profile_bounds
+  weights <- validation_covariate_weights
+  weigh <- function(
+    bounds = regional_validation_profile_bounds,
+    weights = validation_covariate_weights,
+    inside_grid = FALSE
+  ) {
+    calculate_validation_weights(
+      profiles,
+      profiles,
+      inside_grid,
+      bounds = bounds,
+      weights = weights
+    )
+  }
+
+  expect_equal(
+    as.list(bounds),
+    list(
+      elevation_mean = c(0, 1500),
+      humanfootprint_mean = c(0, 30),
+      worldclim_prec_mean = c(50, 560),
+      soc_0_5cm_mean_mean = c(50, 200)
+    )
+  )
+  expect_error(weigh(bounds = dplyr::mutate(bounds, elevation_mean = c(1, 1))))
+  expect_error(weigh(bounds = dplyr::mutate(bounds, elevation_mean = c(9, 1))))
+  expect_error(
+    weigh(bounds = dplyr::mutate(bounds, elevation_mean = c(NA, 1))),
+    "finite"
+  )
+  expect_error(weigh(weights = weights[-1]), "names must match")
+  expect_error(weigh(weights = unname(weights)), "names must match")
+  expect_error(
+    weigh(weights = replace(weights, 1, Inf)),
+    "finite"
+  )
+  expect_error(weigh(weights = weights * 0), "not all 0")
+  expect_error(weigh(inside_grid = NA), "inside_grid")
+  expect_error(weigh(inside_grid = c(TRUE, FALSE)), "inside_grid")
 })
 
 

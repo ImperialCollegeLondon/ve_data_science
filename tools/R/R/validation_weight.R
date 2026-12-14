@@ -86,6 +86,37 @@ clamp_validation_profiles <- function(profile_matrix, bounds) {
   profile_matrix
 }
 
+#' Check fixed covariate bounds and matching covariate weights
+#'
+#' @param bounds Named tibble containing lower and upper bounds.
+#' @param weights Named numeric vector of covariate weights.
+#'
+#' @returns `bounds`, invisibly, if all checks pass.
+check_validation_bounds <- function(bounds, weights) {
+  valid_bounds <- purrr::map_lgl(
+    bounds,
+    \(x) is.numeric(x) && length(x) == 2L && all(is.finite(x)) && x[1] < x[2]
+  )
+  if (!all(valid_bounds)) {
+    cli::cli_abort(
+      "Bounds must be finite lower < upper pairs: {.val {names(which(!valid_bounds))}}"
+    )
+  }
+  if (
+    is.null(names(weights)) ||
+      anyDuplicated(names(weights)) ||
+      !setequal(names(weights), names(bounds))
+  ) {
+    cli::cli_abort(
+      "{.arg weights} names must match {.arg bounds}: {.val {names(bounds)}}"
+    )
+  }
+  if (!all(is.finite(weights) & weights >= 0) || sum(weights) <= 0) {
+    cli::cli_abort("{.arg weights} must be finite, non-negative, and not all 0")
+  }
+  invisible(bounds)
+}
+
 #' Calculate mean Gower distance to reference profiles
 #'
 #' @param profiles Numeric profile matrix to compare.
@@ -100,6 +131,7 @@ calculate_mean_profile_distance <- function(
   bounds = regional_validation_profile_bounds,
   weights = validation_covariate_weights
 ) {
+  check_validation_bounds(bounds, weights)
   distances <- proxy::dist(
     reference,
     profiles,
@@ -126,6 +158,16 @@ calculate_validation_weights <- function(
   bounds = regional_validation_profile_bounds,
   weights = validation_covariate_weights
 ) {
+  check_validation_bounds(bounds, weights)
+  if (
+    !is.logical(inside_grid) ||
+      anyNA(inside_grid) ||
+      length(inside_grid) != nrow(profiles)
+  ) {
+    cli::cli_abort(
+      "{.arg inside_grid} must be non-missing logical, one per profile"
+    )
+  }
   covariates <- names(bounds)
   profile_matrix <- as.matrix(profiles[covariates])
   reference_matrix <- as.matrix(reference[covariates])
