@@ -59,8 +59,8 @@ with INPUT_FILE.open(newline="", encoding="utf-8-sig") as source:
     if not required.issubset(reader.fieldnames or []):
         raise ValueError(f"Input must contain columns: {sorted(required)}")
     for row_number, row in enumerate(reader, start=11):
-        point = (row["2nd.order.point"] or "").strip()
-        if not point or point == "NA":
+        location = (row["2nd.order.point"] or "").strip()
+        if not location or location == "NA":
             raise ValueError(f"Missing second-order point at record {row_number}.")
         try:
             adults = int(row["No..of.termites"])
@@ -73,20 +73,21 @@ with INPUT_FILE.open(newline="", encoding="utf-8-sig") as source:
             raise ValueError(
                 f"Negative adult count or invalid pit at record {row_number}."
             )
-        if (point, pit) in seen_pits:
-            raise ValueError(f"Duplicate pit {pit} at second-order point {point}.")
-        # Mark this pit as seen for the current point
-        seen_pits.add((point, pit))
+        if (location, pit) in seen_pits:
+            raise ValueError(f"Duplicate pit {pit} at second-order point {location}.")
+        # Mark this pit as seen for the current location
+        seen_pits.add((location, pit))
         # Calculate abundance- sum `No..of.termites` across pits at each location.
-        totals[point] = totals.get(point, 0) + adults
-        pit_counts[point] = pit_counts.get(point, 0) + 1
+        totals[location] = totals.get(location, 0) + adults
+        pit_counts[location] = pit_counts.get(location, 0) + 1
         # Exclude juveniles; do not add `Unknown` or genus counts, which overlap adults.
 
 if not totals:
     raise ValueError("Input contains no pit observations.")
 # calculate densities for each location
 densities = {
-    point: total / (pit_counts[point] * PIT_AREA_CM2) for point, total in totals.items()
+    location: total / (pit_counts[location] * PIT_AREA_CM2)
+    for location, total in totals.items()
 }
 # min max across all locations
 minimum = min(densities.values())
@@ -109,17 +110,17 @@ with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
             "ScaledDensity",
         ]
     )
-    for point in sorted(totals):
-        density = densities[point]
+    for location in sorted(totals):
+        density = densities[location]
 
         writer.writerow(
             [
-                point,
-                totals[point],
-                pit_counts[point],
+                location,
+                totals[location],
+                pit_counts[location],
                 PIT_AREA_CM2,
                 # total pit area for the current location
-                pit_counts[point] * PIT_AREA_CM2,
+                pit_counts[location] * PIT_AREA_CM2,
                 # density = adult abundance / total pit area, in individuals/cm²
                 density,
                 density * CM2_PER_HECTARE,
