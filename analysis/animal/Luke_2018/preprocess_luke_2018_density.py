@@ -4,7 +4,7 @@ title: Preprocess Luke 2018 soil-pit termite density
 
 description: |
   Sum adult termite abundance across soil pits at each second-order point,
-  divide by sampled pit area, and min-max scale density across all points.
+  divide by sampled pit area, and min-max scale density within each site.
 
 virtual_ecosystem_module: Animal
 author: []
@@ -20,8 +20,8 @@ output_files:
   - name: luke_2018_termite_density.csv
     path: data/derived/animal/Luke_2018/
     description: |
-      One row per second-order point, with adult totals, sampling effort,
-      density in individuals per cm2 and per hectare, and scaled density.
+      One row per second-order point, with site, adult totals, sampling effort,
+      density in individuals per cm2 and per hectare, and site-scaled density.
 
 imported_files: []
 package_dependencies: []
@@ -31,8 +31,9 @@ usage_notes: |
   python3 analysis/animal/Luke_2018/preprocess_luke_2018_density.py
   Pit area = 3.14 * 6 * 6 = 113.04 cm2. Count only No..of.termites;
   juveniles are excluded and genus/Unknown counts must not be added again.
-  Scaling uses all points together. Constant density cannot be min-max scaled
-  and raises an error. The script does not update validation schemas.
+  Locations starting OG belong to maliau, OP to oil_palm, and the rest to safe.
+  Scaling uses each site's own minimum and maximum. Constant density within
+  a site raises an error. The script does not update validation schemas.
 ---
 """  # noqa: D205, D212, D400, D415
 
@@ -89,11 +90,27 @@ densities = {
     location: total / (pit_counts[location] * PIT_AREA_CM2)
     for location, total in totals.items()
 }
-# min max across all locations
-minimum = min(densities.values())
-maximum = max(densities.values())
-if minimum == maximum:
-    raise ValueError("Min-max scaling is undefined when all densities are equal.")
+sites: dict[str, str] = {}
+for location in densities:
+    if location.startswith("OG"):
+        sites[location] = "maliau"
+    elif location.startswith("OP"):
+        sites[location] = "oil_palm"
+    else:
+        sites[location] = "safe"
+
+site_minimums: dict[str, float] = {}
+site_maximums: dict[str, float] = {}
+for site in sorted(set(sites.values())):
+    site_densities = [
+        density for location, density in densities.items() if sites[location] == site
+    ]
+    site_minimums[site] = min(site_densities)
+    site_maximums[site] = max(site_densities)
+    if site_minimums[site] == site_maximums[site]:
+        raise ValueError(
+            f"Min-max scaling is undefined when all densities in {site} are equal."
+        )
 
 OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
 with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
@@ -101,6 +118,7 @@ with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
     writer.writerow(
         [
             "2nd.order.point",
+            "site",
             "Sum - No..of.termites",
             "Count - No..of.termites",
             "PitArea",
@@ -112,10 +130,14 @@ with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
     )
     for location in sorted(totals):
         density = densities[location]
+        site = sites[location]
+        minimum = site_minimums[site]
+        maximum = site_maximums[site]
 
         writer.writerow(
             [
                 location,
+                site,
                 totals[location],
                 pit_counts[location],
                 PIT_AREA_CM2,
