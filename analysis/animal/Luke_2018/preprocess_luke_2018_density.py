@@ -20,8 +20,8 @@ output_files:
   - name: luke_2018_termite_density.csv
     path: data/derived/animal/Luke_2018/
     description: |
-      One row per second-order point, with site, adult totals, sampling effort,
-      density in individuals per cm2 and per hectare, and site-scaled density.
+      One row per second-order point, with site, sampling date, adult totals,
+      sampling effort, density per cm2 and per hectare, and site-scaled density.
 
 package_dependencies: pathlib
 
@@ -32,11 +32,13 @@ usage_notes: |
   juveniles are excluded and genus/Unknown counts must not be added again.
   Locations starting OG belong to maliau, OP to oil_palm, and the rest to safe.
   Scaling uses each site's own minimum and maximum. Constant density within
-  a site raises an error. The script does not update validation schemas.
+  a site raises an error. Each location must have one sampling date.
+  The script does not update validation schemas.
 ---
 """  # noqa: D205, D212, D400, D415
 
 import csv
+from datetime import datetime
 from pathlib import Path
 
 # calcualte circular pit area with radius 6 cm, round up to 2 decimal places
@@ -48,6 +50,7 @@ OUTPUT_FILE = REPO_ROOT / "data/derived/animal/Luke_2018/luke_2018_termite_densi
 
 totals: dict[str, int] = {}
 pit_counts: dict[str, int] = {}
+sampling_dates: dict[str, str] = {}
 seen_pits: set[tuple[str, int]] = set()
 with INPUT_FILE.open(newline="", encoding="utf-8-sig") as source:
     metadata = csv.reader(source)
@@ -55,7 +58,7 @@ with INPUT_FILE.open(newline="", encoding="utf-8-sig") as source:
         if next(metadata, None) is None:
             raise ValueError("Input is missing metadata records and data header.")
     reader = csv.DictReader(source)
-    required = {"2nd.order.point", "Pit.number", "No..of.termites"}
+    required = {"2nd.order.point", "Pit.number", "No..of.termites", "Date"}
     if not required.issubset(reader.fieldnames or []):
         raise ValueError(f"Input must contain columns: {sorted(required)}")
     for row_number, row in enumerate(reader, start=11):
@@ -75,6 +78,17 @@ with INPUT_FILE.open(newline="", encoding="utf-8-sig") as source:
             )
         if (location, pit) in seen_pits:
             raise ValueError(f"Duplicate pit {pit} at second-order point {location}.")
+        try:
+            sampling_date = datetime.strptime(row["Date"], "%d/%m/%Y").strftime(
+                "%d/%m/%Y"
+            )
+        except (TypeError, ValueError) as error:
+            raise ValueError(
+                f"Invalid sampling date at record {row_number}."
+            ) from error
+        if location in sampling_dates and sampling_dates[location] != sampling_date:
+            raise ValueError(f"Multiple sampling dates at location {location}.")
+        sampling_dates[location] = sampling_date
         # Mark this pit as seen for the current location
         seen_pits.add((location, pit))
         # Calculate abundance- sum `No..of.termites` across pits at each location.
@@ -116,8 +130,9 @@ with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
     writer = csv.writer(destination)
     writer.writerow(
         [
-            "2nd.order.point",
+            "Location",
             "site",
+            "Date",
             "Sum - No..of.termites",
             "Count - No..of.termites",
             "PitArea",
@@ -137,6 +152,7 @@ with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
             [
                 location,
                 site,
+                sampling_dates[location],
                 totals[location],
                 pit_counts[location],
                 PIT_AREA_CM2,
