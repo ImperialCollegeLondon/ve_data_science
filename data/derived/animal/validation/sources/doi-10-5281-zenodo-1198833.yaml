@@ -30,7 +30,7 @@ datasets:
   preprocess_script: analysis/animal/Luke_2018/preprocess_luke_2018_density.py
   skip_rows: 0
   variables:
-    ScaledDensity:
+    scaled_density:
       # User-supplied placeholder; replace with the matching scaled model variable.
       var_canonical: detritivorous_soil_termites
       unit: '1'
@@ -38,12 +38,12 @@ datasets:
         Adult termite density min-max scaled to 0-1 across locations within
         Maliau. Dimensionless relative density, not individuals per unit area.
   dedup_key:
-  - locati
-  - Date
+  - location
+  - date
   coordinates:
-    match_data_column: 2nd.order.point
+    match_data_column: location
   temporal:
-    date_column: Date
+    date_column: date
     format: "%d/%m/%Y"
     timezone: Asia/Kuching
     precision: day

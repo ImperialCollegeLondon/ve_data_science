@@ -130,16 +130,16 @@ with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
     writer = csv.writer(destination)
     writer.writerow(
         [
-            "Location",
+            "location",
             "site",
-            "Date",
-            "Sum - No..of.termites",
-            "Count - No..of.termites",
-            "PitArea",
-            "TotalPitArea",
-            "Density(cm2)",
-            "Density(ha)",
-            "ScaledDensity",
+            "date",
+            "adult_termite_abundance",
+            "sum_pits",
+            "pit_area_cm2",
+            "total_pit_area_cm2",
+            "density_cm2",
+            "density_ha",
+            "scaled_density",
         ]
     )
     for location in sorted(totals):
