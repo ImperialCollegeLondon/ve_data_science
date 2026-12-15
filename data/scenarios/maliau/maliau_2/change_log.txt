@@ -1,5 +1,25 @@
 # Change log of maliau_2 scenario input data and config
 
+2026-12-15
+- Module: Animal
+- Author: Siti Nor Baizurah
+- Files changed:
+  - data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level3.csv
+  - data/scenarios/maliau/maliau_2/config/main/animal_config.toml
+- Changes made:
+  - Replaced the config path, now pointing to level 3. 
+  - Replaced the older Maliau Level 3 FG table with a revised, trimmed version
+    (v1, 4 FGs): herbivorous_leaf_insects, insectivorous_birds,
+    omnivorous_mammals, detritivorous_termites.
+  - Aim: a minimal Level 3 (Rob's 4-FG spec) to get VE running first,
+    before building up to the full revised Level 3 in stages.
+  - FGs taken from the full revised Level 3 table (SAFE traits and masses,
+    Sohlström et al. 2018 for invertebrates). 
+- Remarks: 
+- References:
+  - Sohlström et al. 2018, Ecol. Evol. 8:12737, doi:10.1002/ece3.4702
+  - SAFE TraitMatrix
+
 2026-11-27
 - Module: Animal
 - Author: Siti Nor Baizurah
