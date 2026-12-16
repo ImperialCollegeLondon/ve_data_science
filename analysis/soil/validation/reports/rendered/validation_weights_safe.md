@@ -206,7 +206,7 @@ if (identical(saved_portfolio$signature, profile_signature())) {
 ```
 
 ```text
-Reusing gazetteer portfolio: C:/Users/User/Documents/ve_data_science/data/derived/validation/gazetteer_portfolio.rds 
+Reusing gazetteer portfolio: C:/Users/User/Documents/ve_data_science/data/derived/validation/gazetteer_portfolio.rds
 ```
 
 ``` r
@@ -419,9 +419,9 @@ $mean_gower_distance
  5 Equal           Unmatched      2298        0.0765          0.0765
  6 HFP x10         Forest          370        0.0150          0.0150
  7 HFP x10         Logged forest  1824        0.0816          0.0816
- 8 HFP x10         Oil palm        633        0.111           0.111 
+ 8 HFP x10         Oil palm        633        0.111           0.111
  9 HFP x10         Overall        5125        0.0892          0.0892
-10 HFP x10         Unmatched      2298        0.101           0.101 
+10 HFP x10         Unmatched      2298        0.101           0.101
 ```
 
 ```text
@@ -516,12 +516,12 @@ $oil_palm_covariate_contributions
 # A tibble: 8 × 4
   weight_scenario covariate        mean_normalized_dist…¹ mean_weighted_contri…²
   <fct>           <chr>                             <dbl>                  <dbl>
-1 Equal           elevation_mean                   0.0735                0.0184 
-2 Equal           humanfootprint_…                 0.129                 0.0323 
-3 Equal           soc_0_5cm_mean_…                 0.0518                0.0130 
+1 Equal           elevation_mean                   0.0735                0.0184
+2 Equal           humanfootprint_…                 0.129                 0.0323
+3 Equal           soc_0_5cm_mean_…                 0.0518                0.0130
 4 Equal           worldclim_prec_…                 0.0213                0.00531
 5 HFP x10         elevation_mean                   0.0735                0.00565
-6 HFP x10         humanfootprint_…                 0.129                 0.0995 
+6 HFP x10         humanfootprint_…                 0.129                 0.0995
 7 HFP x10         soc_0_5cm_mean_…                 0.0518                0.00399
 8 HFP x10         worldclim_prec_…                 0.0213                0.00163
 # ℹ abbreviated names: ¹​mean_normalized_distance, ²​mean_weighted_contribution
@@ -672,7 +672,7 @@ range_table
 # A tibble: 5 × 9
   range_scenario elevation_mean_lower humanfootprint_mean_lower
   <chr>                         <dbl>                     <dbl>
-1 Current                           0                       0  
+1 Current                           0                       0
 2 HFP 5-95%                         0                       0.5
 3 HFP 10-90%                        0                       0.8
 4 All 5-95%                         0                       0.5
@@ -696,13 +696,13 @@ $forest_oil_palm_separation
  1 Current        Equal            0.976      0.940                0.0363
  2 Current        HFP x10          0.990      0.908                0.0820
  3 HFP 5-95%      Equal            0.976      0.922                0.0541
- 4 HFP 5-95%      HFP x10          0.989      0.854                0.135 
+ 4 HFP 5-95%      HFP x10          0.989      0.854                0.135
  5 HFP 10-90%     Equal            0.975      0.896                0.0796
- 6 HFP 10-90%     HFP x10          0.987      0.783                0.205 
+ 6 HFP 10-90%     HFP x10          0.987      0.783                0.205
  7 All 5-95%      Equal            0.969      0.911                0.0579
- 8 All 5-95%      HFP x10          0.986      0.851                0.136 
+ 8 All 5-95%      HFP x10          0.986      0.851                0.136
  9 All 10-90%     Equal            0.958      0.872                0.0865
-10 All 10-90%     HFP x10          0.980      0.774                0.206 
+10 All 10-90%     HFP x10          0.980      0.774                0.206
 ```
 
 ```text
@@ -711,15 +711,15 @@ $oil_palm_sites
    range_scenario weight_scenario mean_distance_OP1 mean_distance_OP2
    <fct>          <fct>                       <dbl>             <dbl>
  1 Current        Equal                      0.0543            0.0782
- 2 Current        HFP x10                    0.0848            0.109 
+ 2 Current        HFP x10                    0.0848            0.109
  3 HFP 5-95%      Equal                      0.0711            0.0991
- 4 HFP 5-95%      HFP x10                    0.137             0.173 
- 5 HFP 10-90%     Equal                      0.0933            0.127 
- 6 HFP 10-90%     HFP x10                    0.205             0.258 
- 7 All 5-95%      Equal                      0.0807            0.112 
- 8 All 5-95%      HFP x10                    0.140             0.177 
- 9 All 10-90%     Equal                      0.117             0.159 
-10 All 10-90%     HFP x10                    0.212             0.268 
+ 4 HFP 5-95%      HFP x10                    0.137             0.173
+ 5 HFP 10-90%     Equal                      0.0933            0.127
+ 6 HFP 10-90%     HFP x10                    0.205             0.258
+ 7 All 5-95%      Equal                      0.0807            0.112
+ 8 All 5-95%      HFP x10                    0.140             0.177
+ 9 All 10-90%     Equal                      0.117             0.159
+10 All 10-90%     HFP x10                    0.212             0.268
 # ℹ 4 more variables: mean_distance_OP3 <dbl>, median_weight_OP1 <dbl>,
 #   median_weight_OP2 <dbl>, median_weight_OP3 <dbl>
 ```
