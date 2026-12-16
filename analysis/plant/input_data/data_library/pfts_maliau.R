@@ -2,17 +2,13 @@
 #| title: pfts_maliau
 #|
 #| description: |
-#|     This script assigns plant functional types (pfts) to taxa in the SAFE
-#|     tree census dataset and exports a curated lookup table for downstream
-#|     plant-input workflows.
+#|   Assigns plant functional types (PFTs) to taxa in the SAFE 2011-2020 tree
+#|   census and exports a curated taxon-PFT lookup table for the plant data
+#|   library.
 #|
-#|     Classification is applied in two stages. First, broad genus-level rules
-#|     define initial pft assignments. Second, species-level rules add or
-#|     override assignments for taxa that require finer resolution from
-#|     literature sources.
-#|
-#|     The final output is a CSV file containing pft_name plus taxonomic fields
-#|     (taxa_name, taxa_level, species, genus and family).
+#|   Initial PFT assignments use genus-level rules. Species-level literature
+#|   classifications then override or refine selected taxa. The output contains
+#|   PFT, taxon name, taxonomic level and species, genus and family fields.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -26,26 +22,23 @@
 #|   - name: tree_census_11_20.xlsx
 #|     path: data/primary/plant/tree_census
 #|     description: |
-#|       https://doi.org/10.5281/zenodo.14882506
-#|       Tree census data from the SAFE Project 2011–2020.
-#|       Data includes measurements of DBH and estimates of tree height for
-#|       all stems, fruiting and flowering estimates, estimates of epiphyte
-#|       and liana cover, and taxonomic IDs.
+#|       SAFE Project tree-census data for 2011-2020. This file provides taxon
+#|       names and classifications for taxa from old-growth and selectively
+#|       logged plots. Source: https://doi.org/10.5281/zenodo.14882506
 #|
 #| output_files:
 #|   - name: pfts_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       A CSV file containing the plant functional type classification for taxa
-#|       in the tree census. The file contains pft_name, taxa_name, taxa_level,
-#|       species, genus and family columns linking each taxon to its assigned
-#|       plant functional type (PFT).
+#|       Taxon-PFT lookup table linking each classified census taxon to its PFT
+#|       and the finest available taxonomic names and levels.
 #|     variables:
 #|       - name: pft_name
 #|         type: character
 #|         units: dimensionless
 #|         description: |
-#|           The name of the plant functional type (pft) a species is assigned to.
+#|           Plant functional type assigned to the taxon: emergent, overstory,
+#|           understory or pioneer.
 #|         references:
 #|           - citation: "Kohler and Huth (1998)"
 #|             doi: "https://doi.org/10.1016/S0304-3800(98)00066-0"
@@ -108,7 +101,7 @@
 #|         type: character
 #|         units: dimensionless
 #|         description: |
-#|           Taxonomic info to finest resolution available.
+#|           Census taxon name at the finest taxonomic resolution available.
 #|         references:
 #|           - citation: "Svátek et al. (2025)"
 #|             doi: "https://doi.org/10.5281/zenodo.14882506"
@@ -123,7 +116,7 @@
 #|         type: character
 #|         units: dimensionless
 #|         description: |
-#|           Taxonomic level identified to.
+#|           Taxonomic level used for the taxa_name field, such as species or genus.
 #|         references:
 #|           - citation: "Svátek et al. (2025)"
 #|             doi: "https://doi.org/10.5281/zenodo.14882506"
@@ -138,7 +131,7 @@
 #|         type: character
 #|         units: dimensionless
 #|         description: |
-#|           Species level ID.
+#|           Species epithet or species-level taxon identifier.
 #|         references:
 #|           - citation: "Svátek et al. (2025)"
 #|             doi: "https://doi.org/10.5281/zenodo.14882506"
@@ -153,7 +146,7 @@
 #|         type: character
 #|         units: dimensionless
 #|         description: |
-#|           Genus level ID.
+#|           Genus-level taxon identifier.
 #|         references:
 #|           - citation: "Svátek et al. (2025)"
 #|             doi: "https://doi.org/10.5281/zenodo.14882506"
@@ -168,7 +161,7 @@
 #|         type: character
 #|         units: dimensionless
 #|         description: |
-#|           Family level ID.
+#|           Family-level taxon identifier.
 #|         references:
 #|           - citation: "Svátek et al. (2025)"
 #|             doi: "https://doi.org/10.5281/zenodo.14882506"
@@ -184,8 +177,10 @@
 #|     - readxl
 #|
 #| usage_notes: |
-#|   The pft species classification represents both old-growth and (selectively)
-#|   logged plots.
+#|   Run this script directly or through master_data_library.R from this script's
+#|   directory because input and output paths are relative. Taxa without a PFT
+#|   assignment are excluded from the output. This classification applies to
+#|   taxa observed in old-growth and selectively logged plots.
 #| ---
 
 # Load packages

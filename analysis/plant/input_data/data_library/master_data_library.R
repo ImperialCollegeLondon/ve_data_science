@@ -2,12 +2,14 @@
 #| title: master_data_library
 #|
 #| description: |
-#|     This is the master script for the plant data library.
-#|     It runs all individual data library scripts sequentially and generates
-#|     the full set of plant input data files for the data library.
-#|     Each individual script is self-contained and can also be run independently.
-#|     In addition, this script generates a metadata catalogue summarising the
-#|     metadata from all scripts in the data library workflow.
+#|   Master orchestrator for the plant data-library workflow. It runs the
+#|   individual PFT, trait, stoichiometry, subcanopy and cohort scripts in
+#|   dependency order and then generates the combined data-library metadata
+#|   catalogue.
+#|
+#|   Running this script regenerates the reusable plant CSV inputs used by
+#|   Maliau scenario-generation workflows. Individual library scripts may also
+#|   be run directly when only one output needs updating.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -30,18 +32,20 @@
 #|   - name: master_data_library_metadata.yml
 #|     path: analysis/plant/input_data/metadata
 #|     description: |
-#|       This YAML file contains the combined metadata from all scripts listed
-#|       in master_data_library.R.
+#|       Combined metadata catalogue for the plant data-library scripts, including
+#|       script order and each script's descriptions, input files, output files
+#|       and usage notes.
 #|
 #| package_dependencies:
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run this script to regenerate all plant input data files.
-#|   To update a single file, run the individual script directly.
-#|   When adding a new script to the data library, add it to the scripts
-#|   section above in the correct order. The scripts are run in the order they
-#|   appear in that list.
+#|   Run this script from its own directory to regenerate all plant data-library
+#|   CSV files and the combined metadata catalogue. The scripts must run in the
+#|   listed order: PFT classification feeds T-model and maximum-height outputs;
+#|   stoichiometry and subcanopy outputs feed later plant parameter workflows;
+#|   and cohort generation follows the PFT and height classification. To update
+#|   only one output, run the corresponding individual script directly.
 #| ---
 
 # ==============================================================================

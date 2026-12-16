@@ -1,21 +1,17 @@
 title: master_data_library_metadata
 generated_by: analysis/plant/input_data/data_library/master_data_library.R
-generated_on: '2026-10-21'
+generated_on: '2026-12-16'
 scripts:
 - script_path: pfts_maliau.R
   title: pfts_maliau
   description: |
-    This script assigns plant functional types (pfts) to taxa in the SAFE
-    tree census dataset and exports a curated lookup table for downstream
-    plant-input workflows.
+    Assigns plant functional types (PFTs) to taxa in the SAFE 2011-2020 tree
+    census and exports a curated taxon-PFT lookup table for the plant data
+    library.
 
-    Classification is applied in two stages. First, broad genus-level rules
-    define initial pft assignments. Second, species-level rules add or
-    override assignments for taxa that require finer resolution from
-    literature sources.
-
-    The final output is a CSV file containing pft_name plus taxonomic fields
-    (taxa_name, taxa_level, species, genus and family).
+    Initial PFT assignments use genus-level rules. Species-level literature
+    classifications then override or refine selected taxa. The output contains
+    PFT, taxon name, taxonomic level and species, genus and family fields.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -23,25 +19,22 @@ scripts:
   - name: tree_census_11_20.xlsx
     path: data/primary/plant/tree_census
     description: |
-      https://doi.org/10.5281/zenodo.14882506
-      Tree census data from the SAFE Project 2011–2020.
-      Data includes measurements of DBH and estimates of tree height for
-      all stems, fruiting and flowering estimates, estimates of epiphyte
-      and liana cover, and taxonomic IDs.
+      SAFE Project tree-census data for 2011-2020. This file provides taxon
+      names and classifications for taxa from old-growth and selectively
+      logged plots. Source: https://doi.org/10.5281/zenodo.14882506
   output_files:
   - name: pfts_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file containing the plant functional type classification for taxa
-      in the tree census. The file contains pft_name, taxa_name, taxa_level,
-      species, genus and family columns linking each taxon to its assigned
-      plant functional type (PFT).
+      Taxon-PFT lookup table linking each classified census taxon to its PFT
+      and the finest available taxonomic names and levels.
     variables:
     - name: pft_name
       type: character
       units: dimensionless
       description: |
-        The name of the plant functional type (pft) a species is assigned to.
+        Plant functional type assigned to the taxon: emergent, overstory,
+        understory or pioneer.
       references:
       - citation: Kohler and Huth (1998)
         doi: https://doi.org/10.1016/S0304-3800(98)00066-0
@@ -104,7 +97,7 @@ scripts:
       type: character
       units: dimensionless
       description: |
-        Taxonomic info to finest resolution available.
+        Census taxon name at the finest taxonomic resolution available.
       references:
       - citation: Svátek et al. (2025)
         doi: https://doi.org/10.5281/zenodo.14882506
@@ -119,7 +112,7 @@ scripts:
       type: character
       units: dimensionless
       description: |
-        Taxonomic level identified to.
+        Taxonomic level used for the taxa_name field, such as species or genus.
       references:
       - citation: Svátek et al. (2025)
         doi: https://doi.org/10.5281/zenodo.14882506
@@ -134,7 +127,7 @@ scripts:
       type: character
       units: dimensionless
       description: |
-        Species level ID.
+        Species epithet or species-level taxon identifier.
       references:
       - citation: Svátek et al. (2025)
         doi: https://doi.org/10.5281/zenodo.14882506
@@ -149,7 +142,7 @@ scripts:
       type: character
       units: dimensionless
       description: |
-        Genus level ID.
+        Genus-level taxon identifier.
       references:
       - citation: Svátek et al. (2025)
         doi: https://doi.org/10.5281/zenodo.14882506
@@ -164,7 +157,7 @@ scripts:
       type: character
       units: dimensionless
       description: |
-        Family level ID.
+        Family-level taxon identifier.
       references:
       - citation: Svátek et al. (2025)
         doi: https://doi.org/10.5281/zenodo.14882506
@@ -177,21 +170,22 @@ scripts:
       assumptions: ~
   package_dependencies: readxl
   usage_notes: |
-    The pft species classification represents both old-growth and (selectively)
-    logged plots.
+    Run this script directly or through master_data_library.R from this script's
+    directory because input and output paths are relative. Taxa without a PFT
+    assignment are excluded from the output. This classification applies to
+    taxa observed in old-growth and selectively logged plots.
 - script_path: t_model_maliau.R
   title: t_model_maliau
   description: |
-    This script calculates PFT-level values for the Virtual Ecosystem plant
-    T model using tree census and functional-trait data from Maliau and the
-    SAFE Project. Taxa are linked to their PFT using the pfts_maliau output,
-    and PFT-specific height-diameter and crown-area relationships are fitted
-    from the 2011 census data.
+    Builds PFT-level parameters for the Virtual Ecosystem plant T model by
+    combining SAFE census and trait data with literature-based constants.
+    Census taxa are linked to PFTs from pfts_maliau, and 2011 height-diameter
+    and crown-area relationships are fitted for each PFT.
 
-    The output combines fitted parameters with trait-derived and literature-
-    based plant parameters, including wood density, specific leaf area,
-    turnover, respiration, root allocation, mortality, recruitment, and
-    propagule supply values.
+    The output combines fitted structural parameters with wood density,
+    specific leaf area, turnover, respiration, allocation, mortality,
+    recruitment and propagule-supply values. It is the main PFT parameter
+    table used by later plant data-library workflows.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -199,18 +193,14 @@ scripts:
   - name: tree_census_11_20.xlsx
     path: data/primary/plant/tree_census
     description: |
+      SAFE Project tree-census data from 2011-2020. This script uses 2011
+      DBH, height and crown measurements for PFT model fitting. Source:
       https://doi.org/10.5281/zenodo.14882506
-      Tree census data from the SAFE Project 2011–2020.
-      Data includes measurements of DBH and estimates of tree height for
-      all stems, fruiting and flowering estimates, estimates of epiphyte
-      and liana cover, and taxonomic IDs.
   - name: pfts_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file containing the plant functional type classification for taxa
-      in the tree census. The file contains pft_name, taxa_name, taxa_level,
-      species, genus and family columns linking each taxon to its assigned
-      plant functional type (PFT).
+      Taxon-PFT lookup linking census taxa to emergent, overstory, understory
+      or pioneer PFT assignments.
   - name: inagawa_nutrients_wood_density.xlsx
     path: data/primary/plant/traits_data
     description: |
@@ -227,7 +217,8 @@ scripts:
   - name: t_model_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file listing T-model parameters by pft.
+      PFT-level T-model parameter table used by downstream plant input
+      workflows to define plant structure and process parameters.
     variables:
     - name: pft_name
       type: character
@@ -643,21 +634,20 @@ scripts:
   - ggplot2
   - stringr
   usage_notes: |
-    Run from this script's directory because input and output paths are
-    relative. The script uses the 2011 census measurements available in the
-    SAFE Project tree census and combines them with trait and literature data.
-    Several parameters are applied uniformly across PFTs where the available
-    data do not support PFT-specific estimates. The output is a data-library
-    input for downstream plant model configuration.
+    Run this script directly or through master_data_library.R from this
+    script's directory because input and output paths are relative. It depends
+    on pfts_maliau.csv and should run after that PFT lookup has been generated.
+    Several literature-based parameters are applied uniformly across PFTs where
+    the available data do not support PFT-specific estimates.
 - script_path: pfts_maximum_height_maliau.R
   title: pfts_maximum_height_maliau
   description: |
-    This script assigns plant functional types (pfts) to the remaining taxa
-    in the SAFE tree census dataset that were not assigned a PFT in
-    pfts_maliau. These remaining taxa are classified based on their maximum
-    height relative to the pft maximum height.
-    The output of this script combines the base pft classification with the
-    additional maximum-height-based assignments.
+    Assigns PFTs to SAFE census taxa that were not classified by
+    pfts_maliau. It estimates maximum height for each taxon and uses the
+    overstory and understory maximum-height thresholds from t_model_maliau
+    to classify unassigned taxa. Species with a PFT assigned by
+    pfts_maliau retain that classification, and pioneer taxa are not
+    reassigned.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -665,176 +655,105 @@ scripts:
   - name: tree_census_11_20.xlsx
     path: data/primary/plant/tree_census
     description: |
+      SAFE Project tree-census data from 2011-2020. This script uses 2011
+      heights and DBH values to estimate taxon maximum heights. Source:
       https://doi.org/10.5281/zenodo.14882506
-      Tree census data from the SAFE Project 2011–2020.
-      Data includes measurements of DBH and estimates of tree height for
-      all stems, fruiting and flowering estimates, estimates of epiphyte
-      and liana cover, and taxonomic IDs.
   - name: pfts_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file containing the plant functional type classification for taxa
-      in the tree census. The file contains pft_name, taxa_name, taxa_level,
-      species, genus and family columns linking each taxon to its assigned
-      plant functional type (PFT).
+      Base taxon-PFT lookup generated by pfts_maliau. It supplies existing
+      emergent, overstory, understory and pioneer assignments.
   - name: t_model_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file listing T-model parameters by pft.
+      T-model parameters for each PFT, including the maximum-height thresholds
+      used to classify unassigned taxa.
   output_files:
   - name: pfts_maximum_height_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file containing an updated list of taxa and their respective
-      pft. It contains both the base pft classification from pfts_maliau and
-      additional assignments for previously unclassified taxa based on their
-      maximum height relative to pft maximum height thresholds. Taxon maximum
-      height is also included in the output file.
+      Final taxon-PFT lookup for the data library. It combines the base PFT
+      classification with maximum-height-based assignments and includes the
+      estimated maximum height used for each species or genus.
     variables:
     - name: pft_name_h_max_taxa
       type: character
       units: dimensionless
       description: |
-        The name of the plant functional type (pft) a species is assigned to.
-      references:
-      - citation: Svátek et al. (2025)
-        doi: https://doi.org/10.5281/zenodo.14882506
-        url: https://zenodo.org/records/14882506
-        origin: SAFE Project, Sabah, Malaysia
-        biome: tropical
-        vegetation_type: lowland tropical rain forest
-        site_condition: old-growth and selectively logged
-        date: 2011-2020
-      assumptions: Remaining taxa are assigned a pft based on pft maximum height,
-        using 2011 data across all plots.
+        Final PFT assignment for the taxon, combining the base
+        classification with maximum-height-based assignments.
+      assumptions: |
+        Taxon maximum height above the overstory threshold is assigned to
+        emergent; below the overstory threshold and above the understory
+        threshold is assigned to overstory; below the understory threshold
+        is assigned to understory. Pioneer and existing PFT assignments are
+        retained.
     - name: pft_name
       type: character
       units: dimensionless
       description: |
-        Plant functional type name.
-      references:
-      - citation: pfts_maliau.csv
-        doi: ~
-        url: ~
-        origin: ~
-        biome: ~
-        vegetation_type: ~
-        site_condition: ~
-        date: ~
-      assumptions: |
-        PFT names are inherited from pfts_maliau.csv and identify the plant
-        functional type associated with each output record.
+        Base PFT assignment inherited from pfts_maliau.
     - name: taxa_name
       type: character
       units: dimensionless
       description: |
-        Taxonomic info to finest resolution available.
-      references:
-      - citation: Svátek et al. (2025)
-        doi: https://doi.org/10.5281/zenodo.14882506
-        url: https://zenodo.org/records/14882506
-        origin: SAFE Project, Sabah, Malaysia
-        biome: tropical
-        vegetation_type: lowland tropical rain forest
-        site_condition: old-growth and selectively logged
-        date: 2011-2020
-      assumptions: ~
+        Taxon name at the finest taxonomic level available.
     - name: taxa_level
       type: character
       units: dimensionless
       description: |
-        Taxonomic level identified to.
-      references:
-      - citation: Svátek et al. (2025)
-        doi: https://doi.org/10.5281/zenodo.14882506
-        url: https://zenodo.org/records/14882506
-        origin: SAFE Project, Sabah, Malaysia
-        biome: tropical
-        vegetation_type: lowland tropical rain forest
-        site_condition: old-growth and selectively logged
-        date: 2011-2020
-      assumptions: ~
+        Taxonomic level used for taxa_name: species or genus.
     - name: species
       type: character
       units: dimensionless
-      description: |
-        Species level ID.
-      references:
-      - citation: Svátek et al. (2025)
-        doi: https://doi.org/10.5281/zenodo.14882506
-        url: https://zenodo.org/records/14882506
-        origin: SAFE Project, Sabah, Malaysia
-        biome: tropical
-        vegetation_type: lowland tropical rain forest
-        site_condition: old-growth and selectively logged
-        date: 2011-2020
-      assumptions: ~
+      description: Species epithet or species-level taxon identifier.
     - name: genus
       type: character
       units: dimensionless
-      description: |
-        Genus level ID.
-      references:
-      - citation: Svátek et al. (2025)
-        doi: https://doi.org/10.5281/zenodo.14882506
-        url: https://zenodo.org/records/14882506
-        origin: SAFE Project, Sabah, Malaysia
-        biome: tropical
-        vegetation_type: lowland tropical rain forest
-        site_condition: old-growth and selectively logged
-        date: 2011-2020
-      assumptions: ~
+      description: Genus-level taxon identifier.
     - name: family
       type: character
       units: dimensionless
-      description: |
-        Family level ID.
-      references:
-      - citation: Svátek et al. (2025)
-        doi: https://doi.org/10.5281/zenodo.14882506
-        url: https://zenodo.org/records/14882506
-        origin: SAFE Project, Sabah, Malaysia
-        biome: tropical
-        vegetation_type: lowland tropical rain forest
-        site_condition: old-growth and selectively logged
-        date: 2011-2020
-      assumptions: ~
+      description: Family-level taxon identifier.
     - name: h_max_taxa
       type: numeric
       units: m
       description: |
-        Estimated maximum height for each taxa.
+        Maximum observed 2011 height for the taxon. For species-level
+        records, this is the tallest individual of that species; for
+        genus-level records, it is the tallest individual of that genus.
       references:
       - citation: Svátek et al. (2025)
         doi: https://doi.org/10.5281/zenodo.14882506
         url: https://zenodo.org/records/14882506
         origin: SAFE Project, Sabah, Malaysia
         biome: tropical
-        vegetation_type: lowland tropical rain forest
+        vegetation_type: lowland tropical rainforest
         site_condition: old-growth and selectively logged
-        date: 2011-2020
-      assumptions: Maximum height is taken as the tallest observed individual per
-        taxa, using 2011 data across all plots.
+        date: '2011'
   package_dependencies:
   - readxl
   - dplyr
   - ggplot2
   - tidyr
   usage_notes: |
-    This script is intended to run after pfts_maliau and t_model_maliau have
-    generated the base pft classification and T model parameters.
+    Run this script directly or through master_data_library.R from this
+    script's directory because input and output paths are relative. It depends
+    on pfts_maliau.csv and t_model_maliau.csv and should run after those files
+    have been generated. Records with no estimated height or no final PFT
+    assignment are excluded from the output.
 - script_path: stoichiometry_maliau.R
   title: stoichiometry_maliau
   description: |
-    This script focuses on collecting stoichiometric ratios and lignin content
-    for each of the biomass pools in the plant model: leaves, sapwood, roots
-    and reproductive tissue, which consists of propagules (fruits/seeds) and
-    non-propagules (flowers).
-    The script works with multiple datasets and calculates the ratios at PFT
-    level where possible. Species are linked to their PFT using the output of
-    the PFT classification script in the plant input data library workflow.
-    If PFT-specific values are not available, values for tropical rain forests
-    in Sabah are used.
+    Builds PFT-level stoichiometric ratios and lignin fractions for Virtual
+    Ecosystem plant biomass pools, including stem, foliage, senesced leaves,
+    reproductive tissue and fine roots. It combines species and trait data,
+    links taxa to PFTs and calculates PFT-specific values where data allow.
+
+    Where PFT-specific measurements are unavailable, the script uses literature
+    values or proxy relationships. The output retains comparison fields for
+    reproductive and fine-root tissue values that are currently not all used
+    by downstream model inputs.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -842,27 +761,25 @@ scripts:
   - name: pfts_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file containing the plant functional type classification for taxa
-      in the tree census. The file contains pft_name, taxa_name, taxa_level,
-      species, genus and family columns linking each taxon to its assigned
-      plant functional type (PFT).
+      Taxon-PFT lookup linking census and trait taxa to PFT assignments.
   - name: inagawa_nutrients_wood_density.xlsx
     path: data/primary/plant/traits_data
     description: |
+      Nutrient and wood-density measurements for Bornean tree species.
+      Used for stem sapwood C:N and C:P ratios. Source:
       https://doi.org/10.5281/zenodo.8158811
-      Nutrients and wood density in coarse root, trunk and branches in
-      Bornean tree species.
   - name: both_tree_functional_traits.xlsx
     path: data/primary/plant/traits_data
     description: |
-      https://doi.org/10.5281/zenodo.3247631
-      Functional traits of tree species in old-growth and selectively
-      logged forest.
+      Functional traits for trees in old-growth and selectively logged
+      forests. Used for PFT-specific foliage stoichiometry and lignin.
+      Source: https://doi.org/10.5281/zenodo.3247631
   - name: kitayama_2015_element_concentrations_of_litter_fractions.xlsx
     path: data/primary/plant/traits_data
     description: |
+      Element concentrations of litter fractions on Mount Kinabalu.
+      Used as a comparison for reproductive-organ stoichiometry. Source:
       https://doi.org/10.1111/1365-2745.12379
-      Element concentrations of litter fractions.
   output_files:
   - name: stoichiometry_maliau.csv
     path: data/derived/plant/input_data/data_library
@@ -1295,16 +1212,22 @@ scripts:
   - ggplot2
   - stringr
   usage_notes: |
-    Run from this script's directory because input and output paths are
-    relative. The output contains PFT-level stoichiometric ratios and lignin
-    parameters derived from multiple datasets. Where PFT-specific observations
-    are unavailable, literature values or proxy relationships are used.
+    Run this script directly or through master_data_library.R from this
+    script's directory because input and output paths are relative. It depends
+    on pfts_maliau.csv and should run after that PFT lookup has been generated.
+    Stem and foliage values are species- or PFT-derived where possible; several
+    reproductive and fine-root values use literature proxies or are retained
+    for comparison rather than direct PFT inference.
 - script_path: subcanopy_maliau.R
   title: subcanopy_maliau
   description: |
-    This script derives subcanopy vegetation and seedbank parameters for
-    Maliau. It combines plot-level and species-level measurements from the
-    SAFE Project with literature-based stoichiometric and turnover proxies.
+    Builds subcanopy vegetation and seedbank parameters for Maliau. It combines
+    SAFE plot and species measurements with literature-derived physiology,
+    stoichiometry and turnover proxies.
+
+    The script writes a general parameter table and a plot-level biomass table.
+    The general table supplies subcanopy constants for model configuration,
+    while the plot-level table supports spatial prediction in scenario scripts.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -1312,23 +1235,23 @@ scripts:
   - name: dobert_2019_plot_species_trait_data.xlsx
     path: data/primary/plant/traits_data
     description: |
+      SAFE plot, species and trait data for subcanopy vegetation, including
+      growth form, biomass, leaf area and plot measurements. Used to estimate
+      subcanopy carbon mass and SLA. Source:
       https://doi.org/10.5281/zenodo.2536270
-      Plot, species and trait data for subcanopy vegetation measured across
-      Maliau and the SAFE project.
   - name: stoichiometry_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      This CSV file contains PFT-level stoichiometric ratios and lignin
-      fractions for plant biomass pools, including sapwood, foliage,
-      senesced leaves, reproductive tissue, fruits, flowers, and fine roots.
-      Where PFT-specific measurements are unavailable, literature-derived
-      proxy values are used.
+      PFT-level plant stoichiometry and lignin values. Fruit, seed and
+      reproductive-tissue values are used as proxies for seedbank C:N, C:P
+      and lignin where seedbank-specific measurements are unavailable.
   output_files:
   - name: subcanopy_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      This CSV file contains the subcanopy parameters used as plant model
-      constants in the plant input data library workflow.
+      Subcanopy vegetation and seedbank parameters used as Maliau plant model
+      constants. Includes biomass, leaf area, allocation, turnover,
+      respiration, stoichiometry and lignin fields.
     variables:
     - name: subcanopy_vegetation_c
       type: numeric
@@ -1656,8 +1579,8 @@ scripts:
   - name: dobert_subcanopy_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      This CSV file contains the subcanopy vegetation and seedbank carbon mass
-      at plot level. The file is used for spatial predictions in the scenario
+      Mean and plot-level subcanopy vegetation and seedbank carbon mass derived
+      from SAFE field measurements. Used for spatial prediction in scenario
       scripts.
     variables:
     - name: plot_code
@@ -1753,17 +1676,24 @@ scripts:
         using a reproductive allocation and seedbank fraction.
   package_dependencies: readxl
   usage_notes: |
-    Run from this script's directory because input and output paths are
-    relative. The script uses selected non-tree growth forms from the SAFE
-    Project to estimate subcanopy biomass and applies literature-derived
-    proxies where direct subcanopy measurements are unavailable.
+    Run this script directly or through master_data_library.R from this
+    script's directory because input and output paths are relative. It depends
+    on stoichiometry_maliau.csv and should run after that file has been
+    generated. SAFE data provide subcanopy biomass and SLA; physiology and
+    seedbank values rely on literature proxies where direct measurements are
+    unavailable.
 - script_path: reproduction_maliau.R
   title: reproduction_maliau
   description: |
-    This script calculates the ratios needed to derive reproductive tissue
-    carbon mass from foliage carbon mass. It also calculates the ratios used
-    to separate reproductive tissue carbon mass into propagule
-    (fruits/seeds) and non-propagule (flowers) carbon mass.
+    Compares alternative approaches for estimating reproductive allocation and
+    for separating reproductive tissue between propagules (fruits/seeds) and
+    non-propagules (flowers). It derives carbon-corrected reproductive-to-leaf
+    ratios from SAFE and literature datasets and records propagule allocation
+    estimates for later selection.
+
+    The output is a row-based comparison table rather than a single adopted
+    parameter set. Downstream workflows must select a row by variable, approach
+    and source, because the script intentionally retains several alternatives.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -1771,22 +1701,22 @@ scripts:
   - name: SAFE_CarbonBalanceComponents.xlsx
     path: data/primary/plant/carbon_balance_components
     description: |
+      SAFE carbon-balance components for 11 plots spanning old-growth and
+      selectively logged forest. Used for reproductive and leaf litterfall
+      productivity and carbon-corrected reproductive-to-leaf ratios. Source:
       https://doi.org/10.5281/zenodo.7307449
-      Measured components of total carbon budget at the SAFE project.
-      Values with standard errors for each 1-ha carbon plots for 11 plots
-      investigated across a logging gradient from unlogged old-growth to
-      heavily logged.
   - name: both_tree_functional_traits.xlsx
     path: data/primary/plant/traits_data
     description: |
+      Functional traits for trees in old-growth and selectively logged forest,
+      used to apply plot-appropriate leaf carbon percentages. Source:
       https://doi.org/10.5281/zenodo.3247631
-      Functional traits of tree species in old-growth and selectively
-      logged forest.
   - name: kitayama_2015_element_concentrations_of_litter_fractions.xlsx
     path: data/primary/plant/traits_data
     description: |
-      https://doi.org/10.1111/1365-2745.12379
-      Element concentrations of litter fractions.
+      Element concentrations and litter carbon fractions from Mount Kinabalu,
+      used for reproductive-organ carbon correction and comparison of allocation
+      approaches. Source: https://doi.org/10.1111/1365-2745.12379
   output_files:
   - name: reproduction_maliau.csv
     path: data/derived/plant/input_data/data_library
@@ -1884,23 +1814,22 @@ scripts:
   - dplyr
   - ggplot2
   usage_notes: |
-    Run from this script's directory because input and output paths are
-    relative. The output deliberately retains multiple approaches and sources
-    for reproductive allocation and propagule separation; downstream workflows
-    should select the appropriate row using the variable, approach, and source
-    columns.
+    Run this script directly or through master_data_library.R from this
+    script's directory because input and output paths are relative. Select one
+    row using the variable, approach and source columns before treating the
+    result as an adopted parameter. The script does not rank or reconcile the
+    alternative estimates.
 - script_path: pft_cohort_data_maliau.R
   title: pft_cohort_data_maliau
   description: |
-    Creates plot-level and regional mean plant functional type (PFT) cohort
-    distributions from the 2011 SAFE Project Old Growth (OG1, OG2, and OG3)
-    tree census plots at Maliau. Tree stems are assigned to PFTs, grouped into
-    100 mm DBH classes, and converted to cohort densities for use as source
-    data in Virtual Ecosystem plant initialisation workflows.
+    Builds PFT cohort distributions from 2011 SAFE Project tree-census records
+    in the Maliau old-growth plots OG1, OG2 and OG3. It assigns taxa to PFTs,
+    bins living trees with DBH above 10 cm into 100 mm classes and calculates
+    stem counts and densities.
 
-    The plot-level output retains census-plot coordinates for downstream
-    spatial prediction scripts. The regional output is the mean density across
-    the sampled OG plots and is expressed in stems per hectare.
+    The script produces plot-level cohort data with census coordinates and a
+    regional mean cohort distribution across the sampled plots. These outputs
+    provide the cohort source data for scenario-specific spatial prediction.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -1908,35 +1837,32 @@ scripts:
   - name: tree_census_11_20.xlsx
     path: data/primary/plant/tree_census
     description: |
-      https://doi.org/10.5281/zenodo.14882506
-      Tree census data from the SAFE Project 2011–2020.
-      Data includes measurements of DBH and estimates of tree height for
-      all stems, fruiting and flowering estimates, estimates of epiphyte
-      and liana cover, and taxonomic IDs.
+      SAFE Project tree-census data for 2011-2020. This script uses 2011
+      stem, DBH, taxon and plot records from old-growth blocks OG1, OG2 and
+      OG3. Source: https://doi.org/10.5281/zenodo.14882506
   - name: pfts_maximum_height_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file containing an updated list of taxa and their respective
-      pft. It contains both the base pft classification from pfts_maliau and
-      additional assignments for previously unclassified taxa based on their
-      maximum height relative to pft maximum height thresholds. Taxon maximum
-      height is also included in the output file.
+      Final taxon-PFT lookup generated by pfts_maximum_height_maliau. It
+      supplies PFT assignments for identified taxa and the fallback maximum
+      heights used for some unclassified taxa.
   - name: t_model_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file listing T-model parameters by pft.
+      T-model parameters by PFT. PFT maximum-height thresholds are used to
+      assign remaining trees that lack a taxon-level PFT.
   - name: safe_plot_coordinates.geojson
     path: data/primary/plant/safe_plot_coordinates
     description: |
-      SAFE Project sampling-plot coordinates. The script uses the point
-      records matching the census plot IDs to add WGS84 and UTM zone 50N
-      coordinates to the plot-level output.
+      SAFE Project sampling-point coordinates. Matching plot IDs supply
+      WGS84 longitude and latitude and UTM zone 50N coordinates.
   output_files:
   - name: pft_cohort_data_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      Plot-level PFT cohort counts and densities for the 27 sampled Maliau
-      OG census plots.
+      Plot-level PFT cohort counts and densities for 27 sampled Maliau
+      old-growth plots. It includes plot coordinates, PFT, 100 mm DBH cohort
+      midpoint, stem count and stems per hectare.
     variables:
     - name: plot_id
       type: character
@@ -2123,7 +2049,9 @@ scripts:
   - name: pft_cohort_data_maliau_mean_per_ha.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      Mean PFT cohort stem density across all sampled Maliau OG census plots.
+      Regional mean PFT cohort stem density across the 27 sampled Maliau
+      old-growth plots. Density is averaged over the 1.6875 ha sampled area
+      and retained as stems per hectare by PFT and DBH midpoint.
     variables:
     - name: plant_cohorts_n
       type: numeric
@@ -2188,8 +2116,9 @@ scripts:
   - ggplot2
   - gstat
   usage_notes: |
-    Run from this script's directory because input and output paths are
-    relative. The script currently uses 2011, the earliest census year, and
-    includes only tree records in the OG1, OG2, and OG3 blocks. It writes
-    library inputs only; scenario-specific spatial prediction should be
-    performed by a separate script.
+    Run this script directly or through master_data_library.R from this
+    script's directory because input and output paths are relative. It uses
+    2011 records, excludes vines and trees with missing DBH or PFT assignments,
+    and retains trees above the 10 cm census minimum. It writes library inputs
+    only; the spatial prediction across a scenario grid is performed separately
+    in plant_cohort_data_maliau_2.R.

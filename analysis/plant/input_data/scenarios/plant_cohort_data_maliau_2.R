@@ -2,10 +2,14 @@
 #| title: plant_cohort_data_maliau_2
 #|
 #| description: |
-#|     This script predicts basal area across a scenario grid using field plot
-#|     observations and LiDAR-derived canopy height. The predicted basal area
-#|     is then partitioned among plant functional type and DBH cohorts to
-#|     estimate the number of cohort stems in each grid cell.
+#|   Predicts total basal area across the Maliau 2 grid using field plot data,
+#|   the Maliau grid definition and LiDAR canopy height. It partitions the
+#|   predicted basal area among PFT and DBH cohorts and adds estimated cohorts
+#|   below the 10 cm census threshold.
+#|
+#|   The script produces separate model-ready CSV outputs for census-scale
+#|   cohorts above 10 cm DBH and the complete cohort distribution starting from
+#|   1 cm DBH.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -32,76 +36,20 @@
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
 #|       Mean PFT cohort stem density across all sampled Maliau OG census plots.
-#|   - name: Maliau_acd.tif
+#|   - name: Maliau LiDAR raster collection (*.tif)
 #|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived above-canopy density raster used as an environmental predictor.
-#|   - name: Maliau_chm.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived canopy height model raster used to estimate canopy height.
-#|   - name: Maliau_dtm.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived digital terrain model raster used as a spatial predictor.
-#|   - name: Maliau_pad_canopy_height.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived canopy-height profile raster used as a canopy predictor.
-#|   - name: Maliau_pad_kurt.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived canopy profile kurtosis raster used as a canopy predictor.
-#|   - name: Maliau_pad_mean.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived mean canopy profile raster used as a canopy predictor.
-#|   - name: Maliau_pad_n_layers.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived canopy layer-count raster used as a canopy predictor.
-#|   - name: Maliau_pad_shannon.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived canopy profile Shannon index raster used as a canopy predictor.
-#|   - name: Maliau_pad_shape.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived canopy profile shape raster used as a canopy predictor.
-#|   - name: Maliau_pad_skew.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived canopy profile skewness raster used as a canopy predictor.
-#|   - name: Maliau_pad_std.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived canopy profile standard-deviation raster used as a canopy predictor.
-#|   - name: Maliau_pai.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived plant area index raster used as a canopy predictor.
-#|   - name: Maliau_pai_02_10m.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived plant area index raster for the 2-10 m height layer.
-#|   - name: Maliau_pai_10_20m.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived plant area index raster for the 10-20 m height layer.
-#|   - name: Maliau_pai_20_30m.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived plant area index raster for the 20-30 m height layer.
-#|   - name: Maliau_pai_30_40m.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived plant area index raster for the 30-40 m height layer.
-#|   - name: Maliau_pai_40_50m.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived plant area index raster for the 40-50 m height layer.
-#|   - name: Maliau_pai_50_60m.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived plant area index raster for the 50-60 m height layer.
-#|   - name: Maliau_pai_60_70m.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived plant area index raster for the 60-70 m height layer.
-#|   - name: Maliau_pai_70_80m.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived plant area index raster for the 70-80 m height layer.
-#|   - name: Maliau_point_density.tif
-#|     path: data/primary/plant/lidar
-#|     description: LiDAR-derived point-density raster used as an environmental predictor.
+#|     description: |
+#|       Maliau LiDAR-derived rasters loaded by the script. The current basal-area
+#|       model uses Maliau_chm.tif; the remaining rasters are loaded for
+#|       inspection and for alternative spatial models.
 #|
 #| output_files:
 #|   - name: cohort_data_10_cm_maliau_2.csv
 #|     path: data/scenarios/maliau/maliau_2/data/main
 #|     description: |
-#|       Spatially predicted PFT cohort distribution for individuals with DBH
-#|       greater than 10 cm.
+#|       Model-ready PFT cohort distribution for the Maliau 2 grid, containing
+#|       spatially predicted individuals in census-derived DBH classes above
+#|       10 cm.
 #|     variables:
 #|       - name: plant_cohorts_x
 #|         type: numeric
@@ -214,12 +162,12 @@
 #|   - name: cohort_data_1_cm_maliau_2.csv
 #|     path: data/scenarios/maliau/maliau_2/data/main
 #|     description: |
-#|       Cohorts below the 10 cm census threshold are estimated from the
-#|       difference between modelled total basal area for stems at or above 1 cm
-#|       DBH and modelled basal area for stems above 10 cm DBH. The missing basal
-#|       area is converted to stem numbers using assumed 1–2 cm, 2–5 cm and
-#|       5–10 cm size-class fractions, then allocated across PFTs using cell-level
-#|       PFT abundance.
+#|       Complete Maliau 2 PFT cohort distribution from 1 cm DBH. It combines
+#|       the predicted census-derived cohorts above 10 cm with estimated cohorts
+#|       in 1-2 cm, 2-5 cm and 5-10 cm classes. Small-cohort basal area is derived
+#|       from the residual between estimated 1 cm total basal area and predicted
+#|       above-10 cm basal area, then allocated across PFTs using cell-level
+#|       abundance.
 #|     variables:
 #|       - name: plant_cohorts_x
 #|         type: numeric
@@ -327,8 +275,7 @@
 #|           filled with the mean finite aggregated canopy height before the
 #|           model is fitted or applied. Jucker et al. (2018, Eq. S3) supplies
 #|           the correction used to estimate total basal area for stems at or
-#|           above 1 cm. The
-#|           difference between estimated total basal area and the basal area
+#|           above 1 cm. The difference between estimated total basal area and the basal area
 #|           above 10 cm is assigned to the missing 1-10 cm cohorts. These
 #|           cohorts are distributed across three DBH classes using reported
 #|           tree-number fractions and class midpoint basal areas, then
@@ -346,13 +293,12 @@
 #|   - RcppTOML
 #|
 #| usage_notes: |
-#|   Run from this script's directory because input and output paths are
-#|   relative. The 10 cm output uses only census-derived cohorts above the
-#|   census minimum DBH. The 1 cm output adds estimated smaller cohorts using
-#|   the modelled basal-area residual and assumed small-tree distributions.
-#|   All LiDAR rasters in the input directory are loaded, but the current
-#|   TCH-only model uses only the canopy height model; other rasters are
-#|   available for alternative model fits.
+#|   Run this script directly or through master_scenarios.R from this script's
+#|   directory because input and output paths are relative. It depends on the
+#|   plant cohort data library and Maliau grid definition. The 10 cm output
+#|   retains census-derived cohorts above 10 cm DBH; the 1 cm output adds
+#|   estimated 1-10 cm cohorts from the modelled basal-area residual. The current
+#|   spatial prediction uses Maliau_chm.tif only.
 #| ---
 
 # This script is part of scenarios and actually does the (desired) spatial

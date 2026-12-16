@@ -1,14 +1,18 @@
 title: master_scenarios_metadata
 generated_by: analysis/plant/input_data/scenarios/master_scenarios.R
-generated_on: '2026-11-23'
+generated_on: '2026-12-16'
 scripts:
 - script_path: plant_cohort_data_maliau_2.R
   title: plant_cohort_data_maliau_2
   description: |
-    This script predicts basal area across a scenario grid using field plot
-    observations and LiDAR-derived canopy height. The predicted basal area
-    is then partitioned among plant functional type and DBH cohorts to
-    estimate the number of cohort stems in each grid cell.
+    Predicts total basal area across the Maliau 2 grid using field plot data,
+    the Maliau grid definition and LiDAR canopy height. It partitions the
+    predicted basal area among PFT and DBH cohorts and adds estimated cohorts
+    below the 10 cm census threshold.
+
+    The script produces separate model-ready CSV outputs for census-scale
+    cohorts above 10 cm DBH and the complete cohort distribution starting from
+    1 cm DBH.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -29,79 +33,19 @@ scripts:
     path: data/derived/plant/input_data/data_library
     description: |
       Mean PFT cohort stem density across all sampled Maliau OG census plots.
-  - name: Maliau_acd.tif
+  - name: Maliau LiDAR raster collection (*.tif)
     path: data/primary/plant/lidar
-    description: LiDAR-derived above-canopy density raster used as an environmental
-      predictor.
-  - name: Maliau_chm.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived canopy height model raster used to estimate canopy
-      height.
-  - name: Maliau_dtm.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived digital terrain model raster used as a spatial predictor.
-  - name: Maliau_pad_canopy_height.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived canopy-height profile raster used as a canopy predictor.
-  - name: Maliau_pad_kurt.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived canopy profile kurtosis raster used as a canopy predictor.
-  - name: Maliau_pad_mean.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived mean canopy profile raster used as a canopy predictor.
-  - name: Maliau_pad_n_layers.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived canopy layer-count raster used as a canopy predictor.
-  - name: Maliau_pad_shannon.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived canopy profile Shannon index raster used as a canopy
-      predictor.
-  - name: Maliau_pad_shape.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived canopy profile shape raster used as a canopy predictor.
-  - name: Maliau_pad_skew.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived canopy profile skewness raster used as a canopy predictor.
-  - name: Maliau_pad_std.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived canopy profile standard-deviation raster used as a
-      canopy predictor.
-  - name: Maliau_pai.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived plant area index raster used as a canopy predictor.
-  - name: Maliau_pai_02_10m.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived plant area index raster for the 2-10 m height layer.
-  - name: Maliau_pai_10_20m.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived plant area index raster for the 10-20 m height layer.
-  - name: Maliau_pai_20_30m.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived plant area index raster for the 20-30 m height layer.
-  - name: Maliau_pai_30_40m.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived plant area index raster for the 30-40 m height layer.
-  - name: Maliau_pai_40_50m.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived plant area index raster for the 40-50 m height layer.
-  - name: Maliau_pai_50_60m.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived plant area index raster for the 50-60 m height layer.
-  - name: Maliau_pai_60_70m.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived plant area index raster for the 60-70 m height layer.
-  - name: Maliau_pai_70_80m.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived plant area index raster for the 70-80 m height layer.
-  - name: Maliau_point_density.tif
-    path: data/primary/plant/lidar
-    description: LiDAR-derived point-density raster used as an environmental predictor.
+    description: |
+      Maliau LiDAR-derived rasters loaded by the script. The current basal-area
+      model uses Maliau_chm.tif; the remaining rasters are loaded for
+      inspection and for alternative spatial models.
   output_files:
   - name: cohort_data_10_cm_maliau_2.csv
     path: data/scenarios/maliau/maliau_2/data/main
     description: |
-      Spatially predicted PFT cohort distribution for individuals with DBH
-      greater than 10 cm.
+      Model-ready PFT cohort distribution for the Maliau 2 grid, containing
+      spatially predicted individuals in census-derived DBH classes above
+      10 cm.
     variables:
     - name: plant_cohorts_x
       type: numeric
@@ -214,12 +158,12 @@ scripts:
   - name: cohort_data_1_cm_maliau_2.csv
     path: data/scenarios/maliau/maliau_2/data/main
     description: |
-      Cohorts below the 10 cm census threshold are estimated from the
-      difference between modelled total basal area for stems at or above 1 cm
-      DBH and modelled basal area for stems above 10 cm DBH. The missing basal
-      area is converted to stem numbers using assumed 1–2 cm, 2–5 cm and
-      5–10 cm size-class fractions, then allocated across PFTs using cell-level
-      PFT abundance.
+      Complete Maliau 2 PFT cohort distribution from 1 cm DBH. It combines
+      the predicted census-derived cohorts above 10 cm with estimated cohorts
+      in 1-2 cm, 2-5 cm and 5-10 cm classes. Small-cohort basal area is derived
+      from the residual between estimated 1 cm total basal area and predicted
+      above-10 cm basal area, then allocated across PFTs using cell-level
+      abundance.
     variables:
     - name: plant_cohorts_x
       type: numeric
@@ -327,8 +271,7 @@ scripts:
         filled with the mean finite aggregated canopy height before the
         model is fitted or applied. Jucker et al. (2018, Eq. S3) supplies
         the correction used to estimate total basal area for stems at or
-        above 1 cm. The
-        difference between estimated total basal area and the basal area
+        above 1 cm. The difference between estimated total basal area and the basal area
         above 10 cm is assigned to the missing 1-10 cm cohorts. These
         cohorts are distributed across three DBH classes using reported
         tree-number fractions and class midpoint basal areas, then
@@ -344,19 +287,24 @@ scripts:
   - ggplot2
   - RcppTOML
   usage_notes: |
-    Run from this script's directory because input and output paths are
-    relative. The 10 cm output uses only census-derived cohorts above the
-    census minimum DBH. The 1 cm output adds estimated smaller cohorts using
-    the modelled basal-area residual and assumed small-tree distributions.
-    All LiDAR rasters in the input directory are loaded, but the current
-    TCH-only model uses only the canopy height model; other rasters are
-    available for alternative model fits.
+    Run this script directly or through master_scenarios.R from this script's
+    directory because input and output paths are relative. It depends on the
+    plant cohort data library and Maliau grid definition. The 10 cm output
+    retains census-derived cohorts above 10 cm DBH; the 1 cm output adds
+    estimated 1-10 cm cohorts from the modelled basal-area residual. The current
+    spatial prediction uses Maliau_chm.tif only.
 - script_path: plant_input_data_maliau_2.R
   title: plant_input_data_maliau_2
   description: |
-    This script prepares the NetCDF file containing plant_pft_propagules,
-    subcanopy_vegetation_cnp and subcanopy_seedbank_cnp for the
-    maliau_2 scenario.
+    Builds the Maliau 2 plant initial-state NetCDF file. It distributes the
+    total propagule seedbank among PFTs and grid cells, spatially predicts
+    subcanopy vegetation carbon and derives seedbank carbon from vegetation
+    carbon.
+
+    The output contains plant_pft_propagules, subcanopy_vegetation_cnp and
+    subcanopy_seedbank_cnp on the Maliau 2 x, y, PFT and element dimensions.
+    Nitrogen and phosphorus subcanopy values are set to NA so the Virtual
+    Ecosystem applies the stoichiometric ratios supplied in the constants table.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -364,12 +312,9 @@ scripts:
   - name: cohort_data_1_cm_maliau_2.csv
     path: data/scenarios/maliau/maliau_2/data/main
     description: |
-      Cohorts below the 10 cm census threshold are estimated from the
-      difference between modelled total basal area for stems at or above 1 cm
-      DBH and modelled basal area for stems above 10 cm DBH. The missing basal
-      area is converted to stem numbers using assumed 1–2 cm, 2–5 cm and
-      5–10 cm size-class fractions, then allocated across PFTs using cell-level
-      PFT abundance.
+      Complete 1 cm and larger cohort distribution for Maliau 2, combining
+      census-derived cohorts above 10 cm DBH with estimated 1-2 cm, 2-5 cm and
+      5-10 cm cohorts allocated across PFTs by cell-level abundance.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
     description: |
@@ -378,26 +323,26 @@ scripts:
   - name: t_model_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file listing T-model parameters by pft.
+      PFT-level T-model parameters, including the total propagules-per-hectare
+      value used to initialise plant propagules.
   - name: subcanopy_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      This CSV file contains the subcanopy parameters used as plant model
-      constants in the plant input data library workflow.
+      Subcanopy vegetation and seedbank constants, including the vegetation-
+      to-seedbank carbon ratio.
   - name: dobert_subcanopy_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      This CSV file contains the subcanopy vegetation and seedbank carbon mass
-      at plot level. The file is used for spatial predictions in the scenario
-      scripts.
+      Mean and plot-level subcanopy vegetation and seedbank carbon mass derived
+      from SAFE field measurements.
   - name: dobert_2019_plot_species_trait_data.xlsx
     path: data/primary/plant/traits_data
     description: |
+      Dobert et al. (2019) plot, species, trait and location data used to
+      fit and apply the subcanopy vegetation biomass spatial model. The script
+      reads the Locations, DoebertTF_SAFE_PlotData and
+      DoebertTF_SAFE_PlotSpeciesMeasu sheets. Source:
       https://doi.org/10.5281/zenodo.2536270
-      Dobert et al. (2019) plot, species, trait, and location data used to
-      interpolate subcanopy vegetation biomass across the scenario grid.
-      The script reads the Locations, DoebertTF_SAFE_PlotData, and
-      DoebertTF_SAFE_PlotSpeciesMeasu sheets.
   - name: Maliau LiDAR raster collection (*.tif)
     path: data/primary/plant/lidar
     description: |
@@ -410,13 +355,11 @@ scripts:
   - name: plant_input_data_maliau_2.nc
     path: data/scenarios/maliau/maliau_2/data/main
     description: |
-      NetCDF file containing spatially distributed plant propagule and
-      subcanopy vegetation and seedbank C, N and P mass for the Maliau 2 scenario.
-      The values for N and P mass are currently set to NA, as the VE populates
-      these based on the subcanopy stoichiometric ratios provided.
-      The file contains cell_id, pft and element dimensions; plant_pft_propagules is
-      stored over pft by x and y, while the subcanopy variables are stored
-      over element by x and y.
+      Maliau 2 NetCDF initial-state table containing spatial propagules,
+      subcanopy vegetation carbon and subcanopy seedbank carbon. Plant
+      propagules use PFT by x by y dimensions; subcanopy variables use element
+      by x by y dimensions. Nitrogen and phosphorus subcanopy values are NA,
+      because the Virtual Ecosystem derives them from the supplied stoichiometry.
     variables:
     - name: x
       type: numeric
@@ -764,17 +707,22 @@ scripts:
   - ggplot2
   - terra
   usage_notes: |
-    Run from this script's directory because input and output paths are
-    relative. The script currently targets the maliau_2 scenario and writes a
-    NetCDF file with cell, pft and element dimensions. Propagules are distributed from
-    local cohort abundance, vegetation carbon mass is spatially predicted, and
-    seedbank carbon mass is derived from the vegetation-to-seedbank ratio.
+    Run this script directly or through master_scenarios.R from this script's
+    directory because input and output paths are relative. It depends on the
+    Maliau 2 cohort CSV and derived plant data-library files. Propagules are
+    distributed according to local PFT cohort abundance, subcanopy vegetation
+    carbon is spatially predicted and seedbank carbon is derived using a fixed
+    vegetation-to-seedbank ratio.
 - script_path: plant_pft_definitions_maliau_2.R
   title: plant_pft_definitions_maliau_2
   description: |
-    Builds the plant functional type definition table for the Maliau 2
-    scenario by combining the T model parameters with stoichiometric and
-    reproductive allocation values.
+    Builds the plant functional type definition table for the Maliau 2 scenario.
+    It combines T-model parameters, stoichiometric ratios, reproductive
+    allocation and carbon-mass values into one PFT-level input table.
+
+    The script starts from t_model_maliau.csv, adds selected stoichiometry and
+    reproductive fields, and assigns fixed Maliau 2 scenario parameters before
+    writing plant_pft_definitions_maliau_2.csv.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -782,26 +730,23 @@ scripts:
   - name: stoichiometry_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      This CSV file contains PFT-level stoichiometric ratios and lignin
-      fractions for plant biomass pools, including sapwood, foliage,
-      senesced leaves, reproductive tissue, fruits, flowers, and fine roots.
-      Where PFT-specific measurements are unavailable, literature-derived
-      proxy values are used.
+      PFT-level C:N, C:P, reproductive tissue and seed-mass values used in
+      the Maliau 2 PFT definitions.
   - name: t_model_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file listing T-model parameters by pft.
+      PFT-level structural and physiological parameters. This file supplies
+      the initial table and most of the PFT definitions.
   - name: reproduction_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      This CSV file contains a summary of the ratios needed to calculate
-      reproductive tissue allocation, and to separate propagules from
-      non-propagules.
+      Reproductive allocation alternatives, including the reproductive-to-leaf
+      ratios used to select the Maliau 2 fruit-and-seed foliage fraction.
   - name: subcanopy_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      This CSV file contains the subcanopy parameters used as plant model
-      constants in the plant input data library workflow.
+      Subcanopy constants used by the broader Maliau plant input workflow.
+      This script does not add subcanopy constants to the PFT definition table.
   output_files:
   - name: plant_pft_definitions_maliau_2.csv
     path: data/scenarios/maliau/maliau_2/data/main
@@ -1463,13 +1408,21 @@ scripts:
       source scripts.
   package_dependencies: tidyverse
   usage_notes: |
-    This script creates the Maliau 2 PFT definition table by joining T model
-    parameters with stoichiometric and reproductive allocation values.
+    Run this script directly or through master_scenarios.R from this script's
+    directory because input and output paths are relative. It depends on the
+    T-model, stoichiometry, reproduction and subcanopy library outputs. The
+    subcanopy file is loaded for workflow completeness but is not currently
+    joined into the PFT definition table.
 - script_path: plant_constants_maliau_2.R
   title: plant_constants_maliau_2
   description: |
-    Builds the plant constants table for the Maliau 2 scenario by combining
-    subcanopy constants with T-model, stoichiometric and reproductive values.
+    Builds the single-row plant constants table for the Maliau 2 scenario.
+    It starts with subcanopy constants and adds selected mortality, recruitment,
+    root exudate, lignin and radiation-conversion values from the plant data
+    library or scenario-specific assignments.
+
+    The output supplies PFT-independent constants required by the Virtual
+    Ecosystem plant module configuration for Maliau 2.
   virtual_ecosystem_module: Plants
   author: Arne Scheire
   status: final
@@ -1477,20 +1430,18 @@ scripts:
   - name: stoichiometry_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      This CSV file contains PFT-level stoichiometric ratios and lignin
-      fractions for plant biomass pools, including sapwood, foliage,
-      senesced leaves, reproductive tissue, fruits, flowers, and fine roots.
-      Where PFT-specific measurements are unavailable, literature-derived
-      proxy values are used.
+      PFT-level stoichiometry and lignin values. Stem, senesced-leaf and root
+      lignin values are used in the Maliau 2 constants table.
   - name: t_model_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      A CSV file listing T-model parameters by pft.
+      PFT-level T-model parameters. Mortality, recruitment and root-exudate
+      values are selected for the Maliau 2 constants table.
   - name: subcanopy_maliau.csv
     path: data/derived/plant/input_data/data_library
     description: |
-      This CSV file contains the subcanopy parameters used as plant model
-      constants in the plant input data library workflow.
+      Subcanopy vegetation and seedbank parameters used as the base for the
+      Maliau 2 constants table.
   output_files:
   - name: plant_constants_maliau_2.csv
     path: data/scenarios/maliau/maliau_2/data/main
@@ -1929,6 +1880,7 @@ scripts:
         content from Imai et al. rather than from site-specific lignin measurements.'
   package_dependencies: tidyverse
   usage_notes: |
-    This script creates the Maliau 2 plant constants table from the subcanopy
-    data-library output and adds selected T-model, stoichiometric, reproductive
-    and scenario-specific constants.
+    Run this script directly or through master_scenarios.R from this script's
+    directory because input and output paths are relative. It depends on
+    subcanopy_maliau.csv, t_model_maliau.csv and stoichiometry_maliau.csv and
+    writes one constants row for Maliau 2.

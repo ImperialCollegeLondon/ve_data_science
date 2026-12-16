@@ -2,8 +2,13 @@
 #| title: plant_constants_maliau_2
 #|
 #| description: |
-#|     Builds the plant constants table for the Maliau 2 scenario by combining
-#|     subcanopy constants with T-model, stoichiometric and reproductive values.
+#|   Builds the single-row plant constants table for the Maliau 2 scenario.
+#|   It starts with subcanopy constants and adds selected mortality, recruitment,
+#|   root exudate, lignin and radiation-conversion values from the plant data
+#|   library or scenario-specific assignments.
+#|
+#|   The output supplies PFT-independent constants required by the Virtual
+#|   Ecosystem plant module configuration for Maliau 2.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -17,20 +22,18 @@
 #|   - name: stoichiometry_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       This CSV file contains PFT-level stoichiometric ratios and lignin
-#|       fractions for plant biomass pools, including sapwood, foliage,
-#|       senesced leaves, reproductive tissue, fruits, flowers, and fine roots.
-#|       Where PFT-specific measurements are unavailable, literature-derived
-#|       proxy values are used.
+#|       PFT-level stoichiometry and lignin values. Stem, senesced-leaf and root
+#|       lignin values are used in the Maliau 2 constants table.
 #|   - name: t_model_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       A CSV file listing T-model parameters by pft.
+#|       PFT-level T-model parameters. Mortality, recruitment and root-exudate
+#|       values are selected for the Maliau 2 constants table.
 #|   - name: subcanopy_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       This CSV file contains the subcanopy parameters used as plant model
-#|       constants in the plant input data library workflow.
+#|       Subcanopy vegetation and seedbank parameters used as the base for the
+#|       Maliau 2 constants table.
 #|
 #| output_files:
 #|   - name: plant_constants_maliau_2.csv
@@ -437,9 +440,10 @@
 #|   - tidyverse
 #|
 #| usage_notes: |
-#|   This script creates the Maliau 2 plant constants table from the subcanopy
-#|   data-library output and adds selected T-model, stoichiometric, reproductive
-#|   and scenario-specific constants.
+#|   Run this script directly or through master_scenarios.R from this script's
+#|   directory because input and output paths are relative. It depends on
+#|   subcanopy_maliau.csv, t_model_maliau.csv and stoichiometry_maliau.csv and
+#|   writes one constants row for Maliau 2.
 #| ---
 
 library(tidyverse)
