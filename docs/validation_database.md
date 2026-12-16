@@ -48,6 +48,7 @@ temporal context.
 | `unit_canonical` | Unit after conversion to the canonical unit. |
 | `value_canonical` | Harmonised measurement value in the canonical unit. |
 | `dataset` | Source dataset identifier from the YAML schema. |
+| `value_VE_n` | Integer count of matched model values used for VE summaries; repeats count separately, not a count of field observations or distinct values. |
 
 ## Folder structure and path conventions
 
@@ -693,10 +694,14 @@ canonical variables that are computed from those outputs. It classifies each
 observation by spatial and temporal overlap with the scenario bounds. It adds
 the lower quantile `value_VE_q05`, median `value_VE_q50`, upper quantile
 `value_VE_q95`, mean `value_VE_mean`, and weighted median
-`value_VE_med_neg1`. The weighted median is intended for absolute percentage
-error scoring. It is `NA` when matched values are non-positive or their weights
-do not have a finite, nonzero total. A warning reports the number of affected
-matched rows.
+`value_VE_med_neg1`. It also adds integer `value_VE_n`, the count of matched
+model values used for those summaries; repeated values count separately. It is
+not a count of field observations, distinct values, or independent samples.
+This count can be positive when the weighted median is unavailable, and is zero
+when no values are available for the summaries. The weighted median is intended
+for absolute percentage error scoring. It is `NA` when matched values are
+non-positive or their weights do not have a finite, nonzero total. A warning
+reports the number of affected matched rows.
 
 The current implementation supports:
 
