@@ -784,10 +784,15 @@ add_temporal <- function(dat, src) {
          something in {.field same_for_all_rows} but left {.field start} blank."
       )
     }
+    if (is.null(blanket[["end"]])) {
+      cli::cli_abort(c(
+        "{.field same_for_all_rows} in {.val {src$source_id}} needs an {.field end}.",
+        "i" = "Set an end date or use {.code end: open} for an unbounded interval."
+      ))
+    }
     precision <- blanket$precision %||% precision
     start <- parse_time(blanket$start, spec$format, tz_in, src$source_id)
-    # an "open" end marks an ongoing or unbounded campaign
-    if (is.null(blanket$end) || identical(blanket$end, "open")) {
+    if (identical(blanket$end, "open")) {
       end <- lubridate::NA_POSIXct_
     } else {
       # the YAML end is written as the last INCLUSIVE granule, so widen it to
@@ -840,6 +845,17 @@ add_temporal <- function(dat, src) {
       c(spec$start_column, spec$end_column),
       src$source_id
     )
+    start <- dat[[spec$start_column]]
+    end <- dat[[spec$end_column]]
+    missing_rows <- which(
+      is.na(start) | is.na(end) | trimws(start) == "" | trimws(end) == ""
+    )
+    if (length(missing_rows) > 0) {
+      cli::cli_abort(c(
+        "Source {.val {src$source_id}} has missing interval bounds.",
+        "x" = "Dataset rows after filtering: {paste(missing_rows, collapse = ', ')}."
+      ))
+    }
     dat <- dplyr::mutate(
       dat,
       time_start = parse_time(

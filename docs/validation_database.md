@@ -456,8 +456,14 @@ and `end_column` values, or from `same_for_all_rows.start` and
 settings control parsing. Supported precision values are `second`, `day`,
 `month`, and `year`. Times are stored in UTC as half-open intervals
 `[time_start, time_end)`. Source end values use the last inclusive precision
-unit. `same_for_all_rows.end: open` means that the end has no limit. The
-optional blanket `note` is stored in `time_note`.
+unit. The optional blanket `note` is stored in `time_note`.
+
+A blanket `start` requires an explicit `same_for_all_rows.end`. Use `end: open`
+for an intentionally unbounded interval; the stored `time_end` is then missing.
+Paired `start_column` and `end_column` values must both be present in every
+retained row. If either is missing, the build stops and reports the source ID
+and the affected row numbers after any `row_filter` is applied. For
+`date_column` observations, the builder still derives the end from `precision`.
 
 #### Example: Coordinates from data columns
 
