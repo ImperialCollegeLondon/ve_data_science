@@ -2,14 +2,11 @@
 #| title: carbon_balance_components_maliau
 #|
 #| description: |
-#|   This script prepares and cleans the primary SAFE carbon balance
-#|   components dataset (SAFE_CarbonBalanceComponents.xlsx) for the Maliau
-#|   Basin old-growth forest plots MLA-01 (Belian) and MLA-02 (Seraya).
-#|   It filters for these two plots and selects variables relevant for
-#|   Virtual Ecosystem plant module output comparison (biomass carbon
-#|   stocks, primary productivity components, autotrophic respiration, and
-#|   observational standard errors). It also derives symbiote allocation as
-#|   the difference between total NPP with and without mycorrhiza.
+#|   Prepares SAFE carbon-budget observations for the Maliau old-growth plots
+#|   MLA-01 (Belian) and MLA-02 (Seraya) for comparison with Virtual Ecosystem
+#|   plant outputs. It retains productivity, respiration, biomass-stock and
+#|   standard-error variables, and derives symbiote allocation as total NPP
+#|   with mycorrhiza minus total NPP without mycorrhiza.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -23,20 +20,19 @@
 #|   - name: SAFE_CarbonBalanceComponents.xlsx
 #|     path: data/primary/plant/carbon_balance_components
 #|     description: |
+#|       SAFE intensive-plot carbon-budget measurements, including productivity,
+#|       respiration and biomass carbon stocks. The DOI record includes plot
+#|       measurements and associated uncertainty. Source: Riutta et al. (2021),
 #|       https://doi.org/10.5281/zenodo.7307449
-#|       Riutta et al. (2021)
-#|       Components of the complete carbon budget for SAFE intensive carbon
-#|       plots. Measured components of total carbon budget across 1-ha plots,
-#|       including productivity, respiration, and biomass carbon stocks.
 #|
 #| output_files:
 #|   - name: carbon_balance_components_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       Cleaned and filtered carbon balance components for Maliau old-growth
-#|       plots MLA-01 (Belian) and MLA-02 (Seraya), subset to variables
-#|       relevant for Virtual Ecosystem plant output validation, including
-#|       derived symbiote allocation.
+#|       Selected carbon-budget observations for MLA-01 and MLA-02, with each
+#|       plot retained as a separate record. Includes derived symbiote allocation;
+#|       variable units, methods, measurement periods and sources are documented
+#|       in the variable metadata below.
 #|     variables:
 #|       - name: ForestType
 #|         type: character
@@ -1022,20 +1018,13 @@
 #|   - readxl
 #|
 #| usage_notes: |
-#|   Run this script to generate or update the plant validation dataset for
-#|   Maliau carbon balance components. The generated CSV is used for
-#|   comparing Virtual Ecosystem plant outputs against field observations.
-#|
-#|   Design decisions:
-#|   - Retaining individual plots: Both MLA-01 (Belian) and MLA-02 (Seraya) are
-#|     kept as separate observations so that plot-level variation and
-#|     standard errors are preserved. Any averaging across plots or comparison
-#|     with grid-cell spatial means should be performed downstream during the
-#|     validation analysis step.
-#|   - Unit documentation: Measurement units (e.g. Mg C ha^-1 year^-1 for fluxes
-#|     and Mg C ha^-1 for stocks) are maintained in the metadata rather than as
-#|     text rows in the CSV, keeping all tabular data strictly numeric for
-#|     downstream computation.
+#|   Run from this script's directory or through master_observed_data_processing.R;
+#|   input and output paths are relative. MLA-01 and MLA-02 remain separate
+#|   observations, with plot-level standard errors preserved. Units and
+#|   measurement periods are documented in the variable metadata, not added as
+#|   data rows. Symbiote allocation is derived from the two total-NPP fields;
+#|   its standard error is unavailable because component covariance is not
+#|   provided, so SE_SymbioteAllocation is written as NA.
 #| ---
 
 # Load required packages

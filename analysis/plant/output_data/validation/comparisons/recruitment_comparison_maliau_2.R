@@ -42,7 +42,8 @@
 #|     description: |
 #|       Row-level observed and predicted count comparisons for each
 #|       plot-cell-year combination, including the predicted timestep span and
-#|       spatial and temporal aggregation status.
+#|       timestep SD, spatial and temporal aggregation status, and an empty
+#|       observed SE field because no observed uncertainty is available.
 #|
 #| package_dependencies:
 #|   - data.table
@@ -51,11 +52,14 @@
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run the observed and predicted processing scripts first. Observed and
-#|   predicted values are linked by PlotID; the census years are matched in the
-#|   predicted processing, not by date here. The census year is derived from
-#|   the mapped variable names. The predicted file links each cell to a single
-#|   plot, so an observed plot without a predicted match is dropped.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R; predicted processing uses the
+#|   observed recruitment data to match plots. Observed and predicted values
+#|   are linked by PlotID; census years are matched in predicted processing,
+#|   not by date here. The census year is derived from the mapped variable
+#|   names. The predicted file links each cell to a single plot, so an observed
+#|   plot without a predicted match is dropped.
 #|   The observed file has no census dates, so the observed date columns are
 #|   kept but empty and the observed temporal extent is the census year.
 #|   The observed value is a single census count, whereas the predicted value

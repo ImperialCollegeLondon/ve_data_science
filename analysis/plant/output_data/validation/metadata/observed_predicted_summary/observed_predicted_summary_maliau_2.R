@@ -2,8 +2,11 @@
 #| title: observed_predicted_summary_maliau_2
 #|
 #| description: |
-#|   Creates observed-versus-predicted scatterplots for all active plant
-#|   validation comparison outputs in one scatterplot using raw values.
+#|   Creates one observed-versus-predicted scatterplot from all listed plant
+#|   validation comparison CSVs. Points are coloured by variable pair and a
+#|   1:1 line marks agreement. Values use a shared raw-value axis although
+#|   units differ between pairs, so positions are only comparable within each
+#|   pair.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -51,13 +54,19 @@
 #| output_files:
 #|   - name: observed_predicted_summary_maliau_2.png
 #|     path: analysis/plant/output_data/validation/metadata/observed_predicted_summary
-#|     description: Raw observed-versus-predicted comparison scatterplot.
+#|     description: |
+#|       Scatterplot of observed and predicted values, coloured by variable
+#|       pair, with a 1:1 agreement line and a legend showing units and counts.
 #|
 #| usage_notes: |
-#|   Run this script from its directory after generating the comparison CSVs.
-#|   Each point represents one row in a comparison CSV; plot observations
-#|   repeated across intersecting cells are not independent observations.
-#|   Values use a shared raw-value scale; units vary between variable pairs.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R, then master_comparisons.R to create
+#|   the comparison CSVs. Each point represents one comparison row; plot
+#|   observations repeated across intersecting cells are not independent.
+#|   Values use a shared raw-value scale, so positions across variable pairs
+#|   with different units are not directly comparable. Observed and predicted
+#|   units must match within each variable pair.
 #| ---
 
 comparison_files <- c(

@@ -38,12 +38,17 @@
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run from this script's directory. Variables are defined in the mapping
-#|   YAML. Observed values are per plot and period-averaged; predictions are
-#|   pooled across cells and timesteps in each variable's selected period.
-#|   Both datasets use Mg C ha-1 year-1. Predicted SD describes pooled
-#|   cell-timestep variability, not prediction uncertainty. The output column
-#|   predicted_spatial_sd retains the existing comparison-table convention.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R; predicted processing uses observed
+#|   metadata to select each variable's measurement period. The predicted
+#|   workflow requires the repository .venv with Pint available to reticulate.
+#|   Variables are defined in the mapping YAML. Observed values are per plot
+#|   and period-averaged; predictions are pooled across cells and timesteps in
+#|   each variable's selected period. Both datasets use Mg C ha-1 year-1.
+#|   Predicted SD describes pooled cell-timestep variability, not prediction
+#|   uncertainty. The output column predicted_spatial_sd retains the existing
+#|   comparison-table convention.
 #| ---
 
 observed_data_file <- "../../../../../data/derived/plant/output_data/validation/observed_data_processing/carbon_balance_components_maliau.csv"

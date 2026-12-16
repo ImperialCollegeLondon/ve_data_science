@@ -2,14 +2,11 @@
 #| title: recruitment_maliau_2
 #|
 #| description: |
-#|   This script calculates Virtual Ecosystem tree recruitment for every Maliau-2
-#|   grid cell and model timestep. Two cell-level variables are calculated: the
-#|   number of new recruits added in each timestep, standardised to an
-#|   annualised count per hectare, and the number of individuals in cohorts
-#|   with dbh <= 0.01 m, standardised to a count per hectare. In order to
-#|   compare with validation data, the mean and standard deviation of the
-#|   latter are calculated for 2012, 2015 and 2017 across the timesteps that
-#|   fall within each year.
+#|   Processes Maliau 2 plant recruitment output for each grid cell and model
+#|   timestep. It calculates a diagnostic annualised rate for newly appearing
+#|   cohorts and a per-hectare standing count of individuals with DBH <= 1 cm.
+#|   For validation, it calculates cell-level means and standard deviations of
+#|   the latter measure for timesteps wholly within 2012, 2015 and 2017.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -23,22 +20,24 @@
 #|   - name: plants_cohort_data.csv
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
-#|       Virtual Ecosystem plant cohort data including cohort identifiers, cell
-#|       coordinates (cell_x, cell_y), plant functional types, DBH values,
-#|       abundance, crown GPP, and timesteps.
+#|       Virtual Ecosystem plant cohort output with cohort IDs, cell coordinates,
+#|       PFT, DBH, abundance, timestep and whole_crown_gpp fields. These fields
+#|       identify initialisation rows, new recruit cohorts and current numbers
+#|       of small-stem individuals.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+#|     description: Maliau 2 grid coordinates, CRS and cell resolution used to assign cell IDs and calculate cell area.
 #|   - name: compiled_configuration.toml
 #|     path: data/scenarios/maliau/maliau_2/out
-#|     description: Simulation start date and update interval.
+#|     description: |
+#|       Compiled simulation configuration. Supplies the start date, grid-cell
+#|       area and timestep duration used to date and annualise outputs.
 #|   - name: recruitment_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       One summary record per selected OG plot in Maliau-2, including the
-#|       count of new recruits (below 1cm dbh) for each census, standardised to
-#|       per hectare. The plot centroids and areas are used to match the
-#|       observed plots to grid cells.
+#|       Observed recruitment counts and plot geometries. Plot centroids and
+#|       areas are used to match plots to overlapping Maliau 2 cells; census
+#|       counts provide the validation context.
 #|
 #| output_files:
 #|   - name: recruitment_maliau_2.csv
@@ -198,20 +197,18 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   Requires the repository uv environment (.venv) with pint, which is accessed
-#|   through reticulate to convert the model update interval to days.
-#|
-#|   Initial cohorts are identified as cohorts with two rows at time_index 0;
-#|   their initialisation rows (without whole_crown_gpp) are removed. New
-#|   recruits are identified as rows of all other cohorts with dbh equal to
-#|   0.002 m and without whole_crown_gpp, so this script requires updating if
-#|   the starting dbh of new recruits changes in the Virtual Ecosystem.
-#|
-#|   recruitment_count_1cm_ha and its census-year summaries include all cohorts
-#|   with dbh <= 0.01 m, to match the validation dataset. Census-year summaries
-#|   only use timesteps that start and end within the year, so timesteps that
-#|   cross a year boundary are excluded. total_recruitment_count_ha_yr is an
-#|   annualised rate that is currently only used for plotting.
+#|   Run directly or through master_predicted_outputs_processing.R from this
+#|   script's directory because paths are relative. It requires the repository
+#|   .venv with Pint available through reticulate. Initial cohorts are identified
+#|   by duplicate time_index 0 rows; their initialisation rows are excluded from
+#|   the standing small-stem count. New cohorts are currently identified by
+#|   DBH = 0.002 m and missing whole_crown_gpp, so update this logic if the VE
+#|   starting DBH for recruits changes.
+#|   recruitment_count_1cm_ha and its yearly mean/SD describe standing abundance
+#|   for cohorts with DBH <= 0.01 m; census-year summaries include only complete
+#|   timesteps within each year. These counts are not recruitment rates.
+#|   total_recruitment_count_ha_yr measures newly appearing cohorts, annualised
+#|   by the model timestep, and is currently used for diagnostic plotting.
 #| ---
 
 library(data.table)

@@ -1,10 +1,12 @@
+#| ---
 #| title: realised_tissue_productivity_comparison_maliau_2
 #|
 #| description: |
-#|   Compares standardised Virtual Ecosystem plant productivity predictions
-#|   with field observations for Maliau scenario 2. The tissues compared are
-#|   dynamically loaded from:
-#|   ../variable_mapping/realised_tissue_productivity_mapping_maliau_2.yml.
+#|   Compares observed plot-level plant carbon productivity with Maliau 2
+#|   Virtual Ecosystem estimates for stem, foliage, fine-root and reproductive
+#|   tissues. The mapping contract selects the variables and their uncertainty
+#|   fields; predicted means and standard deviations are pooled across cells
+#|   and timesteps within each observed variable's measurement period.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -24,25 +26,31 @@
 #|   - name: realised_tissue_productivity_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/predicted_outputs_processing
 #|     description: Standardised Maliau 2 plant productivity outputs.
+#|   - name: realised_tissue_productivity_mapping_maliau_2.yml
+#|     path: analysis/plant/output_data/validation/variable_mapping
+#|     description: Observed-to-predicted tissue and uncertainty-field mappings.
 #|
 #| output_files:
 #|   - name: realised_tissue_productivity_comparison_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/comparisons
 #|     description: |
-#|       Merged observed and predicted values for all tissues mapped in the
-#|       validation contract, including pooled model SD, spatial/temporal
-#|       extents, and explicit aggregation statuses.
+#|       One row per observed plot and mapped tissue, with observed and predicted
+#|       values, observed SE, predicted SD, units, spatial/temporal extents and
+#|       aggregation statuses. Predicted SD describes pooled cell-timestep
+#|       variability, not predictive uncertainty.
 #|
 #| package_dependencies:
 #|   - yaml
 #|
 #| usage_notes: |
-#|   The comparison is driven by the
-#|   realised_tissue_productivity_mapping_maliau_2.yml file.
-#|   To add or remove variables from this comparison, update the contract
-#|   YAML; no changes are required to this script.
-#|   Observed values are per plot and period-averaged; predicted values are
-#|   pooled across cells and timesteps in the observed period.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R to generate observations and observed
+#|   metadata, then master_predicted_outputs_processing.R to generate model
+#|   outputs. The mapping YAML controls which variables are compared; update it
+#|   to add or remove tissues. Observed values are plot-level and
+#|   period-averaged; predicted values and SDs are pooled across cells and
+#|   timesteps within each observed measurement period. Predicted SD represents
+#|   pooled variability, not predictive uncertainty.
 #| ---
 
 observed_data_file <- "../../../../../data/derived/plant/output_data/validation/observed_data_processing/carbon_balance_components_maliau.csv"

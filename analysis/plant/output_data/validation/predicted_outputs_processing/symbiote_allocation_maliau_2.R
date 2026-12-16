@@ -2,15 +2,10 @@
 #| title: symbiote_allocation_maliau_2
 #|
 #| description: |
-#|   Calculates symbiote allocation
-#|   from Virtual Ecosystem array variable outputs for the Maliau 2
-#|   scenario. Symbiote allocation is corrected for cell area
-#|   and timestep duration to give an annualised area-normalised rate per cell
-#|   and timestep.
-#|   These standardised symbiote allocation values are also pooled across
-#|   all cells and timesteps within the selected period into a single mean and
-#|   standard deviation, matching the spatial and temporal extent of the
-#|   validation data.
+#|   Calculates annualised, area-normalised symbiote carbon allocation for each
+#|   Maliau 2 grid cell and timestep from Virtual Ecosystem NetCDF output. It
+#|   also pools the cell-level rate across cells and timesteps in the observed
+#|   validation period to produce a comparison mean and standard deviation.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -24,18 +19,28 @@
 #|   - name: model_data.nc
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
-#|       Virtual Ecosystem array variable outputs containing symbiote allocation
-#|       per cell, cell coordinates and timestep index.
+#|       Virtual Ecosystem NetCDF output containing plant_symbiote_carbon_supply
+#|       by cell and timestep, plus the coordinate axes.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid coordinate vectors used to map cell IDs.
+#|     description: Maliau 2 grid coordinates and CRS used to assign cell IDs.
+#|   - name: compiled_configuration.toml
+#|     path: data/scenarios/maliau/maliau_2/out
+#|     description: |
+#|       Compiled simulation configuration. Supplies the start date, cell area
+#|       and timestep duration used to date and standardise allocation rates.
 #|   - name: master_observed_data_processing_metadata.yml
 #|     path: analysis/plant/output_data/validation/metadata
 #|     description: |
-#|       Provides the validation period (`period_start`/`period_end`) declared
-#|       by carbon_balance_components_maliau.R, so the pooled mean/sd below
-#|       always match the observed dataset's temporal extent. Requires
-#|       master_observed_data_processing.R to have been run first.
+#|       Provides the observed TotalNPP_WithMycorrhiza period used to select
+#|       timesteps for the pooled cell-total mean and standard deviation.
+#|
+#| source_files:
+#|   - name: get_ve_variables.R
+#|     path: tools/R/R
+#|     description: |
+#|       Sourced to load shared Virtual Ecosystem output helpers. The symbiote
+#|       allocation calculation in this script is performed locally.
 #|
 #| output_files:
 #|   - name: symbiote_allocation_maliau_2.csv
@@ -113,16 +118,15 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   If no period dates are supplied, the mean/sd are pooled across the entire
-#|   simulation instead. Dates are matched by month.
-#|   The validation data provide a single regional mean rather than
-#|   observations for individual cells, so `symbiote_allocation_mean`
-#|   is the primary comparison value. It is pooled across unique cells and
-#|   timesteps in the selected period.
-#|   The selected period is loaded from `TotalNPP_WithMycorrhiza` in
-#|   master_observed_data_processing_metadata.yml.
-#|   Input symbiote allocation rates are in kg C m-2 day-1 and are
-#|   converted to Mg C ha-1 year-1.
+#|   Run from this script's directory or through
+#|   master_predicted_outputs_processing.R because paths are relative. Run
+#|   master_observed_data_processing.R first; its metadata supplies the
+#|   TotalNPP_WithMycorrhiza period, matched by month. The regional observed
+#|   value is compared with symbiote_allocation_mean pooled across unique cells
+#|   and timesteps; SD describes that variability, not prediction uncertainty.
+#|   Input allocation is in kg C m-2 day-1 and is converted to Mg C ha-1 year-1.
+#|   The repository .venv must be available to reticulate with Pint installed
+#|   (provision the environment with uv).
 #| ---
 
 library(data.table)

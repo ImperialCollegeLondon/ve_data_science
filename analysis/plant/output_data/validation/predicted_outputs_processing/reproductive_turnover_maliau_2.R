@@ -2,15 +2,11 @@
 #| title: reproductive_turnover_maliau_2
 #|
 #| description: |
-#|   Calculates reproductive turnover (fruit and seed combined)
-#|   from Virtual Ecosystem array variable outputs for the Maliau 2
-#|   scenario. Fruit and seed turnover are combined, and corrected for cell area
-#|   and timestep duration to give an annualised area-normalised rate per cell
-#|   and timestep.
-#|   These standardised turnover values are also pooled across
-#|   all cells and timesteps within the selected period into a single mean and
-#|   standard deviation, matching the spatial and temporal extent of the
-#|   validation data.
+#|   Calculates annualised, area-normalised reproductive turnover for each
+#|   Maliau 2 cell, PFT and timestep by combining fruit and seed turnover from
+#|   the Virtual Ecosystem NetCDF output. It also pools the cell-total rate
+#|   across cells and timesteps in the observed reproductive-productivity period
+#|   to produce a comparison mean and standard deviation.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -24,18 +20,28 @@
 #|   - name: model_data.nc
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
-#|       Virtual Ecosystem array variable outputs containing fruit and seed
-#|       turnover per pft, cell coordinates and timestep index.
+#|       Virtual Ecosystem NetCDF output containing fruit and seed turnover by
+#|       PFT, cell and timestep, plus the coordinate axes.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid coordinate vectors used to map cell IDs.
+#|     description: Maliau 2 grid coordinates and CRS used to assign cell IDs.
+#|   - name: compiled_configuration.toml
+#|     path: data/scenarios/maliau/maliau_2/out
+#|     description: |
+#|       Compiled simulation configuration. Supplies the start date, cell area
+#|       and timestep duration used to date and standardise turnover.
 #|   - name: master_observed_data_processing_metadata.yml
 #|     path: analysis/plant/output_data/validation/metadata
 #|     description: |
-#|       Provides the validation period (`period_start`/`period_end`) declared
-#|       by carbon_balance_components_maliau.R, so the pooled mean/sd below
-#|       always match the observed dataset's temporal extent. Requires
-#|       master_observed_data_processing.R to have been run first.
+#|       Provides the observed `CanopyNPP_Reproductive` measurement period used
+#|       to select timesteps for the pooled cell-total mean and SD.
+#|
+#| source_files:
+#|   - name: get_ve_variables.R
+#|     path: tools/R/R
+#|     description: |
+#|       Provides standardise_ve_cohort_carbon_output(), used to process
+#|       cell-level turnover and calculate period-pooled statistics.
 #|
 #| output_files:
 #|   - name: reproductive_turnover_maliau_2.csv
@@ -125,15 +131,15 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   If no period dates are supplied, the mean/sd are pooled across the entire
-#|   simulation instead. Dates are matched by month.
-#|   The validation data provide a single regional mean rather than
-#|   observations for individual cells, so `reproductive_turnover_cell_mean`
-#|   is the primary comparison value. It is pooled across unique cells and
-#|   timesteps in the selected period.
-#|   The selected period is loaded from `CanopyNPP_Reproductive` in
-#|   master_observed_data_processing_metadata.yml. Input carbon masses are in
-#|   kg C per cell per timestep and are standardised to Mg C ha-1 year-1.
+#|   Run from this script's directory or through
+#|   master_predicted_outputs_processing.R because paths are relative. Run
+#|   master_observed_data_processing.R first; the observed metadata supplies
+#|   the CanopyNPP_Reproductive period, matched by month. The cell-total mean
+#|   is the primary comparison value because observations are regional rather
+#|   than cell-level. Its SD describes variability across unique cells and
+#|   timesteps, not prediction uncertainty. The repository .venv must be
+#|   available to reticulate with Pint installed (provision the environment
+#|   with uv).
 #| ---
 
 library(data.table)

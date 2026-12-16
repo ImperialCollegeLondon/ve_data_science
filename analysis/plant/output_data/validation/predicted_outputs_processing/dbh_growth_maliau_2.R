@@ -2,9 +2,11 @@
 #| title: dbh_growth_maliau_2
 #|
 #| description: |
-#|   This script calculates Virtual Ecosystem mean dbh growth and total basal
-#|   area for selected initial cohorts in Maliau-2 grid cells at each model
-#|   timestep. DBH growth is annualised, and basal area is standardised per hectare.
+#|   Calculates abundance-weighted DBH growth and basal area for the initial
+#|   tree cohort in Maliau 2 grid cells. It excludes recruits and cohorts below
+#|   10 cm DBH, annualises timestep and census-interval growth, and standardises
+#|   basal area per hectare. It also matches observed plots to grid cells for
+#|   census-date comparisons.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -18,20 +20,26 @@
 #|   - name: plants_cohort_data.csv
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
-#|       Virtual Ecosystem plant cohort data including cohort identifiers, cell
-#|       coordinates (cell_x, cell_y), plant functional types, DBH values,
-#|       DBH increments (delta_dbh), abundance, crown GPP, and timesteps.
+#|       Virtual Ecosystem cohort output containing cohort IDs, cell coordinates,
+#|       PFT, DBH, DBH increments, abundance, crown GPP and timestep indices.
+#|       Cell IDs are assigned in this script from the grid coordinates.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+#|     description: |
+#|       Maliau 2 grid geometry, coordinate vectors, CRS and cell resolution.
+#|       Used to assign zero-based cell IDs, create cell polygons and calculate
+#|       cell area for basal-area standardisation.
 #|   - name: compiled_configuration.toml
 #|     path: data/scenarios/maliau/maliau_2/out
-#|     description: Simulation start date and update interval.
+#|     description: |
+#|       Compiled simulation configuration. Supplies the start date, cell area
+#|       and update interval used to date and annualise model timesteps.
 #|   - name: dbh_growth_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       Observed plot-level DBH growth and basal area, including plot
-#|       coordinates, plot area, and census dates.
+#|       Observed plot-level DBH growth and basal area, with plot coordinates,
+#|       area and census dates. Used to match OG plots to overlapping model cells
+#|       and to define census intervals.
 #|
 #| output_files:
 #|   - name: dbh_growth_maliau_2.csv
@@ -225,18 +233,18 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   Initialisation cohorts with dbh >= 0.1 m are retained to compare with the
-#|   2011 census cohort. Initialisation rows are then excluded from growth
-#|   calculations because they do not contain timestep growth.
-#|   Census-interval growth sums cohort delta_dbh for timesteps ending after the
-#|   first census date and on or before the second. Growth is annualised by the
-#|   duration of those timesteps and weighted by surviving cohort abundance at
-#|   the last selected timestep. Export rounding and model limits on DBH may
-#|   make summed increments differ from DBH change.
-#|   Interval SD describes variation between trees. A cell is assigned the
-#|   first matching observed plot;
-#|   unmatched cells have missing plot and census-specific values.
-#|   The local Python environment must provide pint for timing conversion.
+#|   Run from this script's directory or through
+#|   master_predicted_outputs_processing.R because paths are relative. Initial
+#|   cohorts are identified from timestep-zero rows with DBH >= 0.1 m; new
+#|   recruits and initialisation rows are excluded from growth calculations.
+#|   Interval growth sums cohort delta_dbh over timesteps ending after the first
+#|   census date and on or before the second, then annualises and weights by
+#|   surviving abundance at the interval end. Export rounding and model DBH
+#|   limits can make summed increments differ from observed DBH change. The SD
+#|   describes variation between trees. Each cell is linked to its first
+#|   intersecting observed plot; unmatched cells have missing plot-specific
+#|   values. The repository .venv must be available to reticulate with Pint
+#|   installed (provision the environment with uv).
 #| ---
 
 library(data.table)

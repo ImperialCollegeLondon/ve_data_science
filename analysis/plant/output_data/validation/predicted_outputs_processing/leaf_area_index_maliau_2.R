@@ -2,13 +2,10 @@
 #| title: leaf_area_index_maliau_2
 #|
 #| description: |
-#|   Calculates tree canopy leaf area index (LAI) from Virtual Ecosystem array
-#|   variable outputs for the Maliau 2 scenario. Layer-level LAI is summed
-#|   across the canopy layers to give the total tree LAI per cell and timestep.
-#|   In order to compare with validation data, a single mean and standard
-#|   deviation of tree LAI are calculated across the timesteps that fall within
-#|   2012-2013 and across the cells that overlap an observed plot. The observed
-#|   value is a mean across plots, so the prediction is pooled in the same way.
+#|   Processes Maliau 2 tree-canopy LAI from Virtual Ecosystem NetCDF output.
+#|   It sums canopy layers to produce one LAI value per cell and timestep, then
+#|   calculates a pooled mean and standard deviation for cells overlapping
+#|   observed plots and timesteps within the assumed 2012-2013 validation period.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -22,30 +19,31 @@
 #|   - name: model_data.nc
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
-#|       Virtual Ecosystem array variable outputs containing leaf area index
-#|       per cell, layer and timestep, with cell coordinates, layer indices and
-#|       timestep indices.
+#|       Virtual Ecosystem NetCDF output containing LAI by cell, canopy layer
+#|       and timestep, plus the coordinate, layer and time axes.
 #|   - name: compiled_configuration.toml
 #|     path: data/scenarios/maliau/maliau_2/out
-#|     description: Simulation start date and update interval.
+#|     description: |
+#|       Simulation start date, grid-cell area and timestep duration used to
+#|       assign dates and convert the update interval to days.
 #|   - name: leaf_area_index_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       Observed plot identifiers, centroid coordinates and plot area, used to
-#|       select the cells that overlap an observed plot.
+#|       Plot identifiers, centroids, area and literature-derived primary-forest
+#|       LAI summary. Plot geometries are used to identify overlapping cells.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 cell resolution and CRS used to build cell polygons.
+#|     description: Maliau 2 grid coordinates, resolution and CRS used to build cell polygons and assign cell IDs.
 #|
 #| output_files:
 #|   - name: leaf_area_index_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/predicted_outputs_processing
 #|     description: |
-#|       Tree canopy leaf area index in m2 m-2. There is one row per cell and
-#|       timestep. Mean and sd columns hold one pooled value and are `NA`
-#|       outside 2012-2013 and for cells without an observed plot. The
-#|       standard deviation describes variability between the pooled cells and
-#|       timesteps, not prediction uncertainty.
+#|       Tree-canopy LAI in m2 m-2, with one row per cell and timestep. The
+#|       pooled 2012-2013 mean and SD are repeated on eligible rows and are NA
+#|       outside the period or for cells without an observed-plot match. SD
+#|       describes variability across selected cells and timesteps, not
+#|       prediction uncertainty.
 #|     variables:
 #|       - name: cell_id
 #|         type: integer
@@ -117,22 +115,15 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   Requires the repository uv environment (.venv) with pint, which is accessed
-#|   through reticulate to convert the model update interval to days. Run
-#|   leaf_area_index_maliau.R first, as its output is used to select cells.
-#|   Tree leaf area index is the sum of the canopy layers (layers 1 to 10); in
-#|   this run only layers 1 and 2 hold values. The surface layer (layer 11,
-#|   0.1 m) also holds leaf area index values but is excluded.
-#|   The observed value is a mean across plots, so the predicted mean and sd
-#|   are pooled across the cells that overlap an observed plot, not calculated
-#|   per cell and not across the entire grid. Each plot is rebuilt as a square
-#|   from its centroid and plot area (25 m by 25 m) and matched to every cell
-#|   it overlaps, so a plot on a cell boundary contributes more than one cell.
-#|   A cell that overlaps more than one plot is counted once.
-#|   The 2012-2013 period is an assumption. The dates of the leaf area index
-#|   measurements in the validation source are unclear, but its other
-#|   measurements are reported for 2012-2013.
-#|   Only timesteps that start and end within 2012-2013 are used.
+#|   Run directly or through master_predicted_outputs_processing.R from this
+#|   script's directory. It requires the repository .venv with Pint available
+#|   through reticulate and leaf_area_index_maliau.csv from observed processing.
+#|   Tree LAI sums canopy layers 1-10; in this run only layers 1 and 2 contain
+#|   values, and the surface layer 11 is excluded. Plot squares are matched to
+#|   every cell they overlap; a cell overlapping multiple plots is counted once.
+#|   The 2012-2013 period is an assumption because the observation dates are
+#|   unclear. Only complete timesteps within that period are pooled. The
+#|   standard deviation is cell-timestep variability, not prediction uncertainty.
 #| ---
 
 library(data.table)

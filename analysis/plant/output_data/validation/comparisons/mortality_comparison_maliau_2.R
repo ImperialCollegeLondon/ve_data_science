@@ -53,10 +53,13 @@
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run the predicted processing script first so that mortality_maliau_2.csv
-#|   contains timestep_start_date and period values filled only within each
-#|   census period. Observed and predicted values are linked by PlotID; the
-#|   census periods are matched in the predicted processing, not by date here.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R to generate mortality_maliau.csv, then
+#|   master_predicted_outputs_processing.R; predicted processing uses the
+#|   observed mortality data to match plots and define census periods. The
+#|   predicted output must include timestep_start_date and period values filled
+#|   only within each census period. Observed and predicted values are linked
+#|   by PlotID; periods are matched in predicted processing, not by date here.
 #|   The census period and observed census date columns are derived from the
 #|   mapped variable names. The predicted file links each cell to a single
 #|   plot, so an observed plot without a predicted match is dropped.

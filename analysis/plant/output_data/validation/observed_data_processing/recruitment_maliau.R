@@ -2,9 +2,11 @@
 #| title: recruitment_maliau
 #|
 #| description: |
-#|   This script prepares the observed validation data for tree recruitment
-#|   for Maliau. It calculates tree recruitment based on the SAFE seedling census
-#|   data, for the OG plots within the maliau_2 grid.
+#|   Prepares observed seedling recruitment counts for SAFE old-growth plots
+#|   selected within the Maliau 2 grid. It uses seedling censuses from 2012,
+#|   2015 and 2017, retains seedlings with mean DBH at or below 10 mm, and
+#|   standardises each plot's census count to one hectare. These are census-year
+#|   counts, not annual recruitment rates.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -18,73 +20,74 @@
 #|   - name: seedling_census_12_17.xlsx
 #|     path: data/primary/plant/tree_census
 #|     description: |
+#|       SAFE seedling census data for 2012, 2015 and 2017, including surveys
+#|       around the 2015-16 El Niño drought. The script uses plot, tree type,
+#|       census number and two DBH measurements. Source:
 #|       https://doi.org/10.5281/zenodo.1400564
-#|       Four SAFE seedling plot censuses (2012 - 2015 - 2017),
-#|       including measurement after the 2015-16 El Nino drought and leaf trait data
 #|
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid extent and dimensions.
+#|     description: Maliau 2 grid bounds used to select intersecting OG plots.
 #|   - name: gazetteer.geojson
 #|     path: data/primary/site
-#|     description: Plot centroid coordinates used to identify plots in the grid.
+#|     description: SAFE plot centroid coordinates used for the grid-intersection filter.
 #|
 #| output_files:
 #|   - name: recruitment_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       One summary record per selected OG plot in Maliau-2, including the
-#|       count of new recruits (below 1cm dbh) for each census, standardised to
-#|       per hectare.
+#|       One summary record per selected OG plot, containing its identifier,
+#|       centroid and area, plus the 2012, 2015 and 2017 counts of seedlings
+#|       with mean DBH at or below 10 mm, standardised to one hectare.
 #|     variables:
 #|       - name: PlotID
 #|         type: character
 #|         units: dimensionless
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: SAFE identifier for each observed census plot.
 #|       - name: centroid_x
 #|         type: numeric
 #|         units: degrees longitude
-#|         spatial_extent: One centroid for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One centroid per selected OG plot.
 #|         temporal_extent: null
 #|         description: Plot centroid longitude in WGS84.
 #|       - name: centroid_y
 #|         type: numeric
 #|         units: degrees latitude
-#|         spatial_extent: One centroid for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One centroid per selected OG plot.
 #|         temporal_extent: null
 #|         description: Plot centroid latitude in WGS84.
 #|       - name: plot_area_m2
 #|         type: numeric
 #|         units: m2
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: Area of each OG census plot.
 #|       - name: plot_area_ha
 #|         type: numeric
 #|         units: ha
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: Area of each OG census plot in hectares.
-#|       - name: recruitment_count_12_ha
+#|       - name: recruitment_count_1cm_12_ha
 #|         type: numeric
 #|         units: count ha-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728, standardised to one hectare.
-#|         temporal_extent: Representative of 2012.
-#|         description: Recruitment count (below 1cm dbh) per hectare for the 2012 census.
-#|       - name: recruitment_count_15_ha
+#|         spatial_extent: One value per selected OG plot, standardised to one hectare.
+#|         temporal_extent: 2012 census.
+#|         description: Count of seedlings with mean DBH at or below 10 mm per hectare in the 2012 census.
+#|       - name: recruitment_count_1cm_15_ha
 #|         type: numeric
 #|         units: count ha-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728, standardised to one hectare.
-#|         temporal_extent: Representative of 2012.
-#|         description: Recruitment count (below 1cm dbh) per hectare for the 2015 census.
-#|       - name: recruitment_count_17_ha
+#|         spatial_extent: One value per selected OG plot, standardised to one hectare.
+#|         temporal_extent: 2015 census.
+#|         description: Count of seedlings with mean DBH at or below 10 mm per hectare in the 2015 census.
+#|       - name: recruitment_count_1cm_17_ha
 #|         type: numeric
 #|         units: count ha-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728, standardised to one hectare.
-#|         temporal_extent: Representative of 2017.
-#|         description: Recruitment count (below 1cm dbh) per hectare for the 2017 census.
+#|         spatial_extent: One value per selected OG plot, standardised to one hectare.
+#|         temporal_extent: 2017 census.
+#|         description: Count of seedlings with mean DBH at or below 10 mm per hectare in the 2017 census.
 #|
 #|
 #| package_dependencies:
@@ -94,9 +97,14 @@
 #|   - dplyr
 #|
 #| usage_notes: |
-#|   Recruitment counts are seen as representative for any moment in time during
-#|   the census year - they should not be seen as an annual rate. The recruitment
-#|   counts are standardised to per hectare.
+#|   Run directly or through master_observed_data_processing.R from this
+#|   script's directory because input and output paths are relative. The script
+#|   keeps census 1 for 2012 because census 2 repeats the same trees, excludes
+#|   vines and rows with missing mean DBH, and retains trees with mean DBH at or
+#|   below 10 mm. Plots are selected by gazetteer centroid within the Maliau 2
+#|   bounds; if none fall inside, all candidate OG plots are retained. Counts
+#|   represent census-year snapshots, not annual rates, and are scaled from the
+#|   5 m by 5 m seedling plot to one hectare.
 #| ---
 
 # Load required packages

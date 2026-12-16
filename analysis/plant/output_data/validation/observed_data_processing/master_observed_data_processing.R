@@ -2,12 +2,11 @@
 #| title: master_observed_data_processing
 #|
 #| description: |
-#|     This is the master script for the plant validation data library.
-#|     It runs all individual validation data library scripts sequentially and
-#|     generates the plant validation data files for output comparison.
-#|     Each individual script is self-contained and can also be run independently.
-#|     In addition, this script generates a metadata catalogue summarising the
-#|     metadata from all scripts in the validation data library workflow.
+#|   Master orchestrator for observed plant validation data processing. It runs
+#|   the Maliau observed_data_processing scripts in the listed order; those
+#|   scripts create the processed CSV datasets used in validation comparisons.
+#|   After they finish, this master writes a combined metadata catalogue for
+#|   their inputs, outputs and usage notes.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -30,17 +29,19 @@
 #|   - name: master_observed_data_processing_metadata.yml
 #|     path: analysis/plant/output_data/validation/metadata
 #|     description: |
-#|       This YAML file contains the combined metadata from all scripts listed
-#|       in master_observed_data_processing.R.
+#|       Combined metadata catalogue for the observed-data processing scripts,
+#|       preserving their execution order and documenting each script's inputs,
+#|       outputs and usage notes.
 #|
 #| package_dependencies:
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run this script to regenerate all plant validation data files.
-#|   To update a single file, run the individual script directly.
-#|   When adding a new script to the validation data library, add it to the
-#|   scripts section above and to the scripts vector below in the correct order.
+#|   Run from this script's directory because child-script paths are relative.
+#|   It runs the scripts in the order listed above and writes the combined
+#|   metadata catalogue after they complete. To add a script, update both the
+#|   metadata scripts list and the scripts vector below in matching order. An
+#|   individual script can be run directly when its input dependencies exist.
 #| ---
 
 # ==============================================================================

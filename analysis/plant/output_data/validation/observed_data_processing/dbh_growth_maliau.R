@@ -2,8 +2,11 @@
 #| title: dbh_growth_maliau
 #|
 #| description: |
-#|   This script prepares observed plot-level tree DBH growth and basal area
-#|   validation data for the OG plots within the maliau_2 grid using the SAFE tree census.
+#|   Prepares observed plot-level DBH growth and basal area for SAFE Project
+#|   old-growth plots selected against the Maliau 2 grid. It follows trees first
+#|   recorded in 2011 across the 2011, 2014, 2015, 2017 and 2019 censuses,
+#|   annualises DBH growth using plot-specific census dates, and calculates
+#|   basal area per hectare for each census year.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -17,30 +20,30 @@
 #|   - name: tree_census_11_20.xlsx
 #|     path: data/primary/plant/tree_census
 #|     description: |
+#|       SAFE Project tree census for 2011-2020. This script uses the DBH
+#|       measurements and first-recorded year for old-growth trees across the
+#|       2011, 2014, 2015, 2017 and 2019 censuses. Source:
 #|       https://doi.org/10.5281/zenodo.14882506
-#|       Tree census data from the SAFE Project 2011–2020.
-#|       Data includes measurements of DBH and estimates of tree height for
-#|       all stems, fruiting and flowering estimates, estimates of epiphyte
-#|       and liana cover, and taxonomic IDs.
 #|   - name: pfts_maximum_height_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       Taxon PFT classifications, including additional assignments based on
-#|       taxon maximum height relative to PFT height thresholds.
+#|       Taxon-PFT lookup, including maximum-height assignments. Used to attach
+#|       PFTs for intermediate summaries; PFT-specific summaries are not written
+#|       to the output CSV.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid extent and dimensions.
+#|     description: Maliau 2 grid bounds used to select intersecting OG plots.
 #|   - name: gazetteer.geojson
 #|     path: data/primary/site
-#|     description: Plot centroid coordinates used to identify plots in the grid.
+#|     description: SAFE plot centroid coordinates used for the grid-intersection filter.
 #|
 #| output_files:
 #|   - name: dbh_growth_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       Plot-level mean and standard deviation of annualised DBH growth for
-#|       each census interval, and total basal area per hectare for each census
-#|       year, for the selected OG plots.
+#|       One row per selected OG plot. Contains mean and standard deviation of
+#|       annualised DBH growth for each census interval and total basal area per
+#|       hectare for each census year, for trees first recorded in 2011.
 #|     variables:
 #|       - name: PlotID
 #|         type: character
@@ -212,11 +215,14 @@
 #|   - dplyr
 #|
 #| usage_notes: |
-#|   DBH growth is annualised using plot-specific census dates. The output
-#|   summarises trees first recorded in 2011; missing measurements are excluded.
-#|   Basal area totals are scaled from the 25 m by 25 m plot to one hectare and
-#|   may change due to both growth and trees no longer measured. PFT-specific
-#|   summaries and basal area fractions are calculated but not exported.
+#|   Run this script directly or through master_observed_data_processing.R;
+#|   input and output paths are relative to this script's directory. Plots are
+#|   selected by whether their gazetteer centroids fall within the Maliau 2
+#|   bounds; if none fall inside, all OG plots are retained. Growth is
+#|   annualised using plot-specific census dates, and missing measurements are
+#|   excluded. Basal area is scaled from each 25 m by 25 m plot to one hectare.
+#|   PFT-specific summaries and basal-area fractions are calculated but not
+#|   exported.
 #| ---
 
 # Load required packages
