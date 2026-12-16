@@ -19,12 +19,13 @@ Clone the repository into your personal HPC directory if needed. From the
 checkout root, prepare Python and the PBS log directory:
 
 ```bash
-uv sync --locked
+uv sync --locked --group dev
 mkdir -p analysis/soil/sensitivity/input_data/pbs_logs
 ```
 
-Python uses VE 0.2.4 from PyPI, pinned in the repository's `uv.lock`. Do not
-change `.venv` while array jobs use it. See
+Python uses the VE development commit pinned in the repository's `uv.lock`.
+Use the same lock file locally and on CX3 to test the same build. Do not change
+`.venv` while array jobs use it. See
 [uv setup](../../../../docs/uv_setup.md).
 
 ## Set up R on CX3
@@ -193,7 +194,7 @@ data/scenarios/maliau/maliau_2/data/main/elevation_maliau_10x10.nc
 data/scenarios/maliau/maliau_2/data/main/era5_maliau_10x10_2010_2020.nc
 data/scenarios/maliau/maliau_2/data/main/plant_input_data_maliau_2.nc
 data/scenarios/maliau/maliau_2/data/main/cohort_data_1_cm_maliau_2.csv
-data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level5.csv
+data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level1.csv
 data/scenarios/maliau/maliau_2/data/main/plant_pft_definitions_maliau_2.csv
 data/scenarios/maliau/maliau_2/data/main/plant_constants_maliau_2.csv
 data/scenarios/maliau/maliau_2/data/main/example_enzyme_parameters.csv
@@ -242,6 +243,16 @@ quota limits. Run it on a local checkout, from the repository root, in Bash
 (Git Bash works on Windows). It needs R with the packages listed above,
 including `carrier >= 0.3.0`, and the input data from step 1.
 
+Install the same locked VE development build used on CX3 before the run:
+
+```bash
+uv sync --locked --group dev
+```
+
+To test a newer development commit, update the lock separately with
+`uv sync --group dev --upgrade-package virtual-ecosystem`, then use that
+updated `uv.lock` on CX3. Updating the lock can change other dependencies too.
+
 Build the inputs locally with fewer R workers. `SA_WORKERS` overrides the 64
 workers used on CX3; two workers keep the local machine responsive. The build
 writes about 5,000 small NetCDF files and takes a few minutes.
@@ -259,7 +270,6 @@ Check the configuration and data paths without running the model. The output
 directory must already exist:
 
 ```bash
-uv sync --locked
 mkdir -p "$P/validate_only"
 uv run --locked --no-sync ve_run "$P/config/config.toml" \
   -p SOIL_LITTER_DATA="$P/data/soil_litter_data_1.nc" \
@@ -276,7 +286,8 @@ time bash analysis/soil/sensitivity/input_data/ve.sh
 ```
 
 The test passes if `ve.sh` exits with status 0, `$P/out/array_subJob_1/logfile.log`
-has no errors, and `model_data.zarr` contains time index 24. Record the run
+has no errors, and `model_data.zarr` contains time index 24. Investigate
+warnings and implausible outputs even when the run completes. Record the run
 time, peak memory, and the file count and size of `model_data.zarr`. Compare
 these, multiplied by the value in `n_scenarios.txt` where relevant, with the
 1-hour and 4 GB task request and your CX3 quota.
@@ -296,12 +307,12 @@ bash analysis/soil/sensitivity/input_data/submit_ve_array.sh
 ```
 
 The submitter requires the completion marker and validates the exact prepared
-file set before it runs `uv sync --locked`. It then submits one PBS array task
-per scenario, with at most 100 tasks running concurrently. Save the array job
-ID. Each task runs [ve.sh](ve.sh), selects its one-based input index, and
-requests one CPU, 4 GB, and one hour. The task runs the locked VE 0.2.4 release
-and stops at update 24. The report currently selects time index 24; confirm that
-this endpoint is appropriate for the analysis.
+file set before it runs `uv sync --locked --group dev`. It then submits one PBS
+array task per scenario, with at most 100 tasks running concurrently. Save the
+array job ID. Each task runs [ve.sh](ve.sh), selects its one-based input index,
+and requests one CPU, 4 GB, and one hour. The task runs the locked VE development
+build and stops at update 24. The report currently selects time index 24; confirm
+that this endpoint is appropriate for the analysis.
 
 Keep the checkout, `uv.lock`, and `.venv` unchanged until every task finishes.
 Monitor with `qstat -u "$USER"` and inspect completed status with

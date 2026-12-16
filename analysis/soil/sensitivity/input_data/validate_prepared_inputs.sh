@@ -25,7 +25,7 @@ fixed_files=(
   "era5_maliau_10x10_2010_2020_mean.nc"
   "plant_input_data_maliau_2_mean.nc"
   "cohort_data_1_cm_maliau_2.csv"
-  "animal_functional_groups_Maliau_level5.csv"
+  "animal_functional_groups_Maliau_level1.csv"
   "plant_pft_definitions_maliau_2.csv"
   "example_enzyme_parameters.csv"
   "example_microbial_groups.csv"

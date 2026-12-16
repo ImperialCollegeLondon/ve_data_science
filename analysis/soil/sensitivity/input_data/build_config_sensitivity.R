@@ -50,7 +50,7 @@ plants <- list(
 )
 
 animal <- list(
-  functional_group_definitions_path = "../data/animal_functional_groups_Maliau_level5.csv",
+  functional_group_definitions_path = "../data/animal_functional_groups_Maliau_level1.csv",
   cohort_data_export = list(enabled = FALSE)
 )
 

@@ -412,7 +412,7 @@ write_csv(
 
 # Copy over other data that do not need to be modified
 files_to_copy <- c(
-  "animal_functional_groups_Maliau_level5.csv",
+  "animal_functional_groups_Maliau_level1.csv",
   "plant_pft_definitions_maliau_2.csv",
   "example_enzyme_parameters.csv",
   "example_microbial_groups.csv"
