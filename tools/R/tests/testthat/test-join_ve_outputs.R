@@ -143,6 +143,36 @@ test_that("join_ve_outputs warns about unavailable beta-medians once", {
   )
   expect_equal(result$value_VE_med_neg1, c(NA_real_, NA_real_, 1, NA_real_))
   expect_equal(result$value_VE_q50, c(0.5, 0.5, 1, NA_real_))
+  expect_identical(
+    names(result),
+    c(
+      names(db),
+      "latitude_min",
+      "latitude_max",
+      "longitude_min",
+      "longitude_max",
+      "spatial_join_class",
+      "temporal_join_class",
+      "spatiotemporal_join_class",
+      "value_VE_q05",
+      "value_VE_q50",
+      "value_VE_q95",
+      "value_VE_med_neg1",
+      "value_VE_mean",
+      "value_VE_n"
+    )
+  )
+  expect_equal(result$value_VE_n, c(2L, 2L, 1L, 0L))
+  expect_identical(typeof(result$value_VE_n), "integer")
+
+  parquet_path <- tempfile(fileext = ".parquet")
+  on.exit(unlink(parquet_path))
+  arrow::write_parquet(result, parquet_path)
+  parquet_result <- arrow::read_parquet(parquet_path)
+  expect_identical(names(parquet_result), names(result))
+  expect_identical(parquet_result$value_VE_n, result$value_VE_n)
+  expect_identical(typeof(parquet_result$value_VE_n), "integer")
+
   expect_warning(
     join_env$join_ve_outputs(db[1, ], "unused", "unused"),
     "1 matched row without a beta-median prediction"
@@ -205,7 +235,8 @@ test_that("join_ve_outputs_per_row respects spatial bounds for spatial_within", 
     spatiotemporal_join_class = "spatial_within_temporal_within"
   )
 
-  expect_true(all(is.na(result)))
+  expect_true(all(is.na(result[names(result) != "value_VE_n"])))
+  expect_equal(result["value_VE_n"], c(value_VE_n = 0))
 })
 
 test_that("join_ve_outputs_per_row ignores spatial bounds for spatial_outside", {
@@ -276,7 +307,8 @@ test_that("join_ve_outputs_per_row returns NA for unimplemented spatiotemporal c
     spatiotemporal_join_class = "spatial_within_temporal_outside"
   )
 
-  expect_true(all(is.na(result)))
+  expect_true(all(is.na(result[names(result) != "value_VE_n"])))
+  expect_equal(result["value_VE_n"], c(value_VE_n = 0))
 })
 
 test_that("join_ve_outputs_per_row aggregates cells overlapping a bounding box", {
@@ -306,6 +338,7 @@ test_that("join_ve_outputs_per_row aggregates cells overlapping a bounding box",
   )
 
   expect_equal(result["value_VE_q50"], c(value_VE_q50 = 150))
+  expect_equal(result["value_VE_n"], c(value_VE_n = 2))
 })
 
 test_that("classify_spatial_bounds separates missing from outside", {
@@ -355,7 +388,8 @@ test_that("missing coordinates never produce VE quantiles", {
       longitude = NA_real_,
       spatiotemporal_join_class = paste0("spatial_missing_temporal_", temporal)
     )
-    expect_true(all(is.na(result)))
+    expect_true(all(is.na(result[names(result) != "value_VE_n"])))
+    expect_equal(result["value_VE_n"], c(value_VE_n = 0))
   }
 
   result <- join_ve_outputs_per_row(
@@ -367,7 +401,8 @@ test_that("missing coordinates never produce VE quantiles", {
     longitude = NA_real_,
     spatiotemporal_join_class = "spatial_missing_temporal_NA"
   )
-  expect_true(all(is.na(result)))
+  expect_true(all(is.na(result[names(result) != "value_VE_n"])))
+  expect_equal(result["value_VE_n"], c(value_VE_n = 0))
 })
 
 test_that("a complete bounding box does not need a point coordinate", {
