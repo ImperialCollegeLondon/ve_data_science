@@ -511,3 +511,26 @@ test_that("local SoilGrids crop is rebuilt when features move outside it", {
     terra::ext(source)
   )
 })
+
+
+test_that("classify_temporal_coverage separates missing, inside, partial, outside", {
+  day <- function(x) as.POSIXct(x, tz = "UTC")
+  start <- day(c(NA, "2012-01-01", "2009-06-01", "2022-01-01", "2009-01-01"))
+  end <- day(c(
+    "2012-01-01",
+    "2012-02-01",
+    "2010-06-01",
+    "2022-02-01",
+    "2009-02-01"
+  ))
+
+  expect_equal(
+    classify_temporal_coverage(
+      start,
+      end,
+      day("2010-01-01"),
+      day("2021-01-01")
+    ),
+    c("missing", "inside", "partial", "outside", "outside")
+  )
+})

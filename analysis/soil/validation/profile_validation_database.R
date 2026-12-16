@@ -46,6 +46,7 @@
 #|   - readr
 #|   - sf
 #|   - terra
+#|   - tidyr
 #|
 #| usage_notes: |
 #|     Run after build_soil_validation_database.R. Remote resources are cached
@@ -92,15 +93,30 @@ simulation_end <- as.POSIXct(simulation_end, tz = "UTC")
 
 validation_database <-
   open_dataset(validation_database_path) |>
-  collect()
-
-validation_database <- validation_database |>
-  filter(
-    !is.na(time_start),
-    !is.na(time_end),
-    time_start >= simulation_start,
-    time_end <= simulation_end
+  collect() |>
+  mutate(
+    temporal_coverage = classify_temporal_coverage(
+      time_start,
+      time_end,
+      simulation_start,
+      simulation_end
+    )
   )
+
+# Out-of-window rows stay in the database; report them rather than drop them.
+validation_database |>
+  count(dataset, temporal_coverage) |>
+  tidyr::pivot_wider(
+    names_from = temporal_coverage,
+    values_from = n,
+    values_fill = 0L
+  ) |>
+  print(n = Inf)
+
+validation_database <- filter(
+  validation_database,
+  temporal_coverage == "inside"
+)
 
 if (nrow(validation_database) == 0L) {
   stop("No validation observations fall within the simulation period.")

@@ -839,6 +839,17 @@ list_build_sources <- function(sources_dir) {
     )
   }
 
+  schemaless_proceed <- names(purrr::keep(records, function(record) {
+    identical(record$screening$decision, "proceed") &&
+      length(record_dataset_entries(record)) == 0L
+  }))
+  if (length(schemaless_proceed) > 0L) {
+    cli::cli_inform(c(
+      "i" = "Proceed record{?s} without a dataset schema, not built:
+             {.val {schemaless_proceed}}."
+    ))
+  }
+
   sources <- purrr::imap(records, function(record, record_name) {
     datasets <- record_dataset_entries(record)
     if (length(datasets) == 0L) {

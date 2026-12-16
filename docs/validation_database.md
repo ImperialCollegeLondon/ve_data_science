@@ -195,8 +195,10 @@ If names conflict, use `author_year_2`. Continue in that pattern.
 Use CSV files. If the published dataset uses another format, such as Excel or a
 zip archive, convert the required data sheet to CSV. If the raw dataset needs
 extra data wrangling, store the preprocessing script in
-`analysis/validation/<module>/`. Write the processed CSV to
-`derived/<module>/` beside the other validation inputs.
+`analysis/<module>/validation/pre_processing/`. Write the processed CSV to
+`data/derived/<module>/validation/datasets/<author>_<year>/`, for example
+`analysis/soil/validation/pre_processing/nottingham_2021.R` writes to
+`data/derived/soil/validation/datasets/nottingham_2021/`.
 
 !!! tip
     Keep any location or coordinate files that come with the source dataset.
@@ -371,9 +373,11 @@ non-logical values. Error messages name the source, the clause, and the problem.
 ### Assumptions and expectations
 
 - Datasets and location files are CSV. The code uses `readr::read_csv()`.
-- Known `var_canonical` names resolve against the latest VE
-  canonical-variable metadata in `data_variables.toml` from the `develop`
-  branch and, when supplied, the local derived-variable registry in
+- Known `var_canonical` names resolve against the canonical-variable metadata
+  in `data_variables.toml` shipped with the VE installed by
+  `uv sync --group dev` (the version locked in `uv.lock`, also used by
+  `analysis/soil/validation/ve_run.sh`) and, when supplied, the local
+  derived-variable registry in
   [data/derived/validation/derived_variables.toml](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/data/derived/validation/derived_variables.toml).
 - Source and canonical units are interpreted and converted with the `units`
   package. Use unit strings that the `units` package can read. Malformed or
@@ -648,7 +652,9 @@ and writes one Parquet file per completed dataset entry to `db_path`.
 
 What the above code does:
 
-- Loads current canonical variable metadata from the VE `develop` branch.
+- Loads canonical variable metadata from the VE installed in the uv `dev`
+  group and reports its version. Update it with
+  `uv lock --upgrade-package virtual-ecosystem` then `uv sync --group dev`.
 - Combines it with local metadata for VE-originated canonical variables that
   use a derived computation path when that table is supplied.
 - Converts known variables between compatible units with `units`.
@@ -660,7 +666,10 @@ What the above code does:
 - Applies optional dataset-level `row_filter` clauses with AND semantics before
   attaching coordinates and temporal metadata.
 - Requires every schema record to retain a `proceed` screening decision.
-- Writes Parquet output to `db_path`.
+- Writes Parquet output to `db_path`. The whole dataset is staged and then
+  replaced, so removed or renamed datasets leave no stale partitions. The
+  builder refuses to replace a `db_path` that contains anything other than
+  `dataset=<name>/*.parquet` partitions.
 
 !!! note
     A `proceed` decision alone does not make a record build-ready. The builder
@@ -785,30 +794,33 @@ the `maliau_2` simulation period. It then profiles each unique combination of
 `longitude`, `latitude`, `time_start`, and `time_end`. With a full cache, 854
 observations need 616 extraction requests and take about 17 minutes.
 
-### Covariates and global bounds
+### Covariates and regional bounds
 
 Gower distance divides each covariate difference by the covariate range.
-`weigh_validation_database.R` uses fixed global bounds as this range. This keeps
-distances comparable across validation databases.
+The weighting helpers in `tools/R/R/validation_weight.R` use the fixed
+`regional_validation_profile_bounds` as this range. Profile values outside
+these bounds are clamped to the nearest bound, with a message naming the
+affected covariates.
 
 <!-- markdownlint-disable MD013 -->
 
-| Covariate | Unit | Global bounds | Basis |
-| --- | --- | --- | --- |
-| `elevation_mean` | m | -512 to 8768 | NASADEM minimum and maximum |
-| `humanfootprint_mean` | index | 0 to 50 | Index range (Mu et al. 2022) |
-| `worldclim_prec_mean` | mm month⁻¹ | 0 to 3500 | 2010–2020 global maximum 3339, rounded up |
-| `soc_0_5cm_mean_mean` | g kg⁻¹ | 0 to 500 | SoilGrids ~4 km global maximum 466, rounded up |
+| Covariate | Unit | Regional bounds |
+| --- | --- | --- |
+| `elevation_mean` | m | 0 to 1500 |
+| `humanfootprint_mean` | index | 0 to 30 |
+| `worldclim_prec_mean` | mm month⁻¹ | 50 to 560 |
+| `soc_0_5cm_mean_mean` | g kg⁻¹ | 50 to 200 |
 
 <!-- markdownlint-enable MD013 -->
 
-All covariates have equal weight in `covariate_weights`. Change these values to
-give more weight to a covariate or group of covariates.
+All covariates have equal weight in `validation_covariate_weights`. Change
+these values to give more weight to a covariate or group of covariates.
 
-!!! note
-    Maliau and the validation sites cover a small part of each global range.
-    Global bounds therefore give small distances and high weights. The choice of
-    `global_profile_bounds` is still open for discussion (issue #816).
+!!! warning
+    This weighting method is experimental. Weights are not applied to reported
+    scores until grouping, combination and low-total-weight rules are agreed
+    (see `reports/validation_weights_safe.md`, #816 and #883). The choice of
+    bounds is also still open for discussion (#816).
 
 ### Calculate the weights
 
@@ -829,20 +841,23 @@ weight         = 1                    if inside_grid
 
 Here, `x_k` and `y_k` are the values of covariate `k` for the validation profile
 and the grid cell. `w_k` is the covariate weight and `range_k` is the width of
-the global bounds.
+the regional bounds.
 
 ### Checks
 
 The script stops with an error when:
 
-- a profile value falls outside `global_profile_bounds`
+- the bounds are not finite lower < upper pairs or do not match the covariate
+  weights
 - a Maliau grid cell has a mean distance to the grid outside `[0, 1]`
 - a weight is missing or outside `[0, 1]`
-- a row in `database_combined` has no weight
 
-The last check catches observations outside the simulation window.
-`profile_validation_database.R` does not profile them, so they cannot get a
-weight. Remove or profile these rows before you run the script again.
+Rows in `database_combined` whose observation window is not fully inside the
+simulation window are kept, not dropped. `profile_validation_database.R`
+prints per-dataset counts of `inside`, `partial`, `outside` and `missing`
+windows and profiles only `inside` rows. The weighting script then warns,
+lists unweighted rows per dataset and writes them with `weighted = FALSE` and
+`weight = NA`. Exclude these rows before scoring.
 
 ### Outputs
 

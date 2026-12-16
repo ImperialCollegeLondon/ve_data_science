@@ -1,5 +1,51 @@
+#| ---
+#| title: Pre-process Nottingham et al. (2021) soil CO2 efflux for validation
+#|
+#| description: |
+#|   This R script derives plot-level daily soil CO2 efflux from the BALI
+#|   girdling experiment for the soil validation database. It keeps the
+#|   pre-girdling Phase 1 measurements as an undisturbed-forest control and
+#|   retains only days with all 24 hourly values.
+#|
+#|   It also exports the plot location table used to geolocate the records.
+#|
+#| virtual_ecosystem_module: Soil
+#|
+#| author:
+#|   - Hao Ran Lai
+#|
+#| status: final
+#|
+#| input_files:
+#|   - name: BALI_Nottingham_Girdling_Data_2021_rev.xlsx
+#|     path: data/primary/soil/nottingham_2021/
+#|     description: |
+#|       Girdling experiment workbook; sheet 4 holds hourly collar CO2 efflux
+#|       and sheet 3 holds plot locations.
+#|
+#| output_files:
+#|   - name: data.csv
+#|     path: data/derived/soil/validation/datasets/nottingham_2021/
+#|     description: |
+#|       Plot-level daily mean CO2 efflux for Phase 1 complete days.
+#|   - name: locations.csv
+#|     path: data/derived/soil/validation/datasets/nottingham_2021/
+#|     description: |
+#|       Plot location table referenced by the source schema.
+#|
+#| package_dependencies:
+#|   - tidyverse
+#|   - readxl
+#|
+#| usage_notes: |
+#|   Requires the primary workbook, which is not committed to the repository.
+#| ---
+
 library(tidyverse)
 library(readxl)
+
+output_dir <- "data/derived/soil/validation/datasets/nottingham_2021"
+dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
 
 nottingham <- read_excel(
@@ -37,7 +83,7 @@ CO2_daily_control <-
 # output data
 write_csv(
   CO2_daily_control,
-  "data/derived/soil/validation/datasets/nottingham_2021/data.csv"
+  file.path(output_dir, "data.csv")
 )
 
 # also output location data
@@ -46,5 +92,5 @@ read_excel(
   sheet = 3
 ) |>
   write_csv(
-    "data/derived/soil/validation/datasets/nottingham_2021/locations.csv"
+    file.path(output_dir, "locations.csv")
   )
