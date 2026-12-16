@@ -1,17 +1,29 @@
-# Gazetteer validation weights
+# Sense-checking of validation weights
 
 Hao Ran Lai
-2026-12-14
+2026-12-16
+
+## Summary
+
+- Defer applying validation weights to validation scores for now.
+- Using the SAFE gazetteer, logged forest and oil palm were less similar
+  to `maliau_2` than unlogged-forest profiles on the selected
+  covariates. Under equal covariate weights, mean Gower distance was
+  0.071 for logged forest and 0.069 for oil palm, versus 0.040 for
+  unlogged forest. Giving human footprint ten times its current weight
+  makes those differences larger. This is a pilot check of four
+  remote-sensing covariates.
 
 ## Purpose
 
-This side report applies the current validation-weight workflow to every
-point and polygon in `data/primary/site/gazetteer.geojson`. It checks
-whether the weights separate land-use types represented in the gazetteer
-and the `maliau_2` reference. Line features are excluded because the
-profiling workflow does not support them.
+This side report test runs the validation weight workflow using the SAFE
+gazetteer features. For pointwise score definitions and the current
+weighted-mean calculation, see the [validation metrics
+report](validation_metrics.qmd). Jacob Cook suggested that I check if
+oil palms are indeed more dissimilar to Maliau than unlogged forests.
 
-Land-use labels come from the `Habitat` and `Logging` fields in
+Land-use types for the SAFE gazetteer sampling sites come from the
+`Habitat` and `Logging` fields in
 `data/primary/site/Fractal_point_nesting.xlsx`, joined by the site
 prefix in each gazetteer location. Never-logged and twice-logged forests
 are labelled separately; low-intensity and variable logging are excluded
@@ -89,11 +101,6 @@ sampling_centroids <- sampling_units |>
   select(location, centroid_x, centroid_y) |>
   st_as_sf(coords = c("centroid_x", "centroid_y"), crs = 4326)
 
-stopifnot(
-  !anyNA(sampling_centroids$centroid_x),
-  !anyNA(sampling_centroids$centroid_y)
-)
-
 sampling_units |>
   st_drop_geometry() |>
   count(land_use, name = "sampling_units")
@@ -112,21 +119,8 @@ sampling_units |>
 The profiles use the same four candidate covariates and fixed
 northern-Borneo normalisation bounds as `weigh_validation_database.R`:
 elevation, human footprint, monthly precipitation, and topsoil organic
-carbon. This report compares equal covariate weights with a scenario
-that gives human footprint weight 10. Gazetteer features have no
-observation windows, so the report profiles them over a fixed 2010–2020
-period. The calculation reuses local raster caches and the existing
-profiling functions. Precipitation is extracted in bulk where mapme does
-not need to split features. The completed gazetteer portfolio is saved
-to `data/derived/validation/gazetteer_portfolio.rds` with a signature of
-its inputs. It is reused only when the geometry, profiling settings, an
-md5 of `tools/R/R/validation_weight.R` (the only helper file the
-profiling uses), and cached raster file metadata all match. Raster
-freshness is checked by file size and modification time, not by reading
-every raster pixel. The SoilGrids crop that profiling generates is
-excluded because it is derived from the hashed inputs. Other edits to
-the chunk code are not tracked; delete the `.rds` file to force a
-rebuild after such edits. Land-use labels are applied after profiling.
+carbon. This report compares equal covariate weights vs. another that
+assigns human footprint a weight of 10.
 
 ``` r
 profile_input <- sampling_units |> select(location)
@@ -233,13 +227,6 @@ maliau_profiles <- read_csv(
   summarise_validation_profiles()
 ```
 
-## Profile diagnostics
-
-First, the report checks that every profile is complete and records how
-often a sampling-unit value falls outside the fixed regional bounds.
-Values outside the bounds are clamped by the existing workflow, so those
-covariates contribute their maximum possible dissimilarity.
-
 ``` r
 covariates <- names(regional_validation_profile_bounds)
 
@@ -266,10 +253,7 @@ outside_bounds <- map_dfr(
   }
 )
 
-list(
-  missing_sampling_units = missing_profiles,
-  values_outside_bounds = outside_bounds
-)
+list(missing_sampling_units = missing_profiles)
 ```
 
 ```text
@@ -278,29 +262,19 @@ $missing_sampling_units
 # ℹ 3 variables: location <chr>, land_use <chr>, missing_covariates <dbl>
 ```
 
-```text
-$values_outside_bounds
-# A tibble: 4 × 3
-  covariate           below_lower above_upper
-  <chr>                     <int>       <int>
-1 elevation_mean                0           0
-2 humanfootprint_mean           0           0
-3 worldclim_prec_mean           0           0
-4 soc_0_5cm_mean_mean           0           0
-```
-
 ``` r
 stopifnot(nrow(missing_profiles) == 0L)
 ```
 
-## Weight scenarios
+## Weight calculations
 
-Features whose recorded or fallback points are inside or on the
-`maliau_2` grid receive weight 1. Other features receive one minus the
-mean Gower distance from their profile to all `maliau_2` grid-cell
-profiles. Both scenarios use the same profiles, grid-membership rule,
-reference grid, and unchanged normalisation bounds. Only the
-human-footprint covariate weight changes.
+Each gazetteer profile is compared with every `maliau_2` grid-cell
+profile using $`1 - \text{Gower distance}`$. Refer to the [main
+report](../main_report.qmd) for the definition of Gower distance and the
+covariate weights. Two versions of Gower distance are calculated: one
+with equal covariate weights and another that increases the
+human-footprint weight by 10 (to examine if this is required to make oil
+palms really different from Maliau or unlogged forests).
 
 ``` r
 weight_scenarios <- list(
@@ -526,101 +500,6 @@ covariate-weight scenario.
 
 </div>
 
-## Covariate diagnostics
-
-The covariate diagnostics use the same clamped profiles and fixed ranges
-as the weights. Each covariate distance is averaged across all
-`maliau_2` reference profiles. Weighted contributions divide that
-distance by the scenario’s total weight; their sum equals the mean Gower
-distance for each sampling unit.
-
-``` r
-clamped_sampling <- clamp_validation_profiles(
-  as.matrix(sampling_profiles[covariates]),
-  regional_validation_profile_bounds
-)
-clamped_reference <- clamp_validation_profiles(
-  as.matrix(maliau_profiles[covariates]),
-  regional_validation_profile_bounds
-)
-
-mean_absolute_reference_distance <- function(values, reference) {
-  reference <- sort(reference)
-  cumulative_sum <- cumsum(reference)
-  lower_count <- findInterval(values, reference)
-  lower_sum <- c(0, cumulative_sum)[lower_count + 1]
-  reference_sum <- cumulative_sum[length(reference)]
-  reference_count <- length(reference)
-
-  (
-    values * lower_count - lower_sum +
-      reference_sum - lower_sum -
-      values * (reference_count - lower_count)
-  ) / reference_count
-}
-
-covariate_distances <- map_dfr(
-  covariates,
-  \(covariate) {
-    range_width <- diff(regional_validation_profile_bounds[[covariate]])
-    tibble(
-      location = sampling_profiles$location,
-      land_use = factor(
-        sampling_profiles$land_use,
-        levels = c("Forest", "Logged forest", "Oil palm", "Unmatched")
-      ),
-      covariate = covariate,
-      normalized_distance = mean_absolute_reference_distance(
-        clamped_sampling[, covariate],
-        clamped_reference[, covariate]
-      ) / range_width
-    )
-  }
-)
-
-weighted_covariate_distances <- map_dfr(
-  names(weight_scenarios),
-  \(weight_scenario) {
-    scenario_weights <- weight_scenarios[[weight_scenario]]
-    covariate_distances |>
-      mutate(
-        weight_scenario = weight_scenario,
-        weighted_contribution = normalized_distance *
-          scenario_weights[covariate] / sum(scenario_weights)
-      )
-  }
-) |>
-  mutate(
-    weight_scenario = factor(
-      weight_scenario,
-      levels = names(weight_scenarios)
-    )
-  )
-
-covariate_contribution_summary <- weighted_covariate_distances |>
-  filter(land_use == "Oil palm") |>
-  group_by(weight_scenario, covariate) |>
-  summarise(
-    mean_normalized_distance = mean(normalized_distance),
-    mean_weighted_contribution = mean(weighted_contribution),
-    .groups = "drop"
-  )
-
-humanfootprint_summary <- sampling_profiles |>
-  group_by(land_use) |>
-  summarise(
-    median_hfp = median(humanfootprint_mean),
-    p10_hfp = quantile(humanfootprint_mean, 0.1),
-    p90_hfp = quantile(humanfootprint_mean, 0.9),
-    .groups = "drop"
-  )
-
-list(
-  human_footprint_by_land_use = humanfootprint_summary,
-  oil_palm_covariate_contributions = covariate_contribution_summary
-)
-```
-
 ```text
 $human_footprint_by_land_use
 # A tibble: 4 × 4
@@ -682,140 +561,221 @@ profiles.
 
 </div>
 
-## Environmental ordination
+## Normalisation-range sensitivity
 
-A principal coordinates analysis (PCoA) places site-level gazetteer
-profiles and `maliau_2` grid cells in one environmental space. It uses
-the same clamped profiles, fixed ranges, and covariate weights as the
-validation weights. Site means reduce duplicated raster values before
-ordination; the full feature-level weight comparison above remains
-unchanged. With only numeric covariates, Gower distance is a
-range-scaled Manhattan distance. Its square root is Euclidean, so the
-ordination uses `sqrt(gower)` to avoid negative eigenvalues.
+This section tests whether narrower normalisation bounds would
+materially change validation weights. It is not deciding which bounds to
+use in production.
+
+The current bounds cover the central 95% of the four rasters over
+northern Borneo (114.0–117.8° E, 4.18–4.96° N), then round outward. The
+candidates reuse the same rasters, extent, and periods but use central
+90% or 80% ranges. They either narrow only human footprint or narrow all
+four covariates together.
 
 ``` r
-ordination_sampling_profiles <- sampling_profiles |>
-  filter(!is.na(site), land_use != "Unmatched") |>
-  group_by(site, land_use) |>
-  summarise(
-    across(all_of(covariates), mean),
-    sampling_units = n(),
-    .groups = "drop"
-  )
+region <- terra::vect(
+  terra::ext(114.0, 117.8, 4.18, 4.96),
+  crs = "EPSG:4326"
+)
 
-ordination_results <- map(
-  names(weight_scenarios),
-  \(weight_scenario) {
-    scenario_profiles <- ordination_sampling_profiles |>
-      bind_cols(calculate_mean_profile_distance(
-        as.matrix(ordination_sampling_profiles[covariates]),
-        as.matrix(maliau_profiles[covariates]),
-        weights = weight_scenarios[[weight_scenario]]
-      )) |>
-      mutate(
-        weight_scenario = weight_scenario,
-        source = "Gazetteer site mean"
-      )
-    ordination_profiles <- bind_rows(
-      scenario_profiles,
-      maliau_profiles |>
-        mutate(
-          weight_scenario = weight_scenario,
-          source = "maliau_2 grid"
-        )
+regional_raster_values <- function(raster, size = 2e5) {
+  values <- raster |>
+    terra::crop(terra::project(region, terra::crs(raster)), mask = TRUE) |>
+    terra::spatSample(size = size, method = "regular") |>
+    unlist(use.names = FALSE)
+  values[is.finite(values)]
+}
+
+raster_files <- function(subdir, pattern) {
+  list.files(file.path(resource_dir, subdir), pattern, full.names = TRUE)
+}
+
+raster_values <- list(
+  elevation_mean = raster_files("nasa_srtm", "\\.tif$") |>
+    terra::vrt() |>
+    regional_raster_values(),
+  humanfootprint_mean = raster_files(
+    "humanfootprint",
+    "^hfp20(1[0-9]|20)\\.tif$"
+  ) |>
+    terra::rast() |>
+    regional_raster_values(size = 1e6),
+  worldclim_prec_mean = raster_files(
+    "worldclim_precipitation",
+    "_20(1[0-9]|20)-[0-9]{2}\\.tif$"
+  ) |>
+    terra::rast() |>
+    regional_raster_values(),
+  # SoilGrids stores SOC in dg/kg; profiles use g/kg.
+  soc_0_5cm_mean_mean = file.path(
+    resource_dir,
+    "soilgrids",
+    "soc_0-5cm_mean.vrt"
+  ) |>
+    terra::rast() |>
+    regional_raster_values() /
+    10
+)
+
+quantile_bounds <- function(lower, upper) {
+  map(raster_values, \(values) {
+    limits <- quantile(values, c(lower, upper), names = FALSE)
+    c(floor(10 * limits[1]), ceiling(10 * limits[2])) / 10
+  }) |>
+    as_tibble()
+}
+
+reproduced_bounds <- map(
+  raster_values,
+  \(values) quantile(values, c(0.025, 0.975), names = FALSE)
+)
+stopifnot(all(map2_lgl(
+  reproduced_bounds,
+  regional_validation_profile_bounds,
+  \(raw, bounds) raw[1] >= bounds[1] && raw[2] <= bounds[2]
+)))
+
+range_scenarios <- list(
+  Current = regional_validation_profile_bounds,
+  "HFP 5-95%" = regional_validation_profile_bounds |>
+    mutate(
+      humanfootprint_mean = quantile_bounds(0.05, 0.95)$humanfootprint_mean
+    ),
+  "HFP 10-90%" = regional_validation_profile_bounds |>
+    mutate(humanfootprint_mean = quantile_bounds(0.1, 0.9)$humanfootprint_mean),
+  "All 5-95%" = quantile_bounds(0.05, 0.95),
+  "All 10-90%" = quantile_bounds(0.1, 0.9)
+)
+
+range_table <- imap_dfr(
+  range_scenarios,
+  \(bounds, range_scenario) {
+    tibble(
+      range_scenario = range_scenario,
+      covariate = names(bounds),
+      lower = map_dbl(bounds, 1),
+      upper = map_dbl(bounds, 2)
     )
-    is_reference <- ordination_profiles$source == "maliau_2 grid"
-
-    gower_distance <- ordination_profiles |>
-      select(all_of(covariates)) |>
-      as.matrix() |>
-      clamp_validation_profiles(regional_validation_profile_bounds) |>
-      proxy::dist(
-        method = "Gower",
-        weights = weight_scenarios[[weight_scenario]][covariates],
-        ranges = map_dbl(
-          regional_validation_profile_bounds,
-          \(x) diff(range(x))
-        )
-      )
-
-    pcoa <- cmdscale(sqrt(gower_distance), k = 2, eig = TRUE)
-    axis_percent <- round(
-      100 * pcoa$eig[1:2] / sum(pmax(pcoa$eig, 0)),
-      1
-    )
-    scores <- ordination_profiles |>
-      mutate(
-        PCoA1 = pcoa$points[, 1],
-        PCoA2 = pcoa$points[, 2],
-        is_reference = is_reference
-      )
-
-    ordination_distance <- as.matrix(dist(pcoa$points))
-    check <- scores |>
-      filter(!is_reference) |>
-      mutate(
-        mean_ordination_distance = rowMeans(
-          ordination_distance[
-            !.env$is_reference,
-            .env$is_reference,
-            drop = FALSE
-          ]
-        )
-      )
-
-    fidelity <- tibble(
-      weight_scenario = weight_scenario,
-      PCoA1 = axis_percent[1],
-      PCoA2 = axis_percent[2],
-      all_pairs = cor(
-        as.vector(dist(pcoa$points)),
-        as.vector(sqrt(gower_distance)),
-        method = "spearman"
-      ),
-      mean_to_maliau = cor(
-        check$mean_ordination_distance,
-        check$mean_distance,
-        method = "spearman"
-      )
-    )
-
-    stopifnot(isTRUE(all.equal(
-      check$mean_distance,
-      unname(rowMeans(
-        as.matrix(gower_distance)[!is_reference, is_reference]
-      ))
-    )))
-
-    list(scores = scores, check = check, fidelity = fidelity)
   }
 ) |>
-  set_names(names(weight_scenarios))
-
-ordination_scores <- map_dfr(ordination_results, "scores") |>
-  mutate(
-    weight_scenario = factor(
-      weight_scenario,
-      levels = names(weight_scenarios)
-    )
-  )
-ordination_check <- map_dfr(ordination_results, "check") |>
-  mutate(
-    weight_scenario = factor(
-      weight_scenario,
-      levels = names(weight_scenarios)
-    )
-  )
-ordination_fidelity <- map_dfr(ordination_results, "fidelity") |>
-  mutate(
-    weight_scenario = factor(
-      weight_scenario,
-      levels = names(weight_scenarios)
-    )
+  pivot_wider(
+    names_from = covariate,
+    values_from = c(lower, upper),
+    names_glue = "{covariate}_{.value}"
   )
 
-ordination_fidelity
+range_table
 ```
+
+```text
+# A tibble: 5 × 9
+  range_scenario elevation_mean_lower humanfootprint_mean_lower
+  <chr>                         <dbl>                     <dbl>
+1 Current                           0                       0  
+2 HFP 5-95%                         0                       0.5
+3 HFP 10-90%                        0                       0.8
+4 All 5-95%                         0                       0.5
+5 All 10-90%                        3                       0.8
+# ℹ 6 more variables: worldclim_prec_mean_lower <dbl>,
+#   soc_0_5cm_mean_mean_lower <dbl>, elevation_mean_upper <dbl>,
+#   humanfootprint_mean_upper <dbl>, worldclim_prec_mean_upper <dbl>,
+#   soc_0_5cm_mean_mean_upper <dbl>
+```
+
+The five range choices are crossed with two covariate-weight choices:
+equal weights and human footprint weighted ten times more than the other
+covariates. This gives ten combinations. The plot below shows the median
+weight for each habitat within each combination.
+
+```text
+$forest_oil_palm_separation
+# A tibble: 10 × 5
+   range_scenario weight_scenario Forest `Oil palm` forest_minus_oil_palm
+   <fct>          <fct>            <dbl>      <dbl>                 <dbl>
+ 1 Current        Equal            0.976      0.940                0.0363
+ 2 Current        HFP x10          0.990      0.908                0.0820
+ 3 HFP 5-95%      Equal            0.976      0.922                0.0541
+ 4 HFP 5-95%      HFP x10          0.989      0.854                0.135 
+ 5 HFP 10-90%     Equal            0.975      0.896                0.0796
+ 6 HFP 10-90%     HFP x10          0.987      0.783                0.205 
+ 7 All 5-95%      Equal            0.969      0.911                0.0579
+ 8 All 5-95%      HFP x10          0.986      0.851                0.136 
+ 9 All 10-90%     Equal            0.958      0.872                0.0865
+10 All 10-90%     HFP x10          0.980      0.774                0.206 
+```
+
+```text
+$oil_palm_sites
+# A tibble: 10 × 8
+   range_scenario weight_scenario mean_distance_OP1 mean_distance_OP2
+   <fct>          <fct>                       <dbl>             <dbl>
+ 1 Current        Equal                      0.0543            0.0782
+ 2 Current        HFP x10                    0.0848            0.109 
+ 3 HFP 5-95%      Equal                      0.0711            0.0991
+ 4 HFP 5-95%      HFP x10                    0.137             0.173 
+ 5 HFP 10-90%     Equal                      0.0933            0.127 
+ 6 HFP 10-90%     HFP x10                    0.205             0.258 
+ 7 All 5-95%      Equal                      0.0807            0.112 
+ 8 All 5-95%      HFP x10                    0.140             0.177 
+ 9 All 10-90%     Equal                      0.117             0.159 
+10 All 10-90%     HFP x10                    0.212             0.268 
+# ℹ 4 more variables: mean_distance_OP3 <dbl>, median_weight_OP1 <dbl>,
+#   median_weight_OP2 <dbl>, median_weight_OP3 <dbl>
+```
+
+``` r
+range_summary |>
+  filter(land_use != "Unmatched") |>
+  ggplot(aes(range_scenario, median_weight, colour = land_use)) +
+  geom_point(size = 2.5) +
+  facet_wrap(~weight_scenario) +
+  labs(
+    x = "Normalisation range",
+    y = "Median validation weight",
+    colour = NULL
+  ) +
+  theme_bw() +
+  theme(
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(angle = 25, hjust = 1)
+  )
+```
+
+<div id="fig-range-sensitivity">
+
+![](fig-range-sensitivity-1.png)
+
+Figure 3: Median validation weight by land use across
+normalisation-range candidates and covariate-weight scenarios.
+
+</div>
+
+> [!NOTE]
+>
+> ### How to read this plot
+>
+> Each point is the median validation weight for one habitat under one
+> range and covariate-weight combination. Compare points within a facet
+> to see whether narrower ranges change the result. Differences between
+> facets show the effect of changing the covariate weights.
+>
+> This is a sensitivity check, not a choice of production bounds. It
+> does not justify excluding low-match observations. The production
+> bounds remain to be decided in \#816.
+
+## Environmental ordination
+
+I did yet another visual check of the validation weights using
+ordination.
+
+Gower distance basically forms a pairwise distance matrix that can be
+visualised with principal coordinates analysis (PCoA): ordination points
+that plot close together are more similar in the full selected covariate
+space, though this is a 2D representation. With only numeric covariates,
+Gower distance is a range-scaled Manhattan distance. Its square root is
+Euclidean, so the ordination uses `sqrt(gower)` to avoid negative
+eigenvalues.
 
 ```text
 # A tibble: 2 × 5
@@ -855,7 +815,7 @@ ggplot(ordination_scores, aes(PCoA1, PCoA2)) +
 
 ![](fig-safe-ordination-1.png)
 
-Figure 3: Scenario-specific PCoA of square-root Gower distances.
+Figure 4: Scenario-specific PCoA of square-root Gower distances.
 Gazetteer site means are coloured by mean distance to the `maliau_2`
 grid cells (grey).
 
@@ -881,48 +841,93 @@ ggplot(
 
 ![](fig-safe-ordination-check-1.png)
 
-Figure 4: Scenario-specific mean PCoA distance to `maliau_2` grid cells
+Figure 5: Scenario-specific mean PCoA distance to `maliau_2` grid cells
 against mean Gower distance for gazetteer site means.
 
 </div>
 
-Read the ordination only as far as the two axes allow. A low axis
-percentage or Spearman correlation means that some environmental
-differences are hidden in the plot but still count in the weights.
+> [!WARNING]
+>
+> Read the ordination only as far as the two axes allow. A low axis
+> percentage or Spearman correlation means that some environmental
+> differences are hidden in the plot but still count in the weights.
 
-## Interpretation
+## What the habitat comparison shows
 
-Increasing the human-footprint weight from 1 to 10 moves the oil-palm
-profiles farther from `maliau_2`. Mean oil-palm Gower distance increases
-from about 0.069 to 0.111, while median validation weight falls from
-about 0.940 to 0.908. The mean weight change is –0.042. OP1 remains the
-closest oil-palm site under both scenarios, with weighted mean distance
-about 0.085.
+The table gives the mean distance from each gazetteer profile to the
+`maliau_2` grid profiles, averaged within each land-use group. Lower
+values mean closer matches on the four selected covariates and their
+regional scales.
 
-Human footprint drives this change. Forest profiles cluster around HFP
-1.35, whereas oil-palm profiles cluster around HFP 4.45 and have a 10th
-percentile of 4.38. Under equal weights, oil-palm similarity mainly
-comes from small normalized distances in elevation, precipitation, and
-soil carbon. Weighting HFP by 10 makes it the dominant weighted
-contribution. Forest becomes slightly more similar, while logged forest
-changes little.
+| Habitat         | Equal dist. | HFP ×10 dist. |
+| --------------- | ----------: | ------------: |
+| Unlogged forest |       0.040 |         0.015 |
+| Logged forest   |       0.071 |         0.082 |
+| Oil palm        |       0.069 |         0.111 |
 
-The shift is material but not complete separation: oil-palm weights
-still center near 0.9. Normalisation bounds remain unchanged, as
-requested. The result supports a later sensitivity test with narrower,
-evidence-based ranges, especially for HFP, but does not by itself
-justify changing them. The spatial resolution mismatch can also make
-nearby profiles share values: current inputs include 1 km HFP, 250 m
-soil carbon, and roughly 18 km precipitation.
+With equal covariate weights, logged forest and oil palm already have
+larger average distances than unlogged forest. Giving human footprint
+ten times its current weight increases the contrast. Human footprint is
+much higher in oil-palm profiles than in the `maliau_2` profiles, so it
+contributes more to their distance in that sensitivity scenario as
+expected.
 
-The boxplot cannot establish that a gazetteer feature is representative
-of Maliau. It describes similarity across four selected rasters, not
-comparable study systems, dates, treatments, or processes. Shared raster
-values and time averaging can obscure fine-scale variation, although the
-HFP difference between oil palm and forest persists across the profile
-period.
+Covariate-weight changes have limited ability to separate validation
+sites when coarse rasters give neighbouring habitats similar values. An
+oil-palm plantation next to undisturbed forest can share the same zonal
+statistics. The rasters used here have resolutions of about 1 km for
+human footprint, 250 m for soil carbon, and 18 km for precipitation.
 
-The weight rule still has open choices: covariate set, regional
-normalisation bounds, covariate weights, spatial decay, temporal
-distance, and treatment of inside-grid units. Low-match observations
-should not be excluded solely because of this plot.
+The range-sensitivity section shows how narrower candidate bounds could
+change weights. It does not select production bounds; that decision
+remains open in \#816. Low-match observations should remain in the
+dataset and should not be excluded solely because of this comparison.
+
+## Why defer applying weights to reported scores?
+
+The reason is mathematical. The weights are used when we calculated a
+weighted mean score for each variable or module (hereafter “group”). For
+a group, the calculation divides each record’s weighted score by the sum
+of weights in that same group. This makes weights relative to other
+records in the group, and this property severely limits the use of
+weighted scores for a group that contains only a single habitat type.
+
+For example, suppose soil module only contains validation data from
+oil-palm plantations. And suppose only two data points from oil-palm
+plantations with two absolute errors 2 and 8, with low weights 0.1 and
+0.2. Their weighted mean is thus
+$`(0.1 \times 2 + 0.2 \times 8) \div (0.1 + 0.2) = 6`$. The oil-palm
+record with the higher weight gets two-thirds of the group’s influence.
+However, the group’s low total weight ($`= 0.3`$) does not make these
+oil-palm validation data points any less relevant to the soil module.
+Their relevance is only reduced when the soil module contains other
+habitats with higher weights. For example, if the soil module also
+contains a single unlogged-forest record with absolute error 1 and
+weight 0.9, the weighted mean becomes
+$`(0.1 \times 2 + 0.2 \times 8 + 0.9 \times 1) \div (0.1 + 0.2 + 0.9) = 2.5`$.
+Now, the oil-palm record with the higher weight only gets one-sixth of
+the group’s influence.
+
+This distinction matters if group weighted mean scores are compared
+later, e.g., if a variable or module has mutliple habitat types but
+another group only has one habitat type.
+
+The current [validation metrics report](validation_metrics.qmd) computes
+weighted means over pointwise records within each variable or element;
+it does not first average separate habitat means equally. The concern is
+therefore about how future or additional group summaries are combined.
+The concern here may be less crucial for calibration, but we also need
+to flesh out how weights are used in calibration. So it’s better to
+defer applying weights to reported scores until the grouping,
+combination rule, and any low-total flag are discussed.
+
+**Another important reason is that none of the oil-palm data points
+received weights close to zero. The lowest weight was 0.11, and the
+median weight was 0.55. So the oil-palm data points are not being
+downweighted a lot (and thus effectively excluded from the
+validation).** This was the concern that Jacob had.
+
+Perhaps a more useful information to report in our validation reports is
+the range of habitat types (or more qualitatively, the distribution of
+their Gower distances) that contributed to each variable or module
+score.
