@@ -1,5 +1,27 @@
 source(here::here("tools/R/R/validation_weight.R"))
 
+test_that("environmental profiles are averaged and reshaped by asset", {
+  profiles <- data.frame(
+    assetid = c(1, 1, 1, 1, 2, 2),
+    longitude = c(116, 116, 116, 116, 117, 117),
+    variable = c("elevation", "elevation", "rain", "rain", "elevation", "rain"),
+    value = c(100, 200, NA, NA, 300, 10)
+  )
+
+  expected <- tibble::tibble(
+    assetid = c(1, 2),
+    longitude = c(116, 117),
+    elevation = c(150, 300),
+    rain = c(NA_real_, 10)
+  )
+  expect_equal(summarise_validation_profiles(profiles, longitude), expected)
+  expect_equal(
+    summarise_validation_profiles(profiles),
+    dplyr::select(expected, -longitude)
+  )
+})
+
+
 test_that("validation coordinates become polygon datasets", {
   datasets <- prepare_mapme_polygons(
     longitude = c(116.96, 116.97),

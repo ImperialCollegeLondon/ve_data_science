@@ -33,11 +33,11 @@ execute:
    (northern Borneo) normalisation range instead of a global one, which widens
    the weight spread; we still need to agree on the final range.
 4. Decisions needed:
-    - [ ] Zero and negative VE data variables
-    - [ ] Aggregation level of scores: per variable, module, or others
-    - [ ] Select weighting covariates
-    - [ ] Gower scaling range
-    - [ ] Spatial distance in weighting
+   - [ ] Zero and negative VE data variables
+   - [ ] Aggregation level of scores: per variable, module, or others
+   - [ ] Select weighting covariates
+   - [ ] Gower scaling range
+   - [ ] Spatial distance in weighting
 
 ## Background
 
@@ -85,10 +85,9 @@ future-proofs our work.
 These criteria led me to the R package
 [`scoringutils`](https://epiforecasts.io/scoringutils/), which builds on the
 trusted `scoringRules` package. This family of packages contains scores based on
-the body of work by Tilmann Gneiting et al. (e.g.,
-[Gneiting and Raftery 2007](https://doi.org/10.1198/016214506000001437) and
-[Gneiting 2011](https://doi.org/10.1198/jasa.2011.r10138)), making them highly
-defensible.
+the body of work by Tilmann Gneiting et al. (e.g., [Gneiting and Raftery
+2007](https://doi.org/10.1198/016214506000001437) and [Gneiting
+2011](https://doi.org/10.1198/jasa.2011.r10138)), making them highly defensible.
 
 Before defining the scores, it helps to distinguish source records from values
 that are paired for scoring. Let $y_i^{\mathrm{obs}}$ denote the raw observation
@@ -116,10 +115,10 @@ corresponds to a single VE grid and timestep).
 
 For point forecasts, the `scoringutils` package uses three default scores:
 
-| Score | Formula | Appropriate point forecast | Interpretation |
-| --- | --- | --- | --- |
-| Absolute error (AE) | $\lvert y_k - \hat{y}_k^{(\mathrm{median})} \rvert$ | Predictive median | Error in the same units as the observation. |
-| Squared error (SE) | $(y_k - \hat{y}_k^{(\mathrm{mean})})^2$ | Predictive mean | Error in squared units; penalises large errors more strongly. |
+| Score                           | Formula                                                          | Score is proper for:                        | Interpretation                                                                                                                                              |
+| ------------------------------- | ---------------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Absolute error (AE)             | $\lvert y_k - \hat{y}_k^{(\mathrm{median})} \rvert$              | Predictive median                           | Error in the same units as the observation.                                                                                                                 |
+| Squared error (SE)              | $(y_k - \hat{y}_k^{(\mathrm{mean})})^2$                          | Predictive mean                             | Error in squared units; penalises large errors more strongly.                                                                                               |
 | Absolute percentage error (APE) | $\lvert y_k - \hat{y}_k^{(\beta=-1)} \rvert / \lvert y_k \rvert$ | Predictive $\beta$-median with $\beta = -1$ | Relative error; undefined when the observation is zero. Multiply by 100 to express as a percentage. Can become large when the observation is close to zero. |
 
 Each score equation above gives a *pointwise* score for one matched validation
@@ -138,8 +137,8 @@ There are several scores that are log-transformed, relativised, standardised (by
 scales), or normalised (by range). For now, I have settled on the absolute
 percentage error because I haven't been able to find another proper score in
 these categories. Scores whose propriety is unclear include the normalised RMSE,
-standardised RMSE (which I have personally used in
-[this study](https://doi.org/10.1111/ele.13784)), and RMSE or MAE after
+standardised RMSE (which I have personally used in [this
+study](https://doi.org/10.1111/ele.13784)), and RMSE or MAE after
 log-transformation (which does not work for all VE data variables because of
 non-positive values).
 :::
@@ -158,6 +157,8 @@ library(tidyverse)
 library(scoringutils)
 library(GGally)
 library(ggrepel)
+
+source(here::here("tools/R/R/validation_weight.R"))
 
 validation_database <-
   open_dataset(
@@ -234,6 +235,7 @@ Quick look at the pointwise scores:
 
 ```text {r}
 #| label: pointwise-scores
+
 scores
 ```
 
@@ -253,25 +255,27 @@ these zero observations.
 :::
 
 Next, we summarise pointwise scores by variable and by element (C, N, and P).
-Scores can be summarised at any level, including the module level once we have
-a cross-module validation database. For a group $g$ with $n_g$ matched records,
-we calculate each metric as the mean of its pointwise scores:
+Scores can be summarised at any level, including the module level once we have a
+cross-module validation database. For a group $g$ with $n_g$ matched records, we
+calculate each metric as the mean of its pointwise scores:
 
 $$
-\mathrm{MAE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{AE}_k,\qquad
-\mathrm{MSE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{SE}_k,\qquad
-\mathrm{MAPE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{APE}_k.
+  \mathrm{MAE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{AE}_k,
+  \qquad
+  \mathrm{MSE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{SE}_k,
+  \qquad
+  \mathrm{MAPE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{APE}_k.
 $$
 
-Thus, AE, SE, and APE are calculated for each record first; MAE, MSE, and
-MAPE are the corresponding within-group means.
+Thus, AE, SE, and APE are calculated for each record first; MAE, MSE, and MAPE
+are the corresponding within-group means.
 
 ::: {.callout-note}
 
 ## Why not RMSE?
 
 RMSE is monotonic to MSE, so both preserve the same ranks, but MSE is kept
-because it averages per-observation scores so we have a consistent aggregation
+because it averages pointwise scores so we have a consistent aggregation
 operation across MAE, MSE and MAPE.
 :::
 
@@ -445,10 +449,10 @@ as a multivariate cloud of environmental and land-use indicators, do the same
 for each validation data point, and then compare them by calculating a
 similarity index (higher similarity = greater weight).
 
-I deferred spatial coordinates (longitude and latitude) for
-[reasons here](https://github.com/ImperialCollegeLondon/ve_data_science/issues/853).
-I also deferred temporal distance because we decided to only validate data
-points that fall within the scenario simulation period for now.
+I deferred spatial coordinates (longitude and latitude) for [reasons
+here](https://github.com/ImperialCollegeLondon/ve_data_science/issues/853). I
+also deferred temporal distance because we decided to only validate data points
+that fall within the scenario simulation period for now.
 
 ::: {.callout-note}
 
@@ -469,15 +473,6 @@ panels show the validation data points (grey) and the `maliau_2` grid cells
 ```text {r}
 #| label: environment-profiles
 
-# Same averaging as weigh_validation_database.R: one profile per Maliau grid
-# cell and per validation location-date window
-summarise_profiles <- function(profiles, ...) {
-  profiles |>
-    group_by(assetid, ..., variable) |>
-    summarise(value = mean(value, na.rm = TRUE), .groups = "drop") |>
-    pivot_wider(names_from = variable, values_from = value)
-}
-
 source_colours <- c(validation = "grey60", maliau_2 = "black")
 
 covariate_labels <- c(
@@ -493,10 +488,10 @@ environment_profiles <-
       "data/derived/soil/validation/soil_validation_portfolio.csv"
     ) |>
       read_csv(show_col_types = FALSE) |>
-      summarise_profiles(longitude, latitude, time_start, time_end),
+      summarise_validation_profiles(longitude, latitude, time_start, time_end),
     maliau_2 = here::here("data/derived/validation/maliau_portfolio.csv") |>
       read_csv(show_col_types = FALSE) |>
-      summarise_profiles(),
+      summarise_validation_profiles(),
     .id = "source"
   ) |>
   mutate(source = factor(source, levels = names(source_colours))) |>
@@ -590,8 +585,7 @@ between validation profile $k$ and Maliau grid cell $m$ by that covariate's
 range $R_\ell$:
 
 $$
-d_{km} = \frac{1}{p} \sum_{\ell=1}^{p}
-\frac{|x_{k\ell} - x_{m\ell}|}{R_\ell}
+  d_{km} = \frac{1}{p} \sum_{\ell=1}^{p} \frac{|x_{k\ell} - x_{m\ell}|}{R_\ell}
 $$
 
 Here, $p$ is the number of covariates, $x_{k\ell}$ is covariate $\ell$ for
@@ -599,32 +593,30 @@ validation profile $k$, and $x_{m\ell}$ is the same covariate for Maliau cell
 $m$. If there are $M$ Maliau grid cells, the weight is
 
 $$
-w_k =
-\begin{cases}
-1, & \text{if profile } k \text{ is inside or on the Maliau grid},\\
-1 - \bar{d}_k =
-1 - \frac{1}{M} \sum_{m=1}^{M} d_{km}, & \text{otherwise}.
-\end{cases}
+  w_k = \begin{cases}
+          1, & \text{if profile } k \text{ is inside or on the Maliau grid}, \\
+          1 - \bar{d}_k =
+          1 - \frac{1}{M} \sum_{m=1}^{M} d_{km}, & \text{otherwise}.
+        \end{cases}
 $$
 
 We have two choices for the normalisation range $R_\ell$, and the choice
 matters, as explained below. First, we could define $R_\ell$ as the empirical
 range within the validation database. For example, if monthly rainfall
-observations in the validation database range from 100 to 300 mm, then
-$R_\ell$ for rainfall is 200 mm. However, we would need to update this
-normalisation range as soon as we add a new validation data point *outside*
-this range; this approach is therefore not stable. A second alternative is to
-use a global range, e.g., the rainfall range across all terrestrial grid cells.
-This range will accommodate any validation data point that we may add in the
-future. However, a major downside of using the global range is that it shrinks
-every site's Gower distance to very small values (close to zero), because the
-global range $R_\ell$ tends to be large. A large denominator shrinks the
-values. This means that Gower *similarity* tends to be very large (close to 1).
-A third option sits between the two: a fixed *regional* range. It is wider
-than the Maliau range, so it covers regional rather than site-level variation,
-but much narrower than the global range. Because it is fixed rather than
-derived from the validation database, adding validation data does not change
-existing weights.
+observations in the validation database range from 100 to 300 mm, then $R_\ell$
+for rainfall is 200 mm. However, we would need to update this normalisation
+range as soon as we add a new validation data point *outside* this range; this
+approach is therefore not stable. A second alternative is to use a global range,
+e.g., the rainfall range across all terrestrial grid cells. This range will
+accommodate any validation data point that we may add in the future. However, a
+major downside of using the global range is that it shrinks every site's Gower
+distance to very small values (close to zero), because the global range $R_\ell$
+tends to be large. A large denominator shrinks the values. This means that Gower
+*similarity* tends to be very large (close to 1). A third option sits between
+the two: a fixed *regional* range. It is wider than the Maliau range, so it
+covers regional rather than site-level variation, but much narrower than the
+global range. Because it is fixed rather than derived from the validation
+database, adding validation data does not change existing weights.
 
 I now use regional bounds for northern Borneo (114.0--117.8° E, 4.18--4.96° N,
 which contains `maliau_2` and all current validation sites). Each bound is the
@@ -635,13 +627,12 @@ rounded outwards:
 | --- | --- | --- | --- |
 | Elevation (m) | 0--1500 | 6--1484 | 251--536 |
 | Human footprint (index) | 0--30 | 0.4--27 | 1.3--1.6 |
-| Precipitation (mm month^-1^) | 50--550 | 70--551 | 219 |
+| Precipitation (mm month^-1^) | 50--560 | 70--551 | 219 |
 | Topsoil SOC (g kg^-1^) | 50--200 | 57--178 | 73--105 |
 
 Precipitation bounds use monthly 2010--2020 layers rather than the long-term
 mean, because each validation profile averages precipitation over a short
-observation window. Values outside the bounds are clamped, so a data point
-beyond the region counts as maximally dissimilar on that covariate.
+observation window.
 
 ```text {r}
 #| label: weights-by-dataset
@@ -661,8 +652,9 @@ An earlier prototype used global bounds. Maliau and the validation sites
 together span only 5--22% of each global covariate range, so every weight fell
 between about 0.94 and 1. With regional bounds, they span 37--59% of each range,
 and weights now range from about 0.81 (`miyamoto_2015`) to 1. Only one location
-(12 rows of `dobert_2019`) lies inside the grid and receives a fixed weight
-of 1. Weights are still concentrated (interquartile range 0.92--0.93), because
+(12 rows of `dobert_2019`) lies inside the grid and receives a fixed weight of
+
+1. Weights are still concentrated (interquartile range 0.92--0.93), because
 human footprint and precipitation differences remain small relative to their
 regional ranges. The exact regional extent and quantiles are still open for
 discussion
@@ -683,17 +675,21 @@ We take the same pointwise scores from the previous section and compare their
 unweighted means with weighted means. For group $g$, the weighted metrics are
 
 $$
-\mathrm{MAE}_{g,w} =
-\frac{\sum_{k \in g} w_k \mathrm{AE}_k}{\sum_{k \in g} w_k},\qquad
-\mathrm{MSE}_{g,w} =
-\frac{\sum_{k \in g} w_k \mathrm{SE}_k}{\sum_{k \in g} w_k},\qquad
-\mathrm{MAPE}_{g,w} =
-\frac{\sum_{k \in g} w_k \mathrm{APE}_k}{\sum_{k \in g} w_k}.
+  \mathrm{MAE}_{g,w}
+  = \frac{\sum_{k \in g} w_k \mathrm{AE}_k}{\sum_{k \in g} w_k},
+  \qquad
+  \mathrm{MSE}_{g,w}
+  = \frac{\sum_{k \in g} w_k \mathrm{SE}_k}{\sum_{k \in g} w_k},
+  \qquad
+  \mathrm{MAPE}_{g,w}
+  = \frac{\sum_{k \in g} w_k \mathrm{APE}_k}{\sum_{k \in g} w_k}.
 $$
 
 Thus, the Gower-based similarity weight affects each pointwise score's
-contribution to its group's mean; it does not replace the pointwise score.
-We can repeat this step if we change the normalisation range of Gower.
+contribution to its group's mean; it does not replace the pointwise score. We
+can repeat this step if we change the normalisation range of Gower. The
+[gazetteer side report](validation_weights_safe.qmd) explores habitat similarity
+and explains why score aggregation needs discussion before weights are applied.
 
 ```text {r}
 #| label: weighted-scores
