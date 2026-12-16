@@ -107,6 +107,10 @@ build_validation_database <- function(
       ID,
       latitude,
       longitude,
+      latitude_min,
+      latitude_max,
+      longitude_min,
+      longitude_max,
       location_type,
       coordinate_source,
       time_start,
@@ -168,6 +172,7 @@ harmonise_source_data <- function(src, canonical_units) {
     data |>
     # Attach metadata before `unite()` consumes the deduplication columns.
     add_coordinates(src) |>
+    fill_point_extent() |>
     add_temporal(src) |>
     add_observation_id(src) |>
     # Pivot long for unit conversion and missing-value removal.
@@ -290,8 +295,12 @@ convert_canonical_value <- function(
 #'
 #' Coordinates can be obtained in three ways, checked in this order:
 #' \enumerate{
-#'   \item A single coordinate for the entire dataset, specified via
-#'     \code{coordinates: same_for_all_rows} in the source YAML.
+#'   \item A single coordinate or bounding box for the entire dataset,
+#'     specified via \code{coordinates: same_for_all_rows} in the source YAML.
+#'     A bounding box (\code{latitude_min}, \code{latitude_max},
+#'     \code{longitude_min}, \code{longitude_max}) also adds those four
+#'     columns; its centre is the default \code{latitude} and
+#'     \code{longitude}.
 #'   \item Coordinates as columns in the data file itself, specified via
 #'     \code{coordinates: latitude_column} and
 #'     \code{coordinates: longitude_column} in the source YAML.
@@ -320,8 +329,44 @@ add_coordinates <- function(dat, src) {
   spec <- drop_blanks(src$coordinates)
   n_before <- nrow(dat)
 
-  # Case 1: one blanket coordinate for the whole dataset
+  # Case 1: one blanket coordinate or bounding box for the whole dataset
   blanket <- drop_blanks(spec$same_for_all_rows)
+  extent_fields <- c(
+    "latitude_min",
+    "latitude_max",
+    "longitude_min",
+    "longitude_max"
+  )
+  extent <- NULL
+  if (any(extent_fields %in% names(blanket))) {
+    if (!all(extent_fields %in% names(blanket))) {
+      cli::cli_abort(
+        "{.field same_for_all_rows} in {.val {src$source_id}} needs all of
+         {.field {extent_fields}} for a bounding box."
+      )
+    }
+    extent <- as.list(as.numeric(unlist(blanket[extent_fields])))
+    names(extent) <- extent_fields
+    if (
+      !isTRUE(
+        -90 <= extent$latitude_min &&
+          extent$latitude_min <= extent$latitude_max &&
+          extent$latitude_max <= 90 &&
+          -180 <= extent$longitude_min &&
+          extent$longitude_min <= extent$longitude_max &&
+          extent$longitude_max <= 180
+      )
+    ) {
+      cli::cli_abort(
+        "The bounding box in {.val {src$source_id}} must be WGS84 decimal
+         degrees with each {.field _min} no greater than its {.field _max}."
+      )
+    }
+    blanket$latitude <- blanket$latitude %||%
+      mean(c(extent$latitude_min, extent$latitude_max))
+    blanket$longitude <- blanket$longitude %||%
+      mean(c(extent$longitude_min, extent$longitude_max))
+  }
   if (
     length(blanket) > 0 &&
       !is.null(blanket$latitude) &&
@@ -331,6 +376,7 @@ add_coordinates <- function(dat, src) {
       dat,
       latitude = as.numeric(blanket$latitude),
       longitude = as.numeric(blanket$longitude),
+      !!!extent,
       location_type = "whole dataset",
       coordinate_source = "same_for_all_rows"
     ))
@@ -609,6 +655,30 @@ validate_coordinates <- function(dat, source_id) {
   }
 
   invisible(dat)
+}
+
+
+#' Fill missing spatial extents with zero-width point extents
+#'
+#' An unexported helper for [build_validation_database()] and
+#' [join_ve_outputs()]. Rows without a bounding box are points, so their
+#' \code{latitude_min} and \code{latitude_max} equal \code{latitude}, and
+#' their \code{longitude_min} and \code{longitude_max} equal
+#' \code{longitude}. Missing extent columns are created, so databases built
+#' before extents existed still work.
+#'
+#' @param dat A data frame with \code{latitude} and \code{longitude} columns.
+#'
+#' @returns \code{dat} with \code{latitude_min}, \code{latitude_max},
+#'   \code{longitude_min} and \code{longitude_max} filled.
+
+fill_point_extent <- function(dat) {
+  for (axis in c("latitude", "longitude")) {
+    for (column in paste0(axis, c("_min", "_max"))) {
+      dat[[column]] <- dplyr::coalesce(dat[[column]] %||% NA_real_, dat[[axis]])
+    }
+  }
+  dat
 }
 
 
