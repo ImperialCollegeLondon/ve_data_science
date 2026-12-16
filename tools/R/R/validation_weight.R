@@ -21,10 +21,12 @@
 #|
 #| package_dependencies:
 #|   - cli
+#|   - dplyr
 #|   - mapme.biodiversity
 #|   - sf
 #|   - terra
 #|   - tibble
+#|   - tidyr
 #|
 #| usage_notes: |
 #|     Profiling requires internet access unless all requested resources are
@@ -34,6 +36,23 @@
 #|     deduplication, while a missing local crop retains remote SoilGrids
 #|     extraction. The first crop can be slow; subsequent runs reuse it.
 #| ---
+
+#' Summarise environmental profiles to one row per asset
+#'
+#' @param profiles A long-form environmental profile.
+#' @param ... Asset-level columns retained in the output.
+#'
+#' @returns A wide tibble with one row per asset.
+summarise_validation_profiles <- function(profiles, ...) {
+  profiles |>
+    dplyr::group_by(assetid, ..., variable) |>
+    dplyr::summarise(
+      value = mean(value, na.rm = TRUE),
+      .groups = "drop"
+    ) |>
+    dplyr::mutate(value = dplyr::if_else(is.nan(value), NA_real_, value)) |>
+    tidyr::pivot_wider(names_from = variable, values_from = value)
+}
 
 #' Profile the remote-sensing environment for validation datasets
 #'
