@@ -43,6 +43,12 @@ nav:
                       - Animal validation plan: animal_model_validation_plan.md
               - Plants:
                       - Overview: modules/plant/index.md
+                      - Plant data library: modules/plant/data_library.md
+                      - Maliau plant scenarios: modules/plant/scenarios.md
+                      - Observed plant data processing: modules/plant/observed_data_processing.md
+                      - Predicted plant outputs processing: modules/plant/predicted_outputs_processing.md
+                      - Plant variable mapping: modules/plant/variable_mapping.md
+                      - Plant validation comparisons: modules/plant/comparisons.md
                       - Plant validation tracker: plant_validation_tracker.md
                       - Tree standing carbon mass (maliau_2): plant_validation/tree_standing_carbon_mass_maliau_2.md
       - Shared workflows:
