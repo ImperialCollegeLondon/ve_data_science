@@ -237,4 +237,3 @@ def test_allocate_to_territory_cells_missing_column(columns, missing_column):
 
     with pytest.raises(ValueError, match=f"required columns: {missing_column}"):
         allocate_to_territory_cells(dataframe, "individuals")
-        
