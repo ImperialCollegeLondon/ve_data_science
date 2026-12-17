@@ -30,12 +30,10 @@ datasets:
   preprocess_script: analysis/animal/Luke_2018/preprocess_luke_2018_density.py
   skip_rows: 0
   variables:
-    density_ha:
-      # TODO: confirm var_canonical in the density tool
-      var_canonical: density_detritivorous_soil_termites_L5
-      unit: ha^-1
-      description: Adult termite density per hectare, from soil-pit counts summed
-        across the pits at each location and divided by the total pit area.
+    scaled_density:
+      var_canonical: detritivorous_soil_termites_L3 # confirm corresponding input FG
+      unit: cm-2
+      description: Adult termite density per centimeter squared
   dedup_key:
   - location
   - date
