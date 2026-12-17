@@ -58,8 +58,10 @@ jobs:
             libfftw3-dev \
             libfontconfig1-dev \
             libfreetype6-dev \
+            libfribidi-dev \
             libgdal-dev \
             libgeos-dev \
+            libharfbuzz-dev \
             libicu-dev \
             libnetcdf-dev \
             libnode-dev \
