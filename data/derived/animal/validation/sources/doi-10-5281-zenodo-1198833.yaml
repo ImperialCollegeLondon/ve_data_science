@@ -26,11 +26,11 @@ metadata:
 datasets:
 - source_id: luke_2018_termite_density
   data_file: data/derived/animal/luke_2018/luke_2018_termite_density.csv
-  data_file_original: data/primary/animal/luke_2018/Luke_Termites_SoilPits.csv
+  data_file_original: data/primary/animal/luke_2018/template_Luke_Termites.xlsx
   preprocess_script: analysis/animal/luke_2018/preprocess_luke_2018_density.py
   skip_rows: 0
   variables:
-    scaled_density:
+    density_cm2:
       var_canonical: density_detritivorous_soil_termites_L3 # confirm corresponding input FG
       unit: cm-2
       description: Adult termite density per centimeter squared
@@ -38,7 +38,11 @@ datasets:
   - location
   - date
   coordinates:
+    from_file: data/derived/animal/luke_2018/locations.csv
     match_data_column: location
+    match_location_column: location
+    latitude_column: latitude
+    longitude_column: longitude
   temporal:
     date_column: date
     format: "%d/%m/%Y"
