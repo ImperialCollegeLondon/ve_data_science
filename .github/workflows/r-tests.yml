@@ -86,20 +86,28 @@ jobs:
         env:
           RENV_INSTALL_TEST_LOAD: "FALSE"
 
-      - name: Restore pizzarr with zarrs
-        env:
-          RENV_CONFIG_REPOS_OVERRIDE: https://zarr-developers.r-universe.dev
+      - name: Install pizzarr with zarrs
         run: |
           if ! Rscript -e 'quit(status = !("zarrs" %in% pizzarr::pizzarr_compiled_features()))'; then
             Rscript -e '
-              options(pkgType = "source")
-              renv::restore(
-                packages = "pizzarr", rebuild = "pizzarr",
-                strict = TRUE, prompt = FALSE
+              version <- renv::lockfile_read("renv.lock")$Packages$pizzarr$Version
+              # CRAN builds have no zarrs; renv restore skips matching versions.
+              utils::install.packages(
+                paste0(
+                  "https://zarr-developers.r-universe.dev/src/contrib/",
+                  "pizzarr_", version, ".tar.gz"
+                ),
+                repos = NULL, type = "source", dependencies = FALSE
               )
             '
           fi
-          Rscript -e 'stopifnot("zarrs" %in% pizzarr::pizzarr_compiled_features())'
+          Rscript -e '
+            stopifnot(
+              as.character(packageVersion("pizzarr")) ==
+                renv::lockfile_read("renv.lock")$Packages$pizzarr$Version,
+              "zarrs" %in% pizzarr::pizzarr_compiled_features()
+            )
+          '
 
       - name: Check renv status
         run: renv::status()
