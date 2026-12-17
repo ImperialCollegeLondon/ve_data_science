@@ -1,7 +1,7 @@
 # Towards cross-module (weighted) validation metrics
 
 Lai, Hao Ran
-2026-12-11
+2026-12-16
 
 ## Abstract
 
@@ -106,7 +106,7 @@ counts are illustrative.](../validation_metrics_rows.svg)
 For point forecasts, the `scoringutils` package uses three default
 scores:
 
-| Score | Formula | Appropriate point forecast | Interpretation |
+| Score | Formula | Score is proper for: | Interpretation |
 | ---- | ---- | ---- | ---- |
 | Absolute error (AE) | $`\lvert y_k - \hat{y}_k^{(\mathrm{median})} \rvert`$ | Predictive median | Error in the same units as the observation. |
 | Squared error (SE) | $`(y_k - \hat{y}_k^{(\mathrm{mean})})^2`$ | Predictive mean | Error in squared units; penalises large errors more strongly. |
@@ -147,6 +147,8 @@ library(tidyverse)
 library(scoringutils)
 library(GGally)
 library(ggrepel)
+
+source(here::here("tools/R/R/validation_weight.R"))
 
 validation_database <-
   open_dataset(
@@ -295,9 +297,11 @@ with $`n_g`$ matched records, we calculate each metric as the mean of
 its pointwise scores:
 
 ``` math
-\mathrm{MAE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{AE}_k,\qquad
-\mathrm{MSE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{SE}_k,\qquad
-\mathrm{MAPE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{APE}_k.
+  \mathrm{MAE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{AE}_k,
+  \qquad
+  \mathrm{MSE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{SE}_k,
+  \qquad
+  \mathrm{MAPE}_g = \frac{1}{n_g} \sum_{k \in g} \mathrm{APE}_k.
 ```
 
 Thus, AE, SE, and APE are calculated for each record first; MAE, MSE,
@@ -308,8 +312,8 @@ and MAPE are the corresponding within-group means.
 > ### Why not RMSE?
 >
 > RMSE is monotonic to MSE, so both preserve the same ranks, but MSE is
-> kept because it averages per-observation scores so we have a
-> consistent aggregation operation across MAE, MSE and MAPE.
+> kept because it averages pointwise scores so we have a consistent
+> aggregation operation across MAE, MSE and MAPE.
 
 ``` r
 scores_summary_variables <-
@@ -535,15 +539,6 @@ data points that fall within the scenario simulation period for now.
 > Spearman correlations.
 >
 > ``` r
-> # Same averaging as weigh_validation_database.R: one profile per Maliau grid
-> # cell and per validation location-date window
-> summarise_profiles <- function(profiles, ...) {
->   profiles |>
->     group_by(assetid, ..., variable) |>
->     summarise(value = mean(value, na.rm = TRUE), .groups = "drop") |>
->     pivot_wider(names_from = variable, values_from = value)
-> }
->
 > source_colours <- c(validation = "grey60", maliau_2 = "black")
 >
 > covariate_labels <- c(
@@ -559,10 +554,10 @@ data points that fall within the scenario simulation period for now.
 >       "data/derived/soil/validation/soil_validation_portfolio.csv"
 >     ) |>
 >       read_csv(show_col_types = FALSE) |>
->       summarise_profiles(longitude, latitude, time_start, time_end),
+>       summarise_validation_profiles(longitude, latitude, time_start, time_end),
 >     maliau_2 = here::here("data/derived/validation/maliau_portfolio.csv") |>
 >       read_csv(show_col_types = FALSE) |>
->       summarise_profiles(),
+>       summarise_validation_profiles(),
 >     .id = "source"
 >   ) |>
 >   mutate(source = factor(source, levels = names(source_colours))) |>
@@ -655,8 +650,7 @@ discussion.
 > by that covariate’s range $`R_\ell`$:
 >
 > ``` math
-> d_{km} = \frac{1}{p} \sum_{\ell=1}^{p}
-> \frac{|x_{k\ell} - x_{m\ell}|}{R_\ell}
+>   d_{km} = \frac{1}{p} \sum_{\ell=1}^{p} \frac{|x_{k\ell} - x_{m\ell}|}{R_\ell}
 > ```
 >
 > Here, $`p`$ is the number of covariates, $`x_{k\ell}`$ is covariate
@@ -665,12 +659,11 @@ discussion.
 > the weight is
 >
 > ``` math
-> w_k =
-> \begin{cases}
-> 1, & \text{if profile } k \text{ is inside or on the Maliau grid},\\
-> 1 - \bar{d}_k =
-> 1 - \frac{1}{M} \sum_{m=1}^{M} d_{km}, & \text{otherwise}.
-> \end{cases}
+>   w_k = \begin{cases}
+>           1,                                     & \text{if profile } k \text{ is inside or on the Maliau grid}, \\
+>           1 - \bar{d}_k =
+>           1 - \frac{1}{M} \sum_{m=1}^{M} d_{km}, & \text{otherwise}.
+>         \end{cases}
 > ```
 >
 > We have two choices for the normalisation range $`R_\ell`$, and the
@@ -703,14 +696,12 @@ discussion.
 > | ---- | ---- | ---- | ---- |
 > | Elevation (m) | 0–1500 | 6–1484 | 251–536 |
 > | Human footprint (index) | 0–30 | 0.4–27 | 1.3–1.6 |
-> | Precipitation (mm month<sup>-1</sup>) | 50–550 | 70–551 | 219 |
+> | Precipitation (mm month<sup>-1</sup>) | 50–560 | 70–551 | 219 |
 > | Topsoil SOC (g kg<sup>-1</sup>) | 50–200 | 57–178 | 73–105 |
 >
 > Precipitation bounds use monthly 2010–2020 layers rather than the
 > long-term mean, because each validation profile averages precipitation
-> over a short observation window. Values outside the bounds are
-> clamped, so a data point beyond the region counts as maximally
-> dissimilar on that covariate.
+> over a short observation window.
 >
 > ``` r
 > validation_database |>
@@ -767,18 +758,22 @@ their unweighted means with weighted means. For group $`g`$, the
 weighted metrics are
 
 ``` math
-\mathrm{MAE}_{g,w} =
-\frac{\sum_{k \in g} w_k \mathrm{AE}_k}{\sum_{k \in g} w_k},\qquad
-\mathrm{MSE}_{g,w} =
-\frac{\sum_{k \in g} w_k \mathrm{SE}_k}{\sum_{k \in g} w_k},\qquad
-\mathrm{MAPE}_{g,w} =
-\frac{\sum_{k \in g} w_k \mathrm{APE}_k}{\sum_{k \in g} w_k}.
+  \mathrm{MAE}_{g,w}
+  = \frac{\sum_{k \in g} w_k \mathrm{AE}_k}{\sum_{k \in g} w_k},
+  \qquad
+  \mathrm{MSE}_{g,w}
+  = \frac{\sum_{k \in g} w_k \mathrm{SE}_k}{\sum_{k \in g} w_k},
+  \qquad
+  \mathrm{MAPE}_{g,w}
+  = \frac{\sum_{k \in g} w_k \mathrm{APE}_k}{\sum_{k \in g} w_k}.
 ```
 
 Thus, the Gower-based similarity weight affects each pointwise score’s
 contribution to its group’s mean; it does not replace the pointwise
 score. We can repeat this step if we change the normalisation range of
-Gower.
+Gower. The [gazetteer side report](validation_weights_safe.qmd) explores
+habitat similarity and explains why score aggregation needs discussion
+before weights are applied.
 
 ``` r
 scores_weighted <-
