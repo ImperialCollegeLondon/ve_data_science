@@ -67,10 +67,11 @@ get_data_variables <- function(
   variables = NULL
 ) {
   # read Zarr variables from VE
-  ve_vars <- pizzarr::zarr_open(zarr_path)$get_item(group)
+  zarr <- pizzarr::zarr_open(zarr_path)
+  ve_vars <- zarr$get_item(group)
 
   # retrieve state variables
-  vars <- ve_vars$get_store()$listdir(group)
+  vars <- zarr$get_store()$listdir(group)
   var_discard <- c(".zattrs", ".zgroup", "number", "spatial_ref")
   vars <- vars[vars %notin% var_discard]
 
