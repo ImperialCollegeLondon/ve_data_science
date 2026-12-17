@@ -71,6 +71,8 @@ library(RcppTOML)
 library(sf)
 library(arrow)
 
+source("tools/R/R/validation_weight.R")
+
 
 # Input and output paths ----------------------------------------------------
 
@@ -99,20 +101,10 @@ weighted_database_path <-
 # Regional bounds are fixed values rather than the validation range, so adding
 # validation data does not change existing weights (issue #816).
 
-regional_profile_bounds <- tibble(
-  elevation_mean = c(0, 1500), # m; NASADEM 2.5-97.5%: 6-1484
-  humanfootprint_mean = c(0, 30), # index; 2010-2020 mean 2.5-97.5%: 0.4-27
-  worldclim_prec_mean = c(50, 550), # mm month-1; monthly 2.5-97.5%: 70-551
-  soc_0_5cm_mean_mean = c(50, 200) # g kg-1; SoilGrids 2.5-97.5%: 57-178
-)
+regional_profile_bounds <- regional_validation_profile_bounds
 
 # Equal weights for now; change these to weight covariates or covariate groups.
-covariate_weights <- c(
-  elevation_mean = 1,
-  humanfootprint_mean = 1,
-  worldclim_prec_mean = 1,
-  soc_0_5cm_mean_mean = 1
-)
+covariate_weights <- validation_covariate_weights
 
 
 # Summarise one profile per data point ---------------------------------------
@@ -122,78 +114,24 @@ covariate_weights <- c(
 # prototyping of validation weights now; see more thoughts in
 # https://github.com/ImperialCollegeLondon/ve_data_science/issues/816#issuecomment-7266300452
 
-# helper function
-summarise_profiles <- function(profiles, ...) {
-  profiles |>
-    group_by(assetid, ..., variable) |>
-    summarise(value = mean(value, na.rm = TRUE), .groups = "drop") |>
-    mutate(value = if_else(is.nan(value), NA_real_, value)) |>
-    pivot_wider(names_from = variable, values_from = value)
-}
-
 # average Maliau 2 and validation dataset profiles
 maliau_profiles <-
   read_csv(maliau_profile_path, show_col_types = FALSE) |>
-  summarise_profiles()
+  summarise_validation_profiles()
 
 validation_profiles <-
   read_csv(validation_profile_path, show_col_types = FALSE) |>
-  summarise_profiles(longitude, latitude, time_start, time_end)
+  summarise_validation_profiles(longitude, latitude, time_start, time_end)
 
 covariates <- names(regional_profile_bounds)
-
-# Values outside the bounds would give covariate distances above 1 (invalid).
-# Clamp them to the bounds so data points beyond the region count as maximally
-# dissimilar on that covariate.
-clamp_to_bounds <- function(profile_matrix, bounds) {
-  for (covariate in names(bounds)) {
-    profile_matrix[, covariate] <- pmin(
-      pmax(profile_matrix[, covariate], bounds[[covariate]][1]),
-      bounds[[covariate]][2]
-    )
-  }
-  profile_matrix
-}
-
-maliau_matrix <- as.matrix(maliau_profiles[covariates])
-validation_matrix <- as.matrix(validation_profiles[covariates])
-
-outside_bounds <- map2_lgl(
-  as.data.frame(rbind(maliau_matrix, validation_matrix)),
-  regional_profile_bounds,
-  \(values, bounds) any(values < bounds[1] | values > bounds[2], na.rm = TRUE)
-)
-if (any(outside_bounds)) {
-  cli::cli_inform(
-    "Clamping profiles outside {.var regional_profile_bounds}: {.field {names(which(outside_bounds))}}"
-  )
-}
-
-maliau_matrix <- clamp_to_bounds(maliau_matrix, regional_profile_bounds)
-validation_matrix <- clamp_to_bounds(validation_matrix, regional_profile_bounds)
-
-
-# Calculate environmental distance ------------------------------------------
-
-# Validation dataset-to-Maliau Gower distances
-
-# helper function
-calculate_mean_distance <- function(profiles, reference, bounds, weights) {
-  distances <- proxy::dist(
-    reference,
-    profiles,
-    method = "Gower",
-    weights = weights[names(bounds)],
-    ranges = map_dbl(bounds, \(x) diff(range(x)))
-  )
-  tibble(
-    mean_distance = colMeans(distances)
-  )
-}
+maliau_matrix <-
+  maliau_profiles[covariates] |>
+  as.matrix() |>
+  clamp_validation_profiles(regional_profile_bounds)
 
 # Check: Mean distances of the Maliau portfolio to itself must be between 0
 # and 1.
-maliau_check <- calculate_mean_distance(
+maliau_check <- calculate_mean_profile_distance(
   maliau_matrix,
   maliau_matrix,
   regional_profile_bounds,
@@ -201,14 +139,6 @@ maliau_check <- calculate_mean_distance(
 )
 stopifnot(
   all(maliau_check$mean_distance >= 0 & maliau_check$mean_distance <= 1)
-)
-
-# Calculate for the validation datasets
-validation_distance <- calculate_mean_distance(
-  validation_matrix,
-  maliau_matrix,
-  regional_profile_bounds,
-  covariate_weights
 )
 
 
@@ -240,16 +170,13 @@ inside_grid <-
 validation_weights <-
   validation_profiles |>
   select(longitude, latitude, time_start, time_end) |>
-  bind_cols(validation_distance) |>
-  mutate(
+  bind_cols(calculate_validation_weights(
+    profiles = validation_profiles,
+    reference = maliau_profiles,
     inside_grid = inside_grid,
-    weight = if_else(inside_grid, 1, 1 - mean_distance)
-  )
-
-# Validate weights
-stopifnot(
-  all(validation_weights$weight >= 0 & validation_weights$weight <= 1)
-)
+    bounds = regional_profile_bounds,
+    weights = covariate_weights
+  ))
 
 
 # Save validation weights ---------------------------------------------------
