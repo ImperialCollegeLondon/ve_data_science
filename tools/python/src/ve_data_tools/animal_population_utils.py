@@ -5,7 +5,8 @@ title: Animal Population Utilities.
 description: |
   Shared validation and conversion helpers for animal population
   workflows, including required-column checks, density-unit
-  conversion, grid-size validation, and territory parsing.
+  conversion, grid-size validation, territory parsing, and
+  allocation of cohort values to territory cells.
 
 virtual_ecosystem_module:
   - Animal
@@ -162,3 +163,69 @@ def parse_territory_cells(
         raise TypeError("Territory values must be lists of grid-cell identifiers.")
 
     return set(territory_value)
+
+
+def allocate_to_territory_cells(
+    cohort_df: pd.DataFrame,
+    value_column: str,
+    territory_column: str = "territory",
+) -> pd.DataFrame:
+    """Allocate a cohort-level quantity evenly across its territory cells.
+
+    The quantity is divided by the number of unique grid cells actually
+    occupied by the cohort, rather than its target territory size. This
+    follows the current animal model, which assumes individuals
+    are spread evenly across the cells they hold. It also ensures that the total quantity is preserved when
+    territories larger than the grid are clipped to it.
+
+    Args:
+        cohort_df: Cohort-level animal dataframe.
+        value_column: Column containing the quantity to allocate, such
+            as population abundance or biomass.
+        territory_column: Column containing territory grid-cell lists.
+
+    Returns:
+        Dataframe with one row per cohort per territory cell and three
+        additional columns: cell_id, n_territory_cells, and allocated_value.
+
+    Raises:
+        ValueError: If required columns are missing, the value column
+            contains missing or negative values, a territory string
+            cannot be parsed, or a territory is empty.
+        TypeError: If a territory value cannot be interpreted as a list.
+
+    """
+    check_required_columns(
+        dataframe=cohort_df,
+        required_columns={value_column, territory_column},
+    )
+
+    if cohort_df[value_column].isna().any():
+        raise ValueError(f"The {value_column} column contains missing values.")
+
+    if (cohort_df[value_column] < 0).any():
+        raise ValueError(f"The {value_column} column contains negative values.")
+
+    allocated_df = cohort_df.copy()
+
+    # Parse territory values into sorted lists of unique cell IDs
+    allocated_df["cell_id"] = allocated_df[territory_column].apply(
+        lambda territory: sorted(parse_territory_cells(territory))
+    )
+
+    # Count the number of cells occupied by each cohort
+    allocated_df["n_territory_cells"] = allocated_df["cell_id"].apply(len)
+
+    if (allocated_df["n_territory_cells"] == 0).any():
+        raise ValueError("Some cohorts have an empty territory.")
+
+    # Allocate an equal share of the cohort's quantity to each cell
+    allocated_df["allocated_value"] = (
+        allocated_df[value_column] / allocated_df["n_territory_cells"]
+    )
+
+    # Expand the dataframe to one row per cohort per cell
+    allocated_df = allocated_df.explode("cell_id", ignore_index=True)
+    allocated_df["cell_id"] = allocated_df["cell_id"].astype(int)
+
+    return allocated_df
