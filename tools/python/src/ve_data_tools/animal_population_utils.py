@@ -175,8 +175,8 @@ def allocate_to_territory_cells(
     The quantity is divided by the number of unique grid cells actually
     occupied by the cohort, rather than its target territory size. This
     follows the current animal model, which assumes individuals
-    are spread evenly across the cells they hold. It also ensures that the total quantity is preserved when
-    territories larger than the grid are clipped to it.
+    are spread evenly across the cells they hold. It also ensures that the total
+    quantity is preserved when territories larger than the grid are clipped to it.
 
     Args:
         cohort_df: Cohort-level animal dataframe.
