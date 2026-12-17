@@ -81,8 +81,8 @@ tidy_continuous_data <- function(path, variables = NULL, initial = FALSE) {
   group_variable_names <- function(group_name) {
     group <- zarr$get_item(group_name)
     arrays <- base::setdiff(
-      zarr$get_store()$listdir(group_name),
-      c(".zattrs", ".zgroup", "number", "spatial_ref")
+      get_zarr_group_arrays(group),
+      c("number", "spatial_ref")
     )
     attrs <- lapply(arrays, \(name) group$get_item(name)$get_attrs()$to_list())
     dimensions <- unique(unlist(
@@ -221,10 +221,7 @@ tidy_continuous_data <- function(path, variables = NULL, initial = FALSE) {
 
     if (length(time_varying) > 0L) {
       group <- zarr$get_item(group_name)
-      arrays <- base::setdiff(
-        zarr$get_store()$listdir(group_name),
-        c(".zattrs", ".zgroup")
-      )
+      arrays <- get_zarr_group_arrays(group)
       is_time_coordinate <- vapply(
         arrays,
         \(name) {
