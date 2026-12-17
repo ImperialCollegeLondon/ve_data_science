@@ -25,9 +25,9 @@ metadata:
   retrieved_at: '2026-12-14T01:38:53Z'
 datasets:
 - source_id: luke_2018_termite_density
-  data_file: data/derived/animal/Luke_2018/luke_2018_termite_density.csv
-  data_file_original: data/primary/animal/Luke_2018/Luke_Termites_SoilPits.csv
-  preprocess_script: analysis/animal/Luke_2018/preprocess_luke_2018_density.py
+  data_file: data/derived/animal/luke_2018/luke_2018_termite_density.csv
+  data_file_original: data/primary/animal/luke_2018/Luke_Termites_SoilPits.csv
+  preprocess_script: analysis/animal/luke_2018/preprocess_luke_2018_density.py
   skip_rows: 0
   variables:
     scaled_density:
