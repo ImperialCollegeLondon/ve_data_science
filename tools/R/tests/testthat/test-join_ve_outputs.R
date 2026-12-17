@@ -166,7 +166,7 @@ test_that("join_ve_outputs warns about unavailable beta-medians once", {
   expect_identical(typeof(result$value_VE_n), "integer")
 
   parquet_path <- tempfile(fileext = ".parquet")
-  on.exit(unlink(parquet_path))
+  on.exit(unlink(parquet_path), add = TRUE)
   arrow::write_parquet(result, parquet_path)
   parquet_result <- arrow::read_parquet(parquet_path)
   expect_identical(names(parquet_result), names(result))

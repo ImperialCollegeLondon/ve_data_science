@@ -61,38 +61,16 @@
 #'
 #' @export
 
-get_zarr_group_arrays <- function(group) {
-  store <- group$get_store()
-  group_array_names <- function(names) {
-    names[vapply(
-      names,
-      \(name) {
-        group$contains_item(name) &&
-          inherits(group$get_item(name), "ZarrArray")
-      },
-      logical(1)
-    )]
-  }
-
-  arrays <- group_array_names(store$listdir())
-  if (length(arrays) == 0L) {
-    arrays <- group_array_names(store$listdir(group$get_path()))
-  }
-  arrays
-}
-
-
 get_data_variables <- function(
   zarr_path,
   group = c("outputs", "inputs", "init"),
   variables = NULL
 ) {
   # read Zarr variables from VE
-  zarr <- pizzarr::zarr_open(zarr_path)
-  ve_vars <- zarr$get_item(group)
+  ve_vars <- pizzarr::zarr_open(zarr_path)$get_item(group)
 
   # retrieve state variables
-  vars <- get_zarr_group_arrays(ve_vars)
+  vars <- ve_vars$get_store()$listdir(group)
   var_discard <- c(".zattrs", ".zgroup", "number", "spatial_ref")
   vars <- vars[vars %notin% var_discard]
 
