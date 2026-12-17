@@ -11,6 +11,4 @@ separately generated raw-value summary plot.
 For further detail, see the
 [comparison metadata catalogue](../../../analysis/plant/output_data/validation/metadata/master_comparisons_metadata.yml).
 
-This page is intended as a high-level overview of the more detailed YAML
-catalogue. It was generated using GitHub Copilot and proofread by Arne Scheire,
-who constructed the plant validation pipeline.
+To do: rewrite the yaml summary into a more reader-friendly format.

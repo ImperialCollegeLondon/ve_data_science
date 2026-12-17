@@ -11,6 +11,4 @@ observations and variable mappings; this workflow does not perform comparisons.
 For further detail, see the
 [predicted-output processing summary](../../../analysis/plant/output_data/validation/metadata/master_predicted_outputs_processing_metadata.yml).
 
-This page is intended as a high-level overview of the more detailed YAML
-catalogue. It was generated using GitHub Copilot and proofread by Arne Scheire,
-who constructed the plant validation pipeline.
+To do: rewrite the yaml summary into a more reader-friendly format.
