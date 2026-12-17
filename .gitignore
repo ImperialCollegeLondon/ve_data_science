@@ -4,6 +4,7 @@
 *.tiff
 *.tif
 *.geotiff
+*.gpkg
 *.jpg
 *.jpeg
 *.xlsx
@@ -38,6 +39,8 @@ analysis/troubleshoot/cnp_ratios/*png
 data/derived/soil/fungi_stoichiometry/sporocarp_CNP.csv
 data/derived/soil/validation/literature_search/results.csv
 data/derived/soil/validation/datasets/nottingham_2021/*.csv
+data/derived/validation/maliau_portfolio.csv
+data/derived/soil/validation/*.csv
 
 /.github/skills/ve-constant-search/sources/**
 !/.github/skills/ve-constant-search/sources/manifest.csv
