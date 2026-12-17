@@ -6,7 +6,7 @@ screening:
   reason: relevant_validation_data
   notes: Soil-pit adult termite abundance from Maliau, SAFE and oil palm, sampled
     in April-May 2010 according to the raw CSV Date column. The validation
-    dataset retains Maliau only and uses density min-max scaled within site.
+    dataset retains Maliau only.
   screened_at: '2026-12-14T01:46:18Z'
 metadata:
   title: 'Ant And Termite Assemblages Along A Tropical Forest Disturbance Gradient
@@ -30,13 +30,12 @@ datasets:
   preprocess_script: analysis/animal/Luke_2018/preprocess_luke_2018_density.py
   skip_rows: 0
   variables:
-    scaled_density:
-      # User-supplied placeholder; replace with the matching scaled model variable.
-      var_canonical: detritivorous_soil_termites
-      unit: '1'
-      description: >-
-        Adult termite density min-max scaled to 0-1 across locations within
-        Maliau. Dimensionless relative density, not individuals per unit area.
+    density_ha:
+      # TODO: confirm var_canonical in the density tool
+      var_canonical: density_detritivorous_soil_termites_L5
+      unit: ha^-1
+      description: Adult termite density per hectare, from soil-pit counts summed
+        across the pits at each location and divided by the total pit area.
   dedup_key:
   - location
   - date

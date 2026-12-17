@@ -4,7 +4,7 @@ title: Preprocess Luke 2018 soil-pit termite density
 
 description: |
   Sum adult termite abundance across soil pits at each second-order point,
-  divide by sampled pit area, and min-max scale density within each site.
+  divide by sampled pit area to give density.
 
 virtual_ecosystem_module: Animal
 author: Nicholas Wei Cheng Tan
@@ -12,27 +12,26 @@ status: final
 
 input_files:
   - name: Luke_Termites_SoilPits.csv
-    path: data/primary/animal/Luke_2018/
+    path: data/primary/animal/luke_2018/
     description: |
       Luke (2018) soil-pit counts with nine metadata records before the header.
 
 output_files:
   - name: luke_2018_termite_density.csv
-    path: data/derived/animal/Luke_2018/
+    path: data/derived/animal/luke_2018/
     description: |
       One row per second-order point, with site, sampling date, adult totals,
-      sampling effort, density per cm2 and per hectare, and site-scaled density.
+      sampling effort, and density per cm2 and per hectare.
 
 package_dependencies: pathlib
 
 usage_notes: |
   Run from the repository root:
-  python3 analysis/animal/Luke_2018/preprocess_luke_2018_density.py
+  python3 analysis/animal/luke_2018/preprocess_luke_2018_density.py
   Pit area = 3.14 * 6 * 6 = 113.04 cm2. Count only No..of.termites;
   juveniles are excluded and genus/Unknown counts must not be added again.
   Locations starting OG belong to maliau, OP to oil_palm, and the rest to safe.
-  Scaling uses each site's own minimum and maximum. Constant density within
-  a site raises an error. Each location must have one sampling date.
+  Each location must have one sampling date.
   The script does not update validation schemas.
 ---
 """  # noqa: D205, D212, D400, D415
@@ -45,8 +44,8 @@ from pathlib import Path
 PIT_AREA_CM2 = round(3.14 * 6 * 6, 2)
 CM2_PER_HECTARE = 100_000_000
 REPO_ROOT = Path(__file__).resolve().parents[3]
-INPUT_FILE = REPO_ROOT / "data/primary/animal/Luke_2018/Luke_Termites_SoilPits.csv"
-OUTPUT_FILE = REPO_ROOT / "data/derived/animal/Luke_2018/luke_2018_termite_density.csv"
+INPUT_FILE = REPO_ROOT / "data/primary/animal/luke_2018/Luke_Termites_SoilPits.csv"
+OUTPUT_FILE = REPO_ROOT / "data/derived/animal/luke_2018/luke_2018_termite_density.csv"
 
 totals: dict[str, int] = {}
 pit_counts: dict[str, int] = {}
@@ -112,19 +111,6 @@ for location in densities:
     else:
         sites[location] = "safe"
 
-site_minimums: dict[str, float] = {}
-site_maximums: dict[str, float] = {}
-for site in sorted(set(sites.values())):
-    site_densities = [
-        density for location, density in densities.items() if sites[location] == site
-    ]
-    site_minimums[site] = min(site_densities)
-    site_maximums[site] = max(site_densities)
-    if site_minimums[site] == site_maximums[site]:
-        raise ValueError(
-            f"Min-max scaling is undefined when all densities in {site} are equal."
-        )
-
 OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
 with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
     writer = csv.writer(destination)
@@ -139,19 +125,15 @@ with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
             "total_pit_area_cm2",
             "density_cm2",
             "density_ha",
-            "scaled_density",
         ]
     )
     for location in sorted(totals):
         density = densities[location]
-        site = sites[location]
-        minimum = site_minimums[site]
-        maximum = site_maximums[site]
 
         writer.writerow(
             [
                 location,
-                site,
+                sites[location],
                 sampling_dates[location],
                 totals[location],
                 pit_counts[location],
@@ -161,7 +143,6 @@ with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
                 # density = adult abundance / total pit area, in individuals/cm²
                 density,
                 density * CM2_PER_HECTARE,
-                (density - minimum) / (maximum - minimum),
             ]
         )
 print(f"Pit area = 3.14 * 6 * 6 = {PIT_AREA_CM2:.2f} cm2")
