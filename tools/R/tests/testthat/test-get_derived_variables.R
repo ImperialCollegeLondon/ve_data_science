@@ -333,3 +333,64 @@ test_that("get_total_soil_p_per_mass converts volume to mass and get_total_soil_
   expect_equal(result_volume_basis / bulk_density_VE, result_mass_basis)
   expect_equal(result_volume_basis * soil_layer_depth, result_area_basis)
 })
+
+test_that("build_fg_density_arrays zero-fills missing steps for landscape density", {
+  density_df <- data.frame(
+    functional_group = "termites",
+    time_index = c(0L, 2L),
+    population_density = c(5, 3)
+  )
+
+  result <- build_fg_density_arrays(
+    density_df,
+    density_scope = "landscape",
+    time_index = 0:3
+  )
+
+  expect_named(result, "density_termites_L5")
+  expect_equal(dim(result[[1]]), c(1L, 4L))
+  expect_equal(as.vector(result[[1]]), c(5, 0, 3, 0))
+  expect_named(dimnames(result[[1]]), c("spatial_scope", "time_index"))
+})
+
+test_that("build_fg_density_arrays builds time_index by cell_id arrays for cell scope", {
+  density_df <- data.frame(
+    functional_group = c("termites", "termites", "ants"),
+    time_index = c(0L, 1L, 1L),
+    cell_id = c(2L, 0L, 1L),
+    population_density = c(4, 6, 8)
+  )
+
+  result <- build_fg_density_arrays(
+    density_df,
+    density_scope = "cell",
+    time_index = 0:2,
+    cell_id = 0:2
+  )
+
+  expect_named(result, c("cell_density_ants_L5", "cell_density_termites_L5"))
+  termites <- result$cell_density_termites_L5
+  expect_named(dimnames(termites), c("time_index", "cell_id"))
+  expect_equal(dim(termites), c(3L, 3L))
+  expect_equal(termites["0", "2"], 4)
+  expect_equal(termites["1", "0"], 6)
+  expect_equal(sum(termites), 10)
+})
+
+test_that("build_fg_density_arrays warns about steps outside the simulation", {
+  density_df <- data.frame(
+    functional_group = "termites",
+    time_index = c(0L, 9L),
+    population_density = c(1, 2)
+  )
+
+  expect_warning(
+    result <- build_fg_density_arrays(
+      density_df,
+      density_scope = "landscape",
+      time_index = 0:1
+    ),
+    "not in the"
+  )
+  expect_equal(sum(result[[1]]), 1)
+})

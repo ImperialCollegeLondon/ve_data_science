@@ -8,7 +8,9 @@
 #|
 #| virtual_ecosystem_module: All
 #|
-#| author: Hao Ran Lai
+#| author:
+#|   - Hao Ran Lai
+#|   - Nicholas Wei Cheng Tan
 #|
 #| status: final
 #|
@@ -204,7 +206,9 @@ get_data_variables_nc <- function(tidync, variables = NULL) {
 #' @param config_path Path to the exported full VE configuration TOML file.
 #' @param ... Additional arguments passed to \code{get_data_variables()}.
 #' @param cohort_data_path Optional path to the animal cohort CSV for the model
-#'   run. When supplied, FG population-density arrays are appended.
+#'   run. When supplied, FG population-density arrays are appended: landscape
+#'   series named `density_<FG>_L5` and per-cell arrays named
+#'   `cell_density_<FG>_L5`.
 #' @return A named list with derived variables.
 #'
 #' @examples
@@ -266,11 +270,29 @@ get_derived_variables <- function(
     append(get_soil_np_pool_microbial(zarr_path, config))
 
   if (!is.null(cohort_data_path)) {
+    # Density series are filled over every simulated time step, so absent
+    # functional groups read as zero instead of matching a neighbouring step
+    timestamp <- get_data_variables(
+      zarr_path,
+      group = "outputs",
+      variables = "timestamp"
+    )$timestamp
+    time_index <- as.integer(dimnames(timestamp)$time_index)
+
     derived_variables <- append(
       derived_variables,
-      get_fg_population_density(
-        cohort_data_path = cohort_data_path,
-        config = config
+      c(
+        get_fg_population_density(
+          cohort_data_path = cohort_data_path,
+          config = config,
+          time_index = time_index
+        ),
+        get_fg_population_density(
+          cohort_data_path = cohort_data_path,
+          config = config,
+          density_scope = "cell",
+          time_index = time_index
+        )
       )
     )
   }
@@ -287,14 +309,19 @@ get_derived_variables <- function(
 #' @param cohort_data_path Path to the animal cohort CSV for the model run.
 #' @param config A parsed VE configuration containing grid settings.
 #' @param density_unit Unit used by the Python calculator: `m2`, `ha`, or `km2`.
-#' @param density_scope Area used by the Python calculator: `landscape` or
-#'   `territory`.
+#' @param density_scope Area used by the Python calculator: `landscape`,
+#'   `territory`, or `cell`.
 #' @param complexity_level Functional-group level used in canonical names.
 #' @param territory_column Cohort CSV column containing territory cell lists.
+#' @param time_index Optional integer vector of all simulated time steps. Steps
+#'   with no cohort rows are filled with zero. Defaults to the steps present in
+#'   the cohort file.
 #'
-#' @returns A named list of arrays, one per functional group. Each array has
-#'   `spatial_scope` and `time_index` dimensions and uses the matching canonical
-#'   variable name.
+#' @returns A named list of arrays, one per functional group. For `landscape`
+#'   and `territory`, each array has `spatial_scope` and `time_index`
+#'   dimensions and is named `density_<FG>_L<level>`. For `cell`, each array
+#'   has `time_index` and `cell_id` dimensions, like other VE grid variables,
+#'   and is named `cell_density_<FG>_L<level>`.
 #'
 #' @export
 
@@ -304,7 +331,8 @@ get_fg_population_density <- function(
   density_unit = "km2",
   density_scope = "landscape",
   complexity_level = 5L,
-  territory_column = "territory"
+  territory_column = "territory",
+  time_index = NULL
 ) {
   grid <- config$core$grid
   cohort_df <- readr::read_csv(cohort_data_path, show_col_types = FALSE)
@@ -325,21 +353,90 @@ get_fg_population_density <- function(
   ) |>
     reticulate::py_to_r()
 
+  build_fg_density_arrays(
+    density_df = density_df,
+    density_scope = density_scope,
+    complexity_level = complexity_level,
+    time_index = time_index,
+    cell_id = seq_len(grid$cell_nx * grid$cell_ny) - 1L
+  )
+}
+
+#' Build per-functional-group density arrays from the density calculator output
+#'
+#' Pure reshaping step of [get_fg_population_density()], kept separate so it
+#' can be used and tested without Python. Every array covers all `time_index`
+#' values (and all `cell_id` values for the cell scope); combinations missing
+#' from `density_df` are zero.
+#'
+#' @param density_df Data frame returned by the Python density calculator, with
+#'   `functional_group`, `time_index`, `population_density`, and `cell_id` for
+#'   the cell scope.
+#' @param density_scope `landscape`, `territory`, or `cell`.
+#' @param complexity_level Functional-group level used in canonical names.
+#' @param time_index Integer vector of all time steps. Defaults to the steps in
+#'   `density_df`.
+#' @param cell_id Integer vector of all grid cells, used for the cell scope.
+#'
+#' @returns A named list of arrays; see [get_fg_population_density()].
+
+build_fg_density_arrays <- function(
+  density_df,
+  density_scope,
+  complexity_level = 5L,
+  time_index = NULL,
+  cell_id = NULL
+) {
+  is_cell <- density_scope == "cell"
+  if (is.null(time_index)) {
+    time_index <- sort(unique(density_df$time_index))
+  }
+  if (is_cell && is.null(cell_id)) {
+    cell_id <- sort(unique(density_df$cell_id))
+  }
+
+  outside_run <- !density_df$time_index %in% time_index
+  if (any(outside_run)) {
+    cli::cli_warn(
+      "Dropping density rows at {sum(outside_run)} time step{?s} not in the
+       simulated {.arg time_index}."
+    )
+    density_df <- density_df[!outside_run, , drop = FALSE]
+  }
+
   density_groups <- split(density_df, density_df$functional_group)
 
   density_arrays <- purrr::map(density_groups, function(group_data) {
-    group_data <- group_data[order(group_data$time_index), , drop = FALSE]
-    array(
-      as.numeric(group_data$population_density),
-      dim = c(1L, nrow(group_data)),
-      dimnames = list(
-        spatial_scope = density_scope,
-        time_index = as.character(group_data$time_index)
+    time_position <- match(group_data$time_index, time_index)
+    density <- as.numeric(group_data$population_density)
+    if (is_cell) {
+      density_array <- array(
+        0,
+        dim = c(length(time_index), length(cell_id)),
+        dimnames = list(
+          time_index = as.character(time_index),
+          cell_id = as.character(cell_id)
+        )
       )
-    )
+      density_array[cbind(
+        time_position,
+        match(group_data$cell_id, cell_id)
+      )] <- density
+    } else {
+      density_array <- array(
+        0,
+        dim = c(1L, length(time_index)),
+        dimnames = list(
+          spatial_scope = density_scope,
+          time_index = as.character(time_index)
+        )
+      )
+      density_array[cbind(1L, time_position)] <- density
+    }
+    density_array
   })
   names(density_arrays) <- paste0(
-    "density_",
+    if (is_cell) "cell_density_" else "density_",
     names(density_groups),
     "_L",
     complexity_level
