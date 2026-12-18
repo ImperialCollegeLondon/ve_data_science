@@ -19,13 +19,15 @@ input_files:
     path: user-defined
     description: |
       Cohort-level animal output containing time_index,
-      functional_group, and individuals.
+      functional_group, and individuals. The territory column is also
+      required for the territory and cell scopes.
 
 output_files:
   - name: Functional group population density table
     path: user-defined
     description: |
-      Population density by functional group and timestep.
+      Population density by functional group and timestep, and by grid
+      cell for the cell scope.
 
 package_dependencies:
   - pandas
@@ -34,13 +36,16 @@ package_dependencies:
 usage_notes: |
   Load the cohort dataframe separately and pass it to the calculation
   and plotting functions. Requires the
-  ve_data_tools.animal_population_utils module.
+  ve_data_tools.animal_population_utils module. The cell scope splits
+  each cohort's individuals evenly across the grid cells it holds
+  (len(territory)), following the Virtual Ecosystem animal model.
 ---
 """
 
 import matplotlib.pyplot as plt
 import pandas as pd
 from ve_data_tools.animal_population_utils import (
+    allocate_to_territory_cells,
     check_grid_dimensions,
     check_required_columns,
     get_area_conversion,
@@ -61,9 +66,18 @@ def calculate_fg_population_density(
     """Calculate functional group population density over time.
 
     The number of individuals is summed for each functional group at each
-    simulation time step. Density is then calculated using either the total
-    simulation area or the combined unique territory area associated with the
-    functional group.
+    simulation time step. Density is then calculated using the total
+    simulation area ("landscape"), the combined unique territory area
+    associated with the functional group ("territory"), or the area of each
+    grid cell ("cell").
+
+    For the cell scope, each cohort's individuals are split evenly across the
+    grid cells it holds (len(territory)), and density is calculated for every
+    grid cell. Cells with no individuals are reported as zero.
+
+    Only time steps present in cohort_df are returned, for every scope. If a
+    time step has no cohort rows (for example, after all populations have gone
+    extinct), it does not appear in the output rather than appearing as zero.
 
     Args:
         cohort_df: Cohort-level animal dataframe containing time_index,
@@ -74,24 +88,27 @@ def calculate_fg_population_density(
         density_unit: Unit used to report population density. Accepted values
             are "m2", "ha", and "km2".
         density_scope: Area used to calculate population density. Accepted
-            values are "landscape" and "territory".
+            values are "landscape", "territory", and "cell".
         territory_column: Column containing territory grid-cell lists.
 
     Returns:
         Total individuals, area used, and population density for each
-        functional group at each simulation time step.
+        functional group at each simulation time step. The cell scope also
+        returns cell_id, with one row per grid cell.
 
     Raises:
         ValueError: If required columns are missing or settings are invalid.
         TypeError: If a territory value is not a list of grid-cell
-            identifiers (territory scope only).
+            identifiers (territory and cell scopes only).
 
     """
     # TODO: Add validation output naming once the species-to-FG mapping
     # and the need for complexity_level are agreed.
 
-    if density_scope not in {"landscape", "territory"}:
-        raise ValueError("density_scope must be either 'landscape' or 'territory'.")
+    if density_scope not in {"landscape", "territory", "cell"}:
+        raise ValueError(
+            "density_scope must be one of 'landscape', 'territory', or 'cell'."
+        )
 
     required_columns = {
         "time_index",
@@ -99,7 +116,7 @@ def calculate_fg_population_density(
         "individuals",
     }
 
-    if density_scope == "territory":
+    if density_scope in {"territory", "cell"}:
         required_columns.add(territory_column)
 
     check_required_columns(
@@ -139,6 +156,27 @@ def calculate_fg_population_density(
         n_cells_y=n_cells_y,
     )
 
+    cell_area_m2 = cell_size**2
+
+    if density_scope == "cell":
+        density_df = _calculate_cell_individuals(
+            cohort_df=cohort_df,
+            n_cells=n_cells_x * n_cells_y,
+            territory_column=territory_column,
+        )
+        density_df["area_m2"] = cell_area_m2
+
+        area_in_selected_unit = density_df["area_m2"] / area_conversion
+        density_df["population_density"] = (
+            density_df["total_individuals"] / area_in_selected_unit
+        )
+        density_df["density_scope"] = density_scope
+        density_df["density_unit"] = density_unit
+
+        return density_df.sort_values(
+            ["functional_group", "time_index", "cell_id"]
+        ).reset_index(drop=True)
+
     density_df = (
         cohort_df.groupby(
             ["time_index", "functional_group"],
@@ -147,8 +185,6 @@ def calculate_fg_population_density(
         .sum()
         .rename(columns={"individuals": "total_individuals"})
     )
-
-    cell_area_m2 = cell_size**2
 
     if density_scope == "landscape":
         density_df["area_m2"] = cell_area_m2 * n_cells_x * n_cells_y
@@ -201,6 +237,60 @@ def calculate_fg_population_density(
     )
 
 
+def _calculate_cell_individuals(
+    cohort_df: pd.DataFrame,
+    n_cells: int,
+    territory_column: str,
+) -> pd.DataFrame:
+    """Sum individuals per functional group, time step, and grid cell.
+
+    Args:
+        cohort_df: Cohort-level animal dataframe.
+        n_cells: Total number of grid cells in the simulation.
+        territory_column: Column containing territory grid-cell lists.
+
+    Returns:
+        One row per time step, functional group, and grid cell, with
+        total_individuals. Cells with no individuals are set to zero.
+
+    Raises:
+        ValueError: If a territory contains a cell outside the grid.
+
+    """
+    allocated_df = allocate_to_territory_cells(
+        cohort_df=cohort_df,
+        value_column="individuals",
+        territory_column=territory_column,
+    )
+
+    outside_grid = (allocated_df["cell_id"] < 0) | (allocated_df["cell_id"] >= n_cells)
+    if outside_grid.any():
+        raise ValueError(
+            "Some territory cells are outside the grid "
+            f"(cell IDs must be between 0 and {n_cells - 1}). Check that "
+            "n_cells_x and n_cells_y match the simulation."
+        )
+
+    cell_totals = allocated_df.groupby(["time_index", "functional_group", "cell_id"])[
+        "allocated_value"
+    ].sum()
+
+    all_cells = pd.MultiIndex.from_product(
+        [
+            cohort_df["time_index"].unique(),
+            cohort_df["functional_group"].unique(),
+            range(n_cells),
+        ],
+        names=["time_index", "functional_group", "cell_id"],
+    )
+
+    return (
+        cell_totals.reindex(all_cells, fill_value=0)
+        .rename("total_individuals")
+        .reset_index()
+    )
+
+
 def plot_fg_population_density(
     density_df: pd.DataFrame,
     density_unit: str = "km2",
@@ -222,6 +312,12 @@ def plot_fg_population_density(
             or settings are invalid.
 
     """
+    if density_scope == "cell":
+        raise ValueError(
+            "Plotting is not supported for density_scope='cell'. Plot or map "
+            "the per-cell values from calculate_fg_population_density instead."
+        )
+
     if density_scope not in {"landscape", "territory"}:
         raise ValueError("density_scope must be either 'landscape' or 'territory'.")
 
