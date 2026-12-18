@@ -510,7 +510,8 @@ test_that("missing coordinates never produce VE quantiles", {
       longitude = NA_real_,
       spatiotemporal_join_class = paste0("spatial_missing_temporal_", temporal)
     )
-    expect_true(all(is.na(result)))
+    expect_true(all(is.na(result[names(result) != "value_VE_n"])))
+    expect_equal(result[["value_VE_n"]], 0L)
   }
 
   result <- join_ve_outputs_per_row(
@@ -522,7 +523,8 @@ test_that("missing coordinates never produce VE quantiles", {
     longitude = NA_real_,
     spatiotemporal_join_class = "spatial_missing_temporal_NA"
   )
-  expect_true(all(is.na(result)))
+  expect_true(all(is.na(result[names(result) != "value_VE_n"])))
+  expect_equal(result[["value_VE_n"]], 0L)
 })
 
 test_that("a complete bounding box does not need a point coordinate", {
