@@ -1,0 +1,51 @@
+schema_version: 1
+record_id: doi-10-5281-zenodo-1198833
+doi: 10.5281/zenodo.1198833
+screening:
+  decision: proceed
+  reason: relevant_validation_data
+  notes: Soil-pit adult termite abundance from Maliau, SAFE and oil palm, sampled
+    in April-May 2010 according to the raw CSV Date column. The validation
+    dataset retains Maliau only.
+  screened_at: '2026-12-14T01:46:18Z'
+metadata:
+  title: 'Ant And Termite Assemblages Along A Tropical Forest Disturbance Gradient
+    In Sabah, Malaysia: A Study Of Co-Variation And Trophic Interactions'
+  authors: Luke, Sarah
+  year: 2018
+  journal: ~
+  publisher: Zenodo
+  url: https://zenodo.org/record/1198833
+  keywords:
+  - termite
+  - community composition
+  - soil pit
+  - deadwood
+  provider: doi_content_search
+  retrieved_at: '2026-12-14T01:38:53Z'
+datasets:
+- source_id: luke_2018_termite_density
+  data_file: data/derived/animal/luke_2018/luke_2018_termite_density.csv
+  data_file_original: data/primary/animal/luke_2018/template_Luke_Termites.xlsx
+  preprocess_script: analysis/animal/luke_2018/preprocess_luke_2018_density.py
+  skip_rows: 0
+  variables:
+    density_cm2:
+      var_canonical: density_detritivorous_soil_termites_L3 # confirm corresponding input FG
+      unit: "{count} cm^-2"
+      description: Adult termite density per centimeter squared
+  dedup_key:
+  - location
+  - date
+  coordinates:
+    from_file: data/derived/animal/luke_2018/locations.csv
+    match_data_column: location
+    match_location_column: location
+    latitude_column: latitude
+    longitude_column: longitude
+  temporal:
+    date_column: date
+    format: "%d/%m/%Y"
+    timezone: Asia/Kuching
+    precision: day
+  row_filter: "site == 'maliau'"
