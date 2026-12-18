@@ -17,6 +17,7 @@ flowchart TD
   E -- Yes --> G["5. get_ve_variables.R<br/>Register the canonical variable and add its compute function"]
   G --> F
   F --> H["7. join_ve_outputs()<br/>Join VE outputs"]
+  H --> I["8. weigh_validation_database.R<br/>Weigh observations by similarity to the simulation grid"]
 ```
 
 <!-- markdownlint-enable MD013 -->
@@ -47,6 +48,7 @@ temporal context.
 | `unit_canonical` | Unit after conversion to the canonical unit. |
 | `value_canonical` | Harmonised measurement value in the canonical unit. |
 | `dataset` | Source dataset identifier from the YAML schema. |
+| `value_VE_n` | Integer count of matched model values used for VE summaries; repeats count separately, not a count of field observations or distinct values. |
 
 ## Folder structure and path conventions
 
@@ -194,8 +196,10 @@ If names conflict, use `author_year_2`. Continue in that pattern.
 Use CSV files. If the published dataset uses another format, such as Excel or a
 zip archive, convert the required data sheet to CSV. If the raw dataset needs
 extra data wrangling, store the preprocessing script in
-`analysis/validation/<module>/`. Write the processed CSV to
-`derived/<module>/` beside the other validation inputs.
+`analysis/<module>/validation/pre_processing/`. Write the processed CSV to
+`data/derived/<module>/validation/datasets/<author>_<year>/`, for example
+`analysis/soil/validation/pre_processing/nottingham_2021.R` writes to
+`data/derived/soil/validation/datasets/nottingham_2021/`.
 
 !!! tip
     Keep any location or coordinate files that come with the source dataset.
@@ -370,9 +374,11 @@ non-logical values. Error messages name the source, the clause, and the problem.
 ### Assumptions and expectations
 
 - Datasets and location files are CSV. The code uses `readr::read_csv()`.
-- Known `var_canonical` names resolve against the latest VE
-  canonical-variable metadata in `data_variables.toml` from the `develop`
-  branch and, when supplied, the local derived-variable registry in
+- Known `var_canonical` names resolve against the canonical-variable metadata
+  in `data_variables.toml` shipped with the VE installed by
+  `uv sync --group dev` (the version locked in `uv.lock`, also used by
+  `analysis/soil/validation/ve_run.sh`) and, when supplied, the local
+  derived-variable registry in
   [data/derived/validation/derived_variables.toml](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/data/derived/validation/derived_variables.toml).
 - Source and canonical units are interpreted and converted with the `units`
   package. Use unit strings that the `units` package can read. Malformed or
@@ -451,8 +457,14 @@ and `end_column` values, or from `same_for_all_rows.start` and
 settings control parsing. Supported precision values are `second`, `day`,
 `month`, and `year`. Times are stored in UTC as half-open intervals
 `[time_start, time_end)`. Source end values use the last inclusive precision
-unit. `same_for_all_rows.end: open` means that the end has no limit. The
-optional blanket `note` is stored in `time_note`.
+unit. The optional blanket `note` is stored in `time_note`.
+
+A blanket `start` requires an explicit `same_for_all_rows.end`. Use `end: open`
+for an intentionally unbounded interval; the stored `time_end` is then missing.
+Paired `start_column` and `end_column` values must both be present in every
+retained row. If either is missing, the build stops and reports the source ID
+and the affected row numbers after any `row_filter` is applied. For
+`date_column` observations, the builder still derives the end from `precision`.
 
 #### Example: Coordinates from data columns
 
@@ -647,7 +659,9 @@ and writes one Parquet file per completed dataset entry to `db_path`.
 
 What the above code does:
 
-- Loads current canonical variable metadata from the VE `develop` branch.
+- Loads canonical variable metadata from the VE installed in the uv `dev`
+  group and reports its version. Update it with
+  `uv lock --upgrade-package virtual-ecosystem` then `uv sync --group dev`.
 - Combines it with local metadata for VE-originated canonical variables that
   use a derived computation path when that table is supplied.
 - Converts known variables between compatible units with `units`.
@@ -659,7 +673,10 @@ What the above code does:
 - Applies optional dataset-level `row_filter` clauses with AND semantics before
   attaching coordinates and temporal metadata.
 - Requires every schema record to retain a `proceed` screening decision.
-- Writes Parquet output to `db_path`.
+- Writes Parquet output to `db_path`. The whole dataset is staged and then
+  replaced, so removed or renamed datasets leave no stale partitions. The
+  builder refuses to replace a `db_path` that contains anything other than
+  `dataset=<name>/*.parquet` partitions.
 
 !!! note
     A `proceed` decision alone does not make a record build-ready. The builder
@@ -680,9 +697,17 @@ as a reference workflow.
 Zarr store. It joins the spatiotemporally aggregated VE outputs to each row. It
 reads VE variables that are stored directly in the outputs and VE-originated
 canonical variables that are computed from those outputs. It classifies each
-observation by spatial and temporal overlap with the scenario bounds. It returns
-three added columns: the lower quantile `value_VE_q05`, the median
-`value_VE_q50`, and the upper quantile `value_VE_q95`.
+observation by spatial and temporal overlap with the scenario bounds. It adds
+the lower quantile `value_VE_q05`, median `value_VE_q50`, upper quantile
+`value_VE_q95`, mean `value_VE_mean`, and weighted median
+`value_VE_med_neg1`. It also adds integer `value_VE_n`, the count of matched
+model values used for those summaries; repeated values count separately. It is
+not a count of field observations, distinct values, or independent samples.
+This count can be positive when the weighted median is unavailable, and is zero
+when no values are available for the summaries. The weighted median is intended
+for absolute percentage error scoring. It is `NA` when matched values are
+non-positive or their weights do not have a finite, nonzero total. A warning
+reports the number of affected matched rows.
 
 The current implementation supports:
 
@@ -702,6 +727,163 @@ Observations with missing spatial coordinates are classified as
 treated as observations outside the scenario.
 
 Other spatiotemporal classes return `NA` quantiles with a warning.
+
+## 8) Weigh validation observations
+
+[Back to workflow overview](#workflow-overview).
+
+Weights show how well each validation observation represents the environment of
+the `maliau_2` simulation grid. Each location-date window gets a weight between
+0 and 1. Observations inside the grid get a weight of 1. Outside the grid, a
+lower weight means a less similar environment.
+
+!!! note
+    The weighting workflow is a prototype for the soil module. Spatial-distance
+    decay and land-use penalties are not yet applied (issues #816 and #853).
+
+### Weighting pipeline
+
+<!-- markdownlint-disable MD013 -->
+
+```mermaid
+flowchart TD
+  A["profile_maliau_2.R<br/>Profile each maliau_2 grid cell"] --> D
+  B["build_soil_validation_database.R<br/>Validation database joined to VE outputs"] --> C["profile_validation_database.R<br/>Profile each validation location-date window"]
+  C --> D["weigh_validation_database.R<br/>Calculate weights and join them to the database"]
+  B --> D
+  D --> E["database_combined_weighted"]
+```
+
+| Order | Script | Main output |
+| --- | --- | --- |
+| 1 | [`analysis/site/profile_maliau_2.R`](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/site/profile_maliau_2.R) | `data/derived/validation/maliau_portfolio.csv` |
+| 2 | [`analysis/soil/validation/build_soil_validation_database.R`](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/build_soil_validation_database.R) | `data/derived/soil/validation/database_combined/` |
+| 3 | [`analysis/soil/validation/profile_validation_database.R`](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/profile_validation_database.R) | `data/derived/soil/validation/soil_validation_portfolio.csv` |
+| 4 | [`analysis/soil/validation/weigh_validation_database.R`](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/analysis/soil/validation/weigh_validation_database.R) | `data/derived/soil/validation/database_combined_weighted/` |
+
+<!-- markdownlint-enable MD013 -->
+
+Steps 1 and 2 are independent. Run each script from the repository root:
+
+```bash
+Rscript analysis/site/profile_maliau_2.R
+Rscript analysis/soil/validation/build_soil_validation_database.R
+Rscript analysis/soil/validation/profile_validation_database.R
+Rscript analysis/soil/validation/weigh_validation_database.R
+```
+
+### Profile the environment
+
+Both profiling scripts source
+[`tools/R/R/validation_weight.R`](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/tools/R/R/validation_weight.R).
+Its main function, `profile_validation_environment()`, does these steps:
+
+- Accepts polygons, points, or longitude and latitude vectors in EPSG:4326.
+- Buffers points by `point_radius_m` (default 5 m), because
+  `mapme.biodiversity` accepts only polygons. The buffer is an extraction
+  adapter, not a sampling footprint.
+- Downloads and summarises remote-sensing resources with `mapme.biodiversity`.
+  It caches the resources in `mapme.outdir` (`data/primary/validation`).
+- Restricts temporal indicators to each observation window
+  `[time_start, time_end)` in `time_zone`. Profiles without a window use the
+  years 2010–2020.
+- With `grid_rasters` from `read_validation_profile_grids()`, profiles features
+  that share the same raster cells and time periods only once.
+- With `soilgrids_path` from `prepare_local_validation_soilgrids()`, extracts
+  SoilGrids values from a local crop instead of the global VRT. The first crop
+  is slow; later runs reuse it.
+
+The scripts then use `mapme.biodiversity::portfolio_long()` to flatten the
+profiles to a long CSV, and `mapme.biodiversity::write_portfolio()` to save a
+GeoPackage.
+
+`profile_maliau_2.R` treats each 100 m grid cell as one profile. This keeps
+the spatial combinations of covariates within the grid.
+
+`profile_validation_database.R` keeps only observations whose window lies inside
+the `maliau_2` simulation period. It then profiles each unique combination of
+`longitude`, `latitude`, `time_start`, and `time_end`. With a full cache, 854
+observations need 616 extraction requests and take about 17 minutes.
+
+### Covariates and regional bounds
+
+Gower distance divides each covariate difference by the covariate range.
+The weighting helpers in `tools/R/R/validation_weight.R` use the fixed
+`regional_validation_profile_bounds` as this range. Profile values outside
+these bounds are clamped to the nearest bound, with a message naming the
+affected covariates.
+
+<!-- markdownlint-disable MD013 -->
+
+| Covariate | Unit | Regional bounds |
+| --- | --- | --- |
+| `elevation_mean` | m | 0 to 1500 |
+| `humanfootprint_mean` | index | 0 to 30 |
+| `worldclim_prec_mean` | mm month⁻¹ | 50 to 560 |
+| `soc_0_5cm_mean_mean` | g kg⁻¹ | 50 to 200 |
+
+<!-- markdownlint-enable MD013 -->
+
+All covariates have equal weight in `validation_covariate_weights`. Change
+these values to give more weight to a covariate or group of covariates.
+
+!!! warning
+    This weighting method is experimental. Weights are not applied to reported
+    scores until grouping, combination and low-total-weight rules are agreed
+    (see `reports/validation_weights_safe.md`, #816 and #883). The choice of
+    bounds is also still open for discussion (#816).
+
+### Calculate the weights
+
+1. Average each covariate over time within each profile.
+2. Calculate the Gower distance from each validation profile to every Maliau
+   grid cell with `proxy::dist(method = "Gower")`.
+3. Average these distances over all grid cells to get `mean_distance`.
+4. Check whether the observation lies inside the `maliau_2` bounding box from
+   `maliau_grid_definition.toml` (`inside_grid`).
+5. Calculate the final weight.
+
+```text
+gower_distance = sum_k(w_k * |x_k - y_k| / range_k) / sum_k(w_k)
+mean_distance  = mean of gower_distance over all maliau_2 grid cells
+weight         = 1                    if inside_grid
+               = 1 - mean_distance    otherwise
+```
+
+Here, `x_k` and `y_k` are the values of covariate `k` for the validation profile
+and the grid cell. `w_k` is the covariate weight and `range_k` is the width of
+the regional bounds.
+
+### Checks
+
+The script stops with an error when:
+
+- the bounds are not finite lower < upper pairs or do not match the covariate
+  weights
+- a Maliau grid cell has a mean distance to the grid outside `[0, 1]`
+- a weight is missing or outside `[0, 1]`
+
+Rows in `database_combined` whose observation window is not fully inside the
+simulation window are kept, not dropped. `profile_validation_database.R`
+prints per-dataset counts of `inside`, `partial`, `outside` and `missing`
+windows and profiles only `inside` rows. The weighting script then warns,
+lists unweighted rows per dataset and writes them with `weighted = FALSE` and
+`weight = NA`. Exclude these rows before scoring.
+
+### Outputs
+
+<!-- markdownlint-disable MD013 -->
+
+| Output | Content |
+| --- | --- |
+| `data/derived/soil/validation/soil_validation_weights.csv` | One row per location-date window with `mean_distance`, `inside_grid`, and `weight` |
+| `data/derived/soil/validation/database_combined_weighted/` | `database_combined` with the three weight columns, as Parquet partitioned by `dataset` |
+
+<!-- markdownlint-enable MD013 -->
+
+!!! warning
+    These outputs are ignored by Git. Upload them via Globus when you need to
+    share them.
 
 ## Notes for users
 

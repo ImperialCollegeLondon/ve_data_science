@@ -6,7 +6,9 @@
 #|     Ecosystem simulation outputs for downstream validation workflows.
 #|
 #|     It currently targets the maliau_2 scenario output paths defined in this
-#|     script and writes a grouped parquet dataset by source dataset.
+#|     script and writes a parquet dataset partitioned by source dataset. Both
+#|     databases are replaced as a whole so that removed or renamed datasets
+#|     do not leave stale partitions.
 #|
 #| virtual_ecosystem_module: Soil
 #|
@@ -39,12 +41,16 @@
 #|   - name: valdb.R
 #|     path: tools/R/R/
 #|     description: |
-#|       Provides join_ve_outputs() used to combine validation and VE data.
+#|       Provides build_validation_database(), join_ve_outputs() and
+#|       write_partitioned_dataset().
+#|   - name: get_ve_variables.R
+#|     path: tools/R/R/
+#|     description: |
+#|       Helpers for reading VE output variables used by the joiner.
 #|
 #| package_dependencies:
 #|   - dplyr
 #|   - arrow
-#|   - box
 #|
 #| usage_notes: |
 #|     Update scenario and database paths when running against other scenarios
@@ -65,7 +71,7 @@ variables_derived <- "data/derived/validation/derived_variables.toml"
 scenario_path <- "data/scenarios/maliau/maliau_2"
 zarr_path <- file.path(scenario_path, "out/model_data.zarr")
 config_path <- file.path(scenario_path, "out/compiled_configuration.toml")
-db_path <- file.path(validation_root, "database")
+combined_db_path <- file.path(validation_root, "database_combined")
 
 # (re)build the soil validation database
 build_validation_database(variables_derived, sources_dir, db_path)
@@ -77,8 +83,4 @@ validation_database <- open_dataset(db_path) |> collect()
 combined_database <-
   join_ve_outputs(validation_database, zarr_path, config_path)
 
-# Write the combined database
-combined_db_path <- "data/derived/soil/validation/database_combined"
-combined_database |>
-  group_by(dataset) |>
-  write_dataset(combined_db_path, format = "parquet")
+write_partitioned_dataset(combined_database, combined_db_path)

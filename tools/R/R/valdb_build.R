@@ -127,13 +127,51 @@ build_validation_database <- function(
       value_canonical
     )
 
-  # Write database ---------------------------------------------------------
-  database |>
-    dplyr::group_by(dataset) |>
-    arrow::write_dataset(db_path, format = "parquet")
+  write_partitioned_dataset(database, db_path)
 
   # print message on write
   cli::cli_alert_success("Database saved to {db_path}.")
+}
+
+
+#' Replace a dataset-partitioned parquet database
+#'
+#' Writes `data` partitioned by `dataset` to a staging directory and only then
+#' swaps it in for `path`, so renamed or removed datasets do not leave stale
+#' partitions behind. An existing `path` is only replaced when it contains
+#' nothing but `dataset=<name>/<file>.parquet` partitions.
+#'
+#' @param data A data frame with a `dataset` column.
+#' @param path Output directory of the parquet dataset.
+#'
+#' @returns `path`, invisibly.
+
+write_partitioned_dataset <- function(data, path) {
+  staging <- paste0(path, ".staging")
+  unlink(staging, recursive = TRUE)
+  data |>
+    dplyr::group_by(dataset) |>
+    arrow::write_dataset(staging, format = "parquet")
+
+  if (dir.exists(path)) {
+    contents <- list.files(path, recursive = TRUE, all.files = TRUE)
+    unexpected <- contents[!grepl("^dataset=[^/]+/[^/]+\\.parquet$", contents)]
+    if (length(unexpected) > 0L) {
+      cli::cli_abort(c(
+        "Refusing to replace {.path {path}}: it contains non-partition files.",
+        "i" = "Unexpected: {.file {utils::head(unexpected, 5)}}.",
+        "i" = "The new database is in {.path {staging}}."
+      ))
+    }
+    unlink(path, recursive = TRUE)
+  }
+
+  if (!file.rename(staging, path)) {
+    cli::cli_abort(
+      "Could not move {.path {staging}} to {.path {path}}."
+    )
+  }
+  invisible(path)
 }
 
 
@@ -746,10 +784,15 @@ add_temporal <- function(dat, src) {
          something in {.field same_for_all_rows} but left {.field start} blank."
       )
     }
+    if (is.null(blanket[["end"]])) {
+      cli::cli_abort(c(
+        "{.field same_for_all_rows} in {.val {src$source_id}} needs an {.field end}.",
+        "i" = "Set an end date or use {.code end: open} for an unbounded interval."
+      ))
+    }
     precision <- blanket$precision %||% precision
     start <- parse_time(blanket$start, spec$format, tz_in, src$source_id)
-    # an "open" end marks an ongoing or unbounded campaign
-    if (is.null(blanket$end) || identical(blanket$end, "open")) {
+    if (identical(blanket$end, "open")) {
       end <- lubridate::NA_POSIXct_
     } else {
       # the YAML end is written as the last INCLUSIVE granule, so widen it to
@@ -802,6 +845,17 @@ add_temporal <- function(dat, src) {
       c(spec$start_column, spec$end_column),
       src$source_id
     )
+    start <- dat[[spec$start_column]]
+    end <- dat[[spec$end_column]]
+    missing_rows <- which(
+      is.na(start) | is.na(end) | trimws(start) == "" | trimws(end) == ""
+    )
+    if (length(missing_rows) > 0) {
+      cli::cli_abort(c(
+        "Source {.val {src$source_id}} has missing interval bounds.",
+        "x" = "Dataset rows after filtering: {paste(missing_rows, collapse = ', ')}."
+      ))
+    }
     dat <- dplyr::mutate(
       dat,
       time_start = parse_time(
@@ -1123,7 +1177,7 @@ drop_blanks <- function(x) {
 #' derived variables. This helper function is unexported.
 #'
 #' @param variables_ve Path or URL to the virtual_ecosystem's data variable TOML
-#'   table.
+#'   table. Defaults to the table of the VE installed in the uv `dev` group.
 #' @param variables_derived Path to the custom derived variable TOML table, or
 #'   `NULL` to omit derived variables.
 #' @param downloader A function compatible with [utils::download.file()]. It is
@@ -1132,7 +1186,7 @@ drop_blanks <- function(x) {
 #' @returns A named list of metadata for canonical VE and derived variables.
 
 build_data_variables_table <- function(
-  variables_ve = "https://github.com/ImperialCollegeLondon/virtual_ecosystem/raw/refs/heads/main/virtual_ecosystem/data_variables.toml",
+  variables_ve = installed_ve_variables_table(),
   variables_derived,
   downloader = utils::download.file
 ) {
@@ -1142,6 +1196,41 @@ build_data_variables_table <- function(
     var_list <- c(var_list, import_variables_table(variables_derived))
   }
   return(var_list)
+}
+
+
+#' Locate the canonical-variable table of the installed VE
+#'
+#' Internal default for [build_data_variables_table()]. Uses the same
+#' `uv run --group dev` environment as `analysis/soil/validation/ve_run.sh`, so
+#' canonical metadata matches the VE version locked in `uv.lock` that produced
+#' the outputs. The VE version and path are reported for provenance.
+#'
+#' @returns A local path to the installed `data_variables.toml`.
+
+installed_ve_variables_table <- function() {
+  script <- paste(
+    "import importlib.metadata as m, pathlib, virtual_ecosystem as v;",
+    "print(m.version('virtual_ecosystem'));",
+    "print(pathlib.Path(v.__file__).parent / 'data_variables.toml')"
+  )
+  out <- suppressWarnings(system2(
+    "uv",
+    c("run", "--group", "dev", "python", "-c", shQuote(script)),
+    stdout = TRUE,
+    stderr = FALSE
+  ))
+  path <- utils::tail(out, 1)
+  if (!is.null(attr(out, "status")) || length(out) < 2L || !file.exists(path)) {
+    cli::cli_abort(c(
+      "Could not locate {.file data_variables.toml} in the installed VE.",
+      "i" = "Run {.code uv sync --group dev} or pass {.arg variables_ve}."
+    ))
+  }
+  cli::cli_inform(
+    "Canonical VE metadata: virtual_ecosystem {out[[length(out) - 1L]]}."
+  )
+  path
 }
 
 
@@ -1177,7 +1266,7 @@ retrieve_variables_table <- function(
 #' unit strings before conversion with the `units` package.
 #'
 #' @param variables_ve Path or URL to the virtual_ecosystem data-variable TOML
-#'   table.
+#'   table. Defaults to the table of the VE installed in the uv `dev` group.
 #' @param variables_derived Path to a local derived-variable TOML table, or
 #'   `NULL` to omit derived variables.
 #' @param downloader A function compatible with [utils::download.file()].
@@ -1185,7 +1274,7 @@ retrieve_variables_table <- function(
 #' @returns A data frame with `var_canonical` and `unit_canonical` columns.
 
 build_canonical_units_table <- function(
-  variables_ve = "https://github.com/ImperialCollegeLondon/virtual_ecosystem/raw/refs/heads/main/virtual_ecosystem/data_variables.toml",
+  variables_ve = installed_ve_variables_table(),
   variables_derived,
   downloader = utils::download.file
 ) {

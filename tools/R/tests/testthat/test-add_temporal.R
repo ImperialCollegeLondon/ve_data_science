@@ -366,6 +366,22 @@ test_that("an end before its start aborts", {
 })
 
 
+test_that("per-row intervals report missing bounds by source and row", {
+  dat <- tibble::tibble(
+    s = c("2015-03-01", " ", "2015-03-01", "2015-03-01"),
+    e = c("2015-03-05", "2015-03-05", "2015-03-05", NA_character_)
+  )
+  expect_error(
+    add_temporal(
+      dat,
+      make_source(temporal = list(start_column = "s", end_column = "e"))
+    ),
+    "(?s)test_2015.*missing\\s+interval\\s+bounds.*filtering:\\s+2,\\s+4\\.",
+    perl = TRUE
+  )
+})
+
+
 test_that("a mistyped column name aborts", {
   expect_error(
     add_temporal(
@@ -404,6 +420,20 @@ test_that("a blanket window without a start aborts", {
       )
     ),
     "needs at least"
+  )
+})
+
+
+test_that("a blanket window with a start requires an explicit end", {
+  expect_error(
+    add_temporal(
+      test_data(),
+      make_source(
+        temporal = list(same_for_all_rows = list(start = "2011-01-01"))
+      )
+    ),
+    "(?s)same_for_all_rows.*test_2015.*end.*end: open",
+    perl = TRUE
   )
 })
 
