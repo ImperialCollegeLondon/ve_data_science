@@ -2,9 +2,13 @@
 #| title: subcanopy_maliau
 #|
 #| description: |
-#|     This script derives subcanopy vegetation and seedbank parameters for
-#|     Maliau. It combines plot-level and species-level measurements from the
-#|     SAFE Project with literature-based stoichiometric and turnover proxies.
+#|   Builds subcanopy vegetation and seedbank parameters for Maliau. It combines
+#|   SAFE plot and species measurements with literature-derived physiology,
+#|   stoichiometry and turnover proxies.
+#|
+#|   The script writes a general parameter table and a plot-level biomass table.
+#|   The general table supplies subcanopy constants for model configuration,
+#|   while the plot-level table supports spatial prediction in scenario scripts.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -18,24 +22,24 @@
 #|   - name: dobert_2019_plot_species_trait_data.xlsx
 #|     path: data/primary/plant/traits_data
 #|     description: |
+#|       SAFE plot, species and trait data for subcanopy vegetation, including
+#|       growth form, biomass, leaf area and plot measurements. Used to estimate
+#|       subcanopy carbon mass and SLA. Source:
 #|       https://doi.org/10.5281/zenodo.2536270
-#|       Plot, species and trait data for subcanopy vegetation measured across
-#|       Maliau and the SAFE project.
 #|   - name: stoichiometry_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       This CSV file contains PFT-level stoichiometric ratios and lignin
-#|       fractions for plant biomass pools, including sapwood, foliage,
-#|       senesced leaves, reproductive tissue, fruits, flowers, and fine roots.
-#|       Where PFT-specific measurements are unavailable, literature-derived
-#|       proxy values are used.
+#|       PFT-level plant stoichiometry and lignin values. Fruit, seed and
+#|       reproductive-tissue values are used as proxies for seedbank C:N, C:P
+#|       and lignin where seedbank-specific measurements are unavailable.
 #|
 #| output_files:
 #|   - name: subcanopy_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       This CSV file contains the subcanopy parameters used as plant model
-#|       constants in the plant input data library workflow.
+#|       Subcanopy vegetation and seedbank parameters used as Maliau plant model
+#|       constants. Includes biomass, leaf area, allocation, turnover,
+#|       respiration, stoichiometry and lignin fields.
 #|     variables:
 #|       - name: subcanopy_vegetation_c
 #|         type: numeric
@@ -349,8 +353,8 @@
 #|   - name: dobert_subcanopy_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       This CSV file contains the subcanopy vegetation and seedbank carbon mass
-#|       at plot level. The file is used for spatial predictions in the scenario
+#|       Mean and plot-level subcanopy vegetation and seedbank carbon mass derived
+#|       from SAFE field measurements. Used for spatial prediction in scenario
 #|       scripts.
 #|     variables:
 #|       - name: plot_code
@@ -449,10 +453,12 @@
 #|   - readxl
 #|
 #| usage_notes: |
-#|   Run from this script's directory because input and output paths are
-#|   relative. The script uses selected non-tree growth forms from the SAFE
-#|   Project to estimate subcanopy biomass and applies literature-derived
-#|   proxies where direct subcanopy measurements are unavailable.
+#|   Run this script directly or through master_data_library.R from this
+#|   script's directory because input and output paths are relative. It depends
+#|   on stoichiometry_maliau.csv and should run after that file has been
+#|   generated. SAFE data provide subcanopy biomass and SLA; physiology and
+#|   seedbank values rely on literature proxies where direct measurements are
+#|   unavailable.
 #| ---
 
 # Load packages

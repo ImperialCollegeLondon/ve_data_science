@@ -2,9 +2,13 @@
 #| title: plant_pft_definitions_maliau_2
 #|
 #| description: |
-#|     Builds the plant functional type definition table for the Maliau 2
-#|     scenario by combining the T model parameters with stoichiometric and
-#|     reproductive allocation values.
+#|   Builds the plant functional type definition table for the Maliau 2 scenario.
+#|   It combines T-model parameters, stoichiometric ratios, reproductive
+#|   allocation and carbon-mass values into one PFT-level input table.
+#|
+#|   The script starts from t_model_maliau.csv, adds selected stoichiometry and
+#|   reproductive fields, and assigns fixed Maliau 2 scenario parameters before
+#|   writing plant_pft_definitions_maliau_2.csv.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -18,26 +22,23 @@
 #|   - name: stoichiometry_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       This CSV file contains PFT-level stoichiometric ratios and lignin
-#|       fractions for plant biomass pools, including sapwood, foliage,
-#|       senesced leaves, reproductive tissue, fruits, flowers, and fine roots.
-#|       Where PFT-specific measurements are unavailable, literature-derived
-#|       proxy values are used.
+#|       PFT-level C:N, C:P, reproductive tissue and seed-mass values used in
+#|       the Maliau 2 PFT definitions.
 #|   - name: t_model_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       A CSV file listing T-model parameters by pft.
+#|       PFT-level structural and physiological parameters. This file supplies
+#|       the initial table and most of the PFT definitions.
 #|   - name: reproduction_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       This CSV file contains a summary of the ratios needed to calculate
-#|       reproductive tissue allocation, and to separate propagules from
-#|       non-propagules.
+#|       Reproductive allocation alternatives, including the reproductive-to-leaf
+#|       ratios used to select the Maliau 2 fruit-and-seed foliage fraction.
 #|   - name: subcanopy_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       This CSV file contains the subcanopy parameters used as plant model
-#|       constants in the plant input data library workflow.
+#|       Subcanopy constants used by the broader Maliau plant input workflow.
+#|       This script does not add subcanopy constants to the PFT definition table.
 #|
 #| output_files:
 #|   - name: plant_pft_definitions_maliau_2.csv
@@ -645,8 +646,11 @@
 #|   - tidyverse
 #|
 #| usage_notes: |
-#|   This script creates the Maliau 2 PFT definition table by joining T model
-#|   parameters with stoichiometric and reproductive allocation values.
+#|   Run this script directly or through master_scenarios.R from this script's
+#|   directory because input and output paths are relative. It depends on the
+#|   T-model, stoichiometry, reproduction and subcanopy library outputs. The
+#|   subcanopy file is loaded for workflow completeness but is not currently
+#|   joined into the PFT definition table.
 #| ---
 
 # Load packages

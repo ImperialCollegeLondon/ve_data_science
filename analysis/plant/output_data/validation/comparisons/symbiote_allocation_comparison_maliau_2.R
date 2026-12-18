@@ -2,9 +2,10 @@
 #| title: symbiote_allocation_comparison_maliau_2
 #|
 #| description: |
-#|   Compares the cell-level Virtual Ecosystem symbiote allocation prediction
-#|   with the observed allocation derived from total NPP with and without
-#|   mycorrhiza for Maliau scenario 2.
+#|   Compares plot-level symbiote allocation derived from observed total NPP
+#|   with and without mycorrhiza against the regional Maliau 2 Virtual
+#|   Ecosystem estimate. The prediction is the cell-total mean pooled across
+#|   cells and timesteps, not an individual cell or PFT value.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -34,19 +35,26 @@
 #|     description: |
 #|       One row per observed plot and mapped variable, including observed SE,
 #|       pooled cell-total model SD, spatial/temporal extents, and aggregation
-#|       statuses. Observed SE is NA because it is unavailable for the derived
-#|       allocation value.
+#|       statuses. The same pooled prediction is repeated for each plot.
+#|       Observed SE is NA because component covariance is unavailable for the
+#|       derived allocation value.
 #|
 #| package_dependencies:
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run from this script's directory. Observed allocation is calculated as
-#|   TotalNPP_WithMycorrhiza minus TotalNPP_WithoutMycorrhiza. Observed values
-#|   are per plot and period-averaged; predictions are pooled across unique
-#|   cells and timesteps in the selected period. Both use Mg C ha-1 year-1.
-#|   Predicted SD describes pooled cell-timestep variability, not prediction
-#|   uncertainty. The observed SE is unavailable and recorded as NA.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R; predicted processing uses observed
+#|   metadata to select the comparison period. The predicted workflow requires
+#|   the repository .venv with Pint available to reticulate. Observed
+#|   allocation is calculated as TotalNPP_WithMycorrhiza minus
+#|   TotalNPP_WithoutMycorrhiza. Observed values are per plot and
+#|   period-averaged; the same prediction is pooled across unique cells and
+#|   timesteps in the selected period and repeated for each plot. Both use
+#|   Mg C ha-1 year-1. Predicted SD describes pooled cell-timestep variability,
+#|   not prediction uncertainty. The observed SE is unavailable because
+#|   component covariance is unknown and is recorded as NA.
 #| ---
 
 observed_data_file <- "../../../../../data/derived/plant/output_data/validation/observed_data_processing/carbon_balance_components_maliau.csv"

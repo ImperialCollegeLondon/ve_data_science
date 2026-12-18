@@ -37,7 +37,8 @@
 #|     description: |
 #|       Observed and predicted total stem, foliage and fine-root carbon mass
 #|       comparisons for the 2014 census, with spatial and temporal aggregation
-#|       status.
+#|       status and observed SEs. Predicted uncertainty is unavailable in the
+#|       mapped output.
 #|
 #| package_dependencies:
 #|   - data.table
@@ -46,12 +47,17 @@
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Observed plot values are repeated for every VE cell intersecting the plot
-#|   footprint. These repeated comparison rows are not independent observations.
-#|   The comparison uses the 2014 total tree population, including recruits,
-#|   and matches each plot census date to its containing model timestep.
-#|   Observed fine-root SEs reflect coarse-to-fine root ratio uncertainty only,
-#|   not uncertainty in the underlying allometric prediction.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R; predicted processing uses the
+#|   observed plot data for plot-cell overlays. Observed plot values are
+#|   repeated for every VE cell intersecting the plot footprint, so repeated
+#|   comparison rows are not independent observations. The comparison uses the
+#|   2014 total tree population, including recruits, and matches each plot
+#|   census date to its containing model timestep. Observed fine-root SEs
+#|   reflect coarse-to-fine root ratio uncertainty only, not uncertainty in the
+#|   underlying allometric prediction. The predicted mapping has no uncertainty
+#|   field.
 #| ---
 
 library(data.table)

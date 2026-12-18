@@ -3,10 +3,11 @@
 #|
 #| description: |
 #|   This is the master script for plant validation comparison workflows. It
-#|   runs comparison scripts sequentially and generates a metadata catalogue
-#|   describing the resulting observed and predicted comparison outputs.
-#|   Validation data preparation and predicted-output processing are managed by
-#|   separate master workflows.
+#|   runs comparison scripts sequentially to generate comparison tables and a
+#|   metadata catalogue describing the observed and predicted outputs. It does
+#|   not prepare validation data or predicted outputs; those are managed by
+#|   separate master workflows. Diagnostic figures are suppressed when child
+#|   scripts run through this master.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -40,9 +41,13 @@
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run this script from its directory to regenerate all validation comparison
-#|   outputs and the comparison metadata catalogue. Add new comparison scripts
-#|   to the scripts vector below as the validation workflow expands.
+#|   Run from this script's directory because child-script paths are relative.
+#|   First run master_observed_data_processing.R and then
+#|   master_predicted_outputs_processing.R. This master regenerates comparison
+#|   tables and the comparison metadata catalogue; diagnostic figures are not
+#|   saved when scripts run through the master. When adding a comparison, add
+#|   its path to the metadata scripts list above and its filename to the scripts
+#|   vector below in the same order.
 #| ---
 
 library(yaml)

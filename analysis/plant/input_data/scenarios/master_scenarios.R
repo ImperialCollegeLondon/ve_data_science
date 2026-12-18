@@ -2,9 +2,12 @@
 #| title: master_scenarios
 #|
 #| description: |
-#|     This is the master script for the plant scenario workflows.
-#|     It runs all scenario scripts sequentially and generates a metadata
-#|     catalogue summarising the metadata from those scripts.
+#|   Master orchestrator for Maliau plant scenario input workflows. It runs the
+#|   cohort, NetCDF, PFT definition and plant constants scripts in dependency
+#|   order, then generates the combined scenario metadata catalogue.
+#|
+#|   The scripts produce the CSV and NetCDF files required to initialise and
+#|   configure the plant module for Maliau 2 simulations.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -24,16 +27,20 @@
 #|   - name: master_scenarios_metadata.yml
 #|     path: analysis/plant/input_data/metadata
 #|     description: |
-#|       This YAML file contains the combined metadata from all scenario
-#|       scripts listed in master_scenarios.R.
+#|       Combined metadata catalogue for the Maliau plant scenario scripts,
+#|       including run order and each script's descriptions, inputs, outputs and
+#|       usage notes.
 #|
 #| package_dependencies:
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run this script to regenerate all plant scenario input files and the
-#|   combined metadata catalogue. The scripts are run in the order listed
-#|   above because later scenarios may depend on earlier outputs.
+#|   Run this script from its own directory to regenerate all Maliau 2 plant
+#|   scenario inputs and the combined metadata catalogue. The scripts run in the
+#|   listed order: cohort data feeds the NetCDF initial-state data, while PFT
+#|   definitions and constants are assembled independently from the plant data
+#|   library. Individual scenario scripts may be run directly when only one
+#|   output needs updating.
 #| ---
 
 library(yaml)

@@ -2,9 +2,15 @@
 #| title: plant_input_data_maliau_2
 #|
 #| description: |
-#|     This script prepares the NetCDF file containing plant_pft_propagules,
-#|     subcanopy_vegetation_cnp and subcanopy_seedbank_cnp for the
-#|     maliau_2 scenario.
+#|   Builds the Maliau 2 plant initial-state NetCDF file. It distributes the
+#|   total propagule seedbank among PFTs and grid cells, spatially predicts
+#|   subcanopy vegetation carbon and derives seedbank carbon from vegetation
+#|   carbon.
+#|
+#|   The output contains plant_pft_propagules, subcanopy_vegetation_cnp and
+#|   subcanopy_seedbank_cnp on the Maliau 2 x, y, PFT and element dimensions.
+#|   Nitrogen and phosphorus subcanopy values are set to NA so the Virtual
+#|   Ecosystem applies the stoichiometric ratios supplied in the constants table.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -18,12 +24,9 @@
 #|   - name: cohort_data_1_cm_maliau_2.csv
 #|     path: data/scenarios/maliau/maliau_2/data/main
 #|     description: |
-#|       Cohorts below the 10 cm census threshold are estimated from the
-#|       difference between modelled total basal area for stems at or above 1 cm
-#|       DBH and modelled basal area for stems above 10 cm DBH. The missing basal
-#|       area is converted to stem numbers using assumed 1–2 cm, 2–5 cm and
-#|       5–10 cm size-class fractions, then allocated across PFTs using cell-level
-#|       PFT abundance.
+#|       Complete 1 cm and larger cohort distribution for Maliau 2, combining
+#|       census-derived cohorts above 10 cm DBH with estimated 1-2 cm, 2-5 cm and
+#|       5-10 cm cohorts allocated across PFTs by cell-level abundance.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
 #|     description: |
@@ -32,26 +35,26 @@
 #|   - name: t_model_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       A CSV file listing T-model parameters by pft.
+#|       PFT-level T-model parameters, including the total propagules-per-hectare
+#|       value used to initialise plant propagules.
 #|   - name: subcanopy_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       This CSV file contains the subcanopy parameters used as plant model
-#|       constants in the plant input data library workflow.
+#|       Subcanopy vegetation and seedbank constants, including the vegetation-
+#|       to-seedbank carbon ratio.
 #|   - name: dobert_subcanopy_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       This CSV file contains the subcanopy vegetation and seedbank carbon mass
-#|       at plot level. The file is used for spatial predictions in the scenario
-#|       scripts.
+#|       Mean and plot-level subcanopy vegetation and seedbank carbon mass derived
+#|       from SAFE field measurements.
 #|   - name: dobert_2019_plot_species_trait_data.xlsx
 #|     path: data/primary/plant/traits_data
 #|     description: |
+#|       Dobert et al. (2019) plot, species, trait and location data used to
+#|       fit and apply the subcanopy vegetation biomass spatial model. The script
+#|       reads the Locations, DoebertTF_SAFE_PlotData and
+#|       DoebertTF_SAFE_PlotSpeciesMeasu sheets. Source:
 #|       https://doi.org/10.5281/zenodo.2536270
-#|       Dobert et al. (2019) plot, species, trait, and location data used to
-#|       interpolate subcanopy vegetation biomass across the scenario grid.
-#|       The script reads the Locations, DoebertTF_SAFE_PlotData, and
-#|       DoebertTF_SAFE_PlotSpeciesMeasu sheets.
 #|   - name: Maliau LiDAR raster collection (*.tif)
 #|     path: data/primary/plant/lidar
 #|     description: |
@@ -65,13 +68,11 @@
 #|   - name: plant_input_data_maliau_2.nc
 #|     path: data/scenarios/maliau/maliau_2/data/main
 #|     description: |
-#|       NetCDF file containing spatially distributed plant propagule and
-#|       subcanopy vegetation and seedbank C, N and P mass for the Maliau 2 scenario.
-#|       The values for N and P mass are currently set to NA, as the VE populates
-#|       these based on the subcanopy stoichiometric ratios provided.
-#|       The file contains cell_id, pft and element dimensions; plant_pft_propagules is
-#|       stored over pft by x and y, while the subcanopy variables are stored
-#|       over element by x and y.
+#|       Maliau 2 NetCDF initial-state table containing spatial propagules,
+#|       subcanopy vegetation carbon and subcanopy seedbank carbon. Plant
+#|       propagules use PFT by x by y dimensions; subcanopy variables use element
+#|       by x by y dimensions. Nitrogen and phosphorus subcanopy values are NA,
+#|       because the Virtual Ecosystem derives them from the supplied stoichiometry.
 #|     variables:
 #|       - name: x
 #|         type: numeric
@@ -421,11 +422,12 @@
 #|     - terra
 #|
 #| usage_notes: |
-#|   Run from this script's directory because input and output paths are
-#|   relative. The script currently targets the maliau_2 scenario and writes a
-#|   NetCDF file with cell, pft and element dimensions. Propagules are distributed from
-#|   local cohort abundance, vegetation carbon mass is spatially predicted, and
-#|   seedbank carbon mass is derived from the vegetation-to-seedbank ratio.
+#|   Run this script directly or through master_scenarios.R from this script's
+#|   directory because input and output paths are relative. It depends on the
+#|   Maliau 2 cohort CSV and derived plant data-library files. Propagules are
+#|   distributed according to local PFT cohort abundance, subcanopy vegetation
+#|   carbon is spatially predicted and seedbank carbon is derived using a fixed
+#|   vegetation-to-seedbank ratio.
 #| ---
 
 # Load packages

@@ -2,11 +2,12 @@
 #| title: leaf_area_index_comparison_maliau_2
 #|
 #| description: |
-#|   Compares the observed leaf area index for primary forest with Virtual
-#|   Ecosystem tree canopy leaf area index for Maliau-2. The observed value is
-#|   a mean across plots, so it is compared with one predicted mean pooled
-#|   across the cells that overlap an observed plot and across the 2012-2013
-#|   timesteps. The output has one comparison row per mapped variable.
+#|   Compares the primary-forest LAI summary reported by Pfeifer et al. (2016)
+#|   with Virtual Ecosystem tree-canopy LAI for Maliau-2. The same observed
+#|   summary is repeated in the source file for each selected plot and is
+#|   compared with one predicted mean pooled across cells overlapping observed
+#|   plots and across the assumed 2012-2013 period. The output has one row per
+#|   mapped variable.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -42,8 +43,9 @@
 #|     path: data/derived/plant/output_data/validation/comparisons
 #|     description: |
 #|       One row per mapped variable with the observed and the pooled predicted
-#|       leaf area index, including the plots and cells that were pooled, the
-#|       predicted timestep span and spatial and temporal aggregation status.
+#|       leaf area index and their standard deviations, including the plots and
+#|       cells that were pooled, predicted timestep span, units, and spatial and
+#|       temporal aggregation status.
 #|
 #| package_dependencies:
 #|   - data.table
@@ -52,10 +54,12 @@
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run the observed and predicted processing scripts first. The cells are
-#|   selected and the mean and SD are pooled in the predicted processing, not
-#|   here; this script only reads the single pooled value. The period is
-#|   derived from the mapped predicted variable name.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R; predicted processing requires the
+#|   observed LAI data. The cells are selected and the mean and SD are pooled
+#|   in predicted processing, not here; this script reads the single pooled
+#|   value. The period is derived from the mapped predicted variable name.
 #|   The observed value is a single primary forest summary repeated for every
 #|   plot, so it is read once and the observed spatial aggregation is pooled.
 #|   The observed file has no measurement dates, so the observed date columns

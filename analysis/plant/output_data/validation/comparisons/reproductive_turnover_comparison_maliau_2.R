@@ -22,7 +22,9 @@
 #|     description: Variable-specific observed measurement periods.
 #|   - name: reproductive_turnover_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/predicted_outputs_processing
-#|     description: Standardised reproductive turnover by cell and PFT.
+#|     description: |
+#|       Standardised reproductive turnover by cell and PFT, including cell-total
+#|       mean and SD summaries used by this comparison.
 #|   - name: reproductive_turnover_mapping_maliau_2.yml
 #|     path: analysis/plant/output_data/validation/variable_mapping
 #|     description: Observed and cell-total predicted variable mapping.
@@ -39,13 +41,18 @@
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run from this script's directory. The mapping uses the cell-total mean
-#|   and SD; PFT-specific predictions are not compared individually.
-#|   Observed values are per plot and period-averaged; predictions are pooled
-#|   across unique cells and timesteps in the selected period. Both datasets
-#|   use Mg C ha-1 year-1. Predicted SD describes pooled cell-timestep
-#|   variability, not prediction uncertainty. The output column
-#|   predicted_spatial_sd retains the existing comparison-table convention.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R; predicted processing uses the
+#|   observed metadata to select the reproductive measurement period. The
+#|   predicted workflow requires the repository .venv with Pint available to
+#|   reticulate. The mapping uses the cell-total mean and SD; PFT-specific
+#|   predictions are not compared individually. Observed values are per plot
+#|   and period-averaged; predictions are pooled across unique cells and
+#|   timesteps in the selected period. Both datasets use Mg C ha-1 year-1.
+#|   Predicted SD describes pooled cell-timestep variability, not prediction
+#|   uncertainty. The output column predicted_spatial_sd retains the existing
+#|   comparison-table convention.
 #| ---
 
 observed_data_file <- "../../../../../data/derived/plant/output_data/validation/observed_data_processing/carbon_balance_components_maliau.csv"

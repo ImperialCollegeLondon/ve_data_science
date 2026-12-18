@@ -2,15 +2,11 @@
 #| title: respiration_and_turnover_maliau_2
 #|
 #| description: |
-#|   Calculates respiration (stem, foliage, fine roots) and turnover (branch,
-#|   foliage) from Virtual Ecosystem plant cohort output for the Maliau 2
-#|   scenario. Cohort-level respiration and turnover are multiplied by cohort
-#|   individuals, corrected for cell area and timestep duration to give an
-#|   annualised area-normalised rate per cell and timestep.
-#|   These standardised respiration and turnover values are also pooled across
-#|   all cells and timesteps within the selected period into a single mean and
-#|   standard deviation, matching the spatial and temporal extent of the
-#|   validation data.
+#|   Calculates annualised, area-normalised stem, foliage and fine-root
+#|   respiration and branch and foliage turnover for each Maliau 2 cell and
+#|   timestep from Virtual Ecosystem cohort output. It also pools each variable
+#|   across cells and timesteps in the matching observed validation period to
+#|   produce a mean and standard deviation.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -24,19 +20,30 @@
 #|   - name: plants_cohort_data.csv
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
-#|       Virtual Ecosystem plant cohort output containing respiration and
-#|       turnover carbon mass per individual, cohort abundance, cell
-#|       coordinates, and timestep indices.
+#|       Virtual Ecosystem cohort output containing per-individual respiration
+#|       and turnover carbon masses, cohort abundance, cell coordinates and
+#|       timestep indices.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid coordinate vectors used to map cell IDs.
+#|     description: Maliau 2 grid coordinates and CRS used to assign cell IDs.
+#|   - name: compiled_configuration.toml
+#|     path: data/scenarios/maliau/maliau_2/out
+#|     description: |
+#|       Compiled simulation configuration. Supplies the start date, cell area
+#|       and timestep duration used to date and standardise output rates.
 #|   - name: master_observed_data_processing_metadata.yml
 #|     path: analysis/plant/output_data/validation/metadata
 #|     description: |
-#|       Provides the validation period (`period_start`/`period_end`) declared
-#|       by carbon_balance_components_maliau.R, so the pooled mean/sd below
-#|       always match the observed dataset's temporal extent. Requires
-#|       master_observed_data_processing.R to have been run first.
+#|       Declares the observation periods for each respiration and turnover
+#|       variable. These periods determine which cell-timestep rates contribute
+#|       to each pooled summary.
+#|
+#| source_files:
+#|   - name: get_ve_variables.R
+#|     path: tools/R/R
+#|     description: |
+#|       Provides standardise_ve_cohort_carbon_output(), which calculates
+#|       interval rates and period-pooled means and standard deviations.
 #|
 #| output_files:
 #|   - name: respiration_and_turnover_maliau_2.csv
@@ -226,19 +233,16 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   If no period dates are supplied, the mean/sd are pooled across the entire
-#|   simulation instead. Dates are matched by month.
-#|   The validation data provide a single regional mean rather than
-#|   observations for individual cells, so `<variable>_mean` (pooled across
-#|   all cells and timesteps in the selected period) is the primary
-#|   comparison value.
-#|   Each variable's period is loaded at runtime from its own corresponding
-#|   variable in master_observed_data_processing_metadata.yml:
-#|   stem respiration -> R_Stem, foliage respiration -> R_Leaf,
-#|   fine root respiration -> R_FineRoots, branch turnover ->
-#|   WoodyNPP_BranchTurnover, foliage turnover -> CanopyNPP_Leaf.
-#|   Input carbon masses are in kg C per individual per timestep.
-#|   Each variable has its own selected-period column.
+#|   Run from this script's directory or through
+#|   master_predicted_outputs_processing.R because paths are relative. Run
+#|   master_observed_data_processing.R first; the observed metadata supplies
+#|   the periods for R_Stem, R_Leaf, R_FineRoots, WoodyNPP_BranchTurnover and
+#|   CanopyNPP_Leaf, matched by month. The pooled mean is the primary comparison
+#|   value because observations are regional rather than cell-level. SD
+#|   describes variability across cells and intervals, not prediction
+#|   uncertainty. Input carbon masses are kg C per individual per timestep.
+#|   The repository .venv must be available to reticulate with Pint installed
+#|   (provision the environment with uv).
 #| ---
 
 library(data.table)

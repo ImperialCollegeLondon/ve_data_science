@@ -1,5 +1,5 @@
-# This file defines the variable mappings for:
-# realised_tissue_productivity_comparison_maliau_2.yml
+# Maps observed stem, leaf, fine-root and reproductive productivity to the
+# corresponding Maliau-2 predicted tissue productivity summaries.
 
 variable_mappings:
   - observed:

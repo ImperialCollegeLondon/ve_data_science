@@ -2,10 +2,11 @@
 #| title: total_tree_standing_carbon_mass_maliau
 #|
 #| description: |
-#|   This script prepares the observed validation data for total tree standing carbon
-#|   mass for Maliau. It calculates plot-level stem, leaf and fine-root carbon
-#|   mass for the 2014 census using allometric equations applied to tree census
-#|   DBH data from OG plots within the maliau_2 grid, including recruits.
+#|   Estimates plot-level stem, leaf and fine-root carbon mass for all trees
+#|   measured in the 2014 SAFE census, including recruits, in OG plots selected
+#|   within the Maliau 2 grid. It applies published DBH allometries and carbon
+#|   fractions, and converts coarse-root estimates to fine-root mass using a
+#|   published coarse-to-fine root ratio.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -19,95 +20,95 @@
 #|   - name: tree_census_11_20.xlsx
 #|     path: data/primary/plant/tree_census
 #|     description: |
-#|       https://doi.org/10.5281/zenodo.14882506
-#|       Tree census data from the SAFE Project 2011–2020.
-#|       Data includes measurements of DBH and estimates of tree height for
-#|       all stems, fruiting and flowering estimates, estimates of epiphyte
-#|       and liana cover, and taxonomic IDs.
+#|       SAFE Project tree census for 2011-2020. This script uses 2014 DBH,
+#|       plot IDs and census dates to estimate carbon mass for trees measured
+#|       in 2014. Source: https://doi.org/10.5281/zenodo.14882506
 #|
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid extent and dimensions.
+#|     description: Maliau 2 grid bounds used to select intersecting OG plots.
 #|   - name: gazetteer.geojson
 #|     path: data/primary/site
-#|     description: Plot centroid coordinates used to identify plots in the grid.
+#|     description: SAFE plot centroid coordinates used for the grid-intersection filter.
 #|   - name: inagawa_nutrients_wood_density.xlsx
 #|     path: data/primary/plant/traits_data
-#|     description: Wood carbon content data used to derive the mean wood carbon fraction.
+#|     description: Wood-tissue carbon measurements used to calculate the mean wood carbon fraction.
 #|   - name: both_tree_functional_traits.xlsx
 #|     path: data/primary/plant/traits_data
-#|     description: Leaf carbon content data used to derive the mean leaf carbon fraction.
+#|     description: Tree functional-trait data used to calculate leaf carbon fraction for the selected Maliau plots.
 #|
 #| output_files:
 #|   - name: total_tree_standing_carbon_mass_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       Calculated total tree standing carbon mass components for OG plots in maliau_2.
+#|       One summary row per selected OG plot. Contains 2014 stem, leaf and
+#|       fine-root carbon mass and standard errors, scaled to kg C per hectare,
+#|       together with plot area, centroid and mean census date.
 #|     variables:
 #|       - name: PlotID
 #|         type: character
 #|         units: dimensionless
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: SAFE identifier for each observed census plot.
 #|       - name: plot_area_m2
 #|         type: numeric
 #|         units: m2
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: Area of each OG census plot.
 #|       - name: plot_area_ha
 #|         type: numeric
 #|         units: ha
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: Area of each OG census plot in hectares.
 #|       - name: plot_x
 #|         type: numeric
 #|         units: degrees longitude
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One centroid per selected OG plot.
 #|         temporal_extent: null
 #|         description: Plot centroid longitude in WGS84.
 #|       - name: plot_y
 #|         type: numeric
 #|         units: degrees latitude
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One centroid per selected OG plot.
 #|         temporal_extent: null
 #|         description: Plot centroid latitude in WGS84.
 #|       - name: census_date_2014
 #|         type: date
 #|         units: ISO 8601 date
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot date from the 2014 census.
 #|         description: Mean date of the 2014 census for the plot.
 #|       - name: obs_total_stem_mass_2014_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot date stored in census_date_2014.
 #|         description: Plot stem carbon mass estimated from 2014 DBH values.
 #|       - name: obs_total_stem_mass_2014_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot date stored in census_date_2014.
 #|         description: SE from the allometric parameter uncertainties.
 #|       - name: obs_total_leaf_mass_2014_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot date stored in census_date_2014.
 #|         description: Plot leaf carbon mass estimated from 2014 DBH values.
 #|       - name: obs_total_leaf_mass_2014_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot date stored in census_date_2014.
 #|         description: SE from the allometric parameter uncertainties.
 #|       - name: obs_total_fine_root_mass_2014_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot date stored in census_date_2014.
 #|         description: |
 #|           Fine-root carbon mass estimated from 2014 DBH using Riutta et al.
@@ -116,7 +117,7 @@
 #|       - name: obs_total_fine_root_mass_2014_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot date stored in census_date_2014.
 #|         description: |
 #|           SE from coarse-to-fine root biomass ratio uncertainty only;
@@ -129,9 +130,15 @@
 #|   - dplyr
 #|
 #| usage_notes: |
-#|   Mass values are standardised from 25 m x 25 m plots to kg C ha-1.
-#|   Stem and leaf SEs reflect allometric parameter uncertainty; fine-root SEs
-#|   reflect coarse-to-fine root ratio uncertainty only.
+#|   Run directly or through master_observed_data_processing.R from this
+#|   script's directory because input and output paths are relative. Plots are
+#|   selected by whether their gazetteer centroids fall within the Maliau 2
+#|   bounds; if none fall inside, all OG plots are retained. The output uses
+#|   2014 DBH records with measurements, including recruits, and converts
+#|   25 m by 25 m plot totals to kg C per hectare. Stem and leaf standard errors
+#|   propagate shared allometric-parameter uncertainty; fine-root standard
+#|   errors include coarse-to-fine ratio uncertainty only, not allometric
+#|   uncertainty.
 #| ---
 
 # Load required packages

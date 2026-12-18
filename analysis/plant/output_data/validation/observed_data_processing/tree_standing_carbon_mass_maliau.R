@@ -2,10 +2,11 @@
 #| title: tree_standing_carbon_mass_maliau
 #|
 #| description: |
-#|   This script prepares the observed validation data for tree standing carbon
-#|   mass for Maliau. It calculates plot-level stem, leaf and fine root carbon
-#|   mass for the available census years using allometric equations applied to
-#|   the tree census DBH data from OG plots within the maliau_2 grid.
+#|   Estimates plot-level stem, leaf and fine-root carbon mass for the 2011
+#|   tree cohort across the 2011, 2014, 2015, 2017 and 2019 SAFE censuses. It
+#|   applies published DBH allometries to OG plots selected within the Maliau 2
+#|   grid, converts estimates to carbon mass per hectare, and calculates
+#|   annualised net changes in standing stem carbon between census rounds.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -19,71 +20,66 @@
 #|   - name: tree_census_11_20.xlsx
 #|     path: data/primary/plant/tree_census
 #|     description: |
-#|       https://doi.org/10.5281/zenodo.14882506
-#|       Tree census data from the SAFE Project 2011–2020.
-#|       Data includes measurements of DBH and estimates of tree height for
-#|       all stems, fruiting and flowering estimates, estimates of epiphyte
-#|       and liana cover, and taxonomic IDs.
+#|       SAFE Project tree census for 2011-2020. This script uses plot identity,
+#|       first-recorded year, census dates and DBH measurements across the five
+#|       census rounds. Source: https://doi.org/10.5281/zenodo.14882506
 #|
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid extent and dimensions.
+#|     description: Maliau 2 grid bounds used to select intersecting OG plots.
 #|   - name: gazetteer.geojson
 #|     path: data/primary/site
-#|     description: Plot centroid coordinates used to identify plots in the grid.
+#|     description: SAFE plot centroid coordinates used for the grid-intersection filter.
 #|   - name: inagawa_nutrients_wood_density.xlsx
 #|     path: data/primary/plant/traits_data
-#|     description: Wood carbon content data used to derive the mean wood carbon fraction.
+#|     description: Wood-tissue carbon measurements used to calculate the mean wood carbon fraction.
 #|   - name: both_tree_functional_traits.xlsx
 #|     path: data/primary/plant/traits_data
-#|     description: Leaf carbon content data used to derive the mean leaf carbon fraction.
+#|     description: Tree functional-trait data used to calculate leaf carbon fraction for the selected Maliau plots.
 #|
 #| output_files:
 #|   - name: tree_standing_carbon_mass_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       Plot-level stem, leaf and fine root carbon mass estimates for the
-#|       2011-recorded tree cohort in the selected Maliau-2 OG plots. Includes
-#|       estimates and standard errors for the 2011, 2014, 2015, 2017, and 2019
-#|       census rounds. Stem and leaf SEs reflect allometric parameter uncertainty;
-#|       fine root SEs reflect only coarse-to-fine root ratio uncertainty.
-#|       Includes plot-specific mean census dates, elapsed intervals,
-#|       and annualised net stem carbon changes between consecutive rounds.
+#|       One summary row per selected OG plot. Contains stem, leaf and fine-root
+#|       carbon mass estimates and standard errors for the 2011 cohort across
+#|       five census rounds, plot-specific census dates and intervals, and
+#|       annualised net changes in standing stem carbon.
 #|     variables:
 #|       - name: PlotID
 #|         type: character
 #|         units: dimensionless
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: SAFE identifier for the observed census plot.
 #|       - name: plot_area_m2
 #|         type: numeric
 #|         units: m2
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: Plot area in square metres (25 m by 25 m).
 #|       - name: plot_area_ha
 #|         type: numeric
 #|         units: ha
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: Plot area in hectares (0.0625 ha).
 #|       - name: plot_x
 #|         type: numeric
 #|         units: degrees longitude
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: Plot centroid longitude in WGS84, from the SAFE gazetteer.
 #|       - name: plot_y
 #|         type: numeric
 #|         units: degrees latitude
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: Plot centroid latitude in WGS84, from the SAFE gazetteer.
 #|       - name: obs_stem_mass_2011_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2011-labelled census round.
 #|         description: |
 #|           Stem carbon mass per hectare for the 2011-recorded tree cohort,
@@ -92,7 +88,7 @@
 #|       - name: obs_stem_mass_2011_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2011-labelled census round.
 #|         description: |
 #|           Propagated standard error for stem carbon mass due to uncertainty
@@ -101,7 +97,7 @@
 #|       - name: obs_stem_mass_2014_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2014-labelled census round.
 #|         description: |
 #|           Stem carbon mass per hectare for the 2011-recorded tree cohort,
@@ -110,7 +106,7 @@
 #|       - name: obs_stem_mass_2014_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2014-labelled census round.
 #|         description: |
 #|           Propagated standard error for stem carbon mass due to uncertainty
@@ -119,7 +115,7 @@
 #|       - name: obs_stem_mass_2015_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2015-labelled census round.
 #|         description: |
 #|           Stem carbon mass per hectare for the 2011-recorded tree cohort,
@@ -128,7 +124,7 @@
 #|       - name: obs_stem_mass_2015_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2015-labelled census round.
 #|         description: |
 #|           Propagated standard error for stem carbon mass due to uncertainty
@@ -137,7 +133,7 @@
 #|       - name: obs_stem_mass_2017_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2017-labelled census round.
 #|         description: |
 #|           Stem carbon mass per hectare for the 2011-recorded tree cohort,
@@ -146,7 +142,7 @@
 #|       - name: obs_stem_mass_2017_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2017-labelled census round.
 #|         description: |
 #|           Propagated standard error for stem carbon mass due to uncertainty
@@ -155,7 +151,7 @@
 #|       - name: obs_stem_mass_2019_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2019-labelled census round.
 #|         description: |
 #|           Stem carbon mass per hectare for the 2011-recorded tree cohort,
@@ -164,7 +160,7 @@
 #|       - name: obs_stem_mass_2019_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2019-labelled census round.
 #|         description: |
 #|           Propagated standard error for stem carbon mass due to uncertainty
@@ -173,7 +169,7 @@
 #|       - name: obs_leaf_mass_2011_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2011-labelled census round.
 #|         description: |
 #|           Leaf carbon mass per hectare for the 2011-recorded tree cohort,
@@ -182,7 +178,7 @@
 #|       - name: obs_leaf_mass_2011_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2011-labelled census round.
 #|         description: |
 #|           Propagated standard error for leaf carbon mass due to uncertainty
@@ -191,7 +187,7 @@
 #|       - name: obs_leaf_mass_2014_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2014-labelled census round.
 #|         description: |
 #|           Leaf carbon mass per hectare for the 2011-recorded tree cohort,
@@ -200,7 +196,7 @@
 #|       - name: obs_leaf_mass_2014_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2014-labelled census round.
 #|         description: |
 #|           Propagated standard error for leaf carbon mass due to uncertainty
@@ -209,7 +205,7 @@
 #|       - name: obs_leaf_mass_2015_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2015-labelled census round.
 #|         description: |
 #|           Leaf carbon mass per hectare for the 2011-recorded tree cohort,
@@ -218,7 +214,7 @@
 #|       - name: obs_leaf_mass_2015_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2015-labelled census round.
 #|         description: |
 #|           Propagated standard error for leaf carbon mass due to uncertainty
@@ -227,7 +223,7 @@
 #|       - name: obs_leaf_mass_2017_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2017-labelled census round.
 #|         description: |
 #|           Leaf carbon mass per hectare for the 2011-recorded tree cohort,
@@ -236,7 +232,7 @@
 #|       - name: obs_leaf_mass_2017_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2017-labelled census round.
 #|         description: |
 #|           Propagated standard error for leaf carbon mass due to uncertainty
@@ -245,7 +241,7 @@
 #|       - name: obs_leaf_mass_2019_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2019-labelled census round.
 #|         description: |
 #|           Leaf carbon mass per hectare for the 2011-recorded tree cohort,
@@ -254,7 +250,7 @@
 #|       - name: obs_leaf_mass_2019_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2019-labelled census round.
 #|         description: |
 #|           Propagated standard error for leaf carbon mass due to uncertainty
@@ -263,7 +259,7 @@
 #|       - name: obs_fine_root_mass_2011_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2011-labelled census round.
 #|         description: |
 #|           Fine root carbon mass per hectare for the 2011-recorded tree cohort.
@@ -274,7 +270,7 @@
 #|       - name: obs_fine_root_mass_2011_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2011-labelled census round.
 #|         description: |
 #|           Standard error for fine root carbon mass calculation due to
@@ -284,7 +280,7 @@
 #|       - name: obs_fine_root_mass_2014_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2014-labelled census round.
 #|         description: |
 #|           Fine root carbon mass per hectare for the 2011-recorded tree cohort.
@@ -295,7 +291,7 @@
 #|       - name: obs_fine_root_mass_2014_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2014-labelled census round.
 #|         description: |
 #|           Standard error for fine root carbon mass calculation due to
@@ -305,7 +301,7 @@
 #|       - name: obs_fine_root_mass_2015_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2015-labelled census round.
 #|         description: |
 #|           Fine root carbon mass per hectare for the 2011-recorded tree cohort.
@@ -316,7 +312,7 @@
 #|       - name: obs_fine_root_mass_2015_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2015-labelled census round.
 #|         description: |
 #|           Standard error for fine root carbon mass calculation due to
@@ -326,7 +322,7 @@
 #|       - name: obs_fine_root_mass_2017_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2017-labelled census round.
 #|         description: |
 #|           Fine root carbon mass per hectare for the 2011-recorded tree cohort.
@@ -337,7 +333,7 @@
 #|       - name: obs_fine_root_mass_2017_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2017-labelled census round.
 #|         description: |
 #|           Standard error for fine root carbon mass calculation due to
@@ -347,7 +343,7 @@
 #|       - name: obs_fine_root_mass_2019_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2019-labelled census round.
 #|         description: |
 #|           Fine root carbon mass per hectare for the 2011-recorded tree cohort.
@@ -358,7 +354,7 @@
 #|       - name: obs_fine_root_mass_2019_se_kg_ha
 #|         type: numeric
 #|         units: kg C ha-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2019-labelled census round.
 #|         description: |
 #|           Standard error for fine root carbon mass calculation due to
@@ -368,37 +364,37 @@
 #|       - name: census_date_2011
 #|         type: date
 #|         units: ISO 8601 date
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2011-labelled census round.
 #|         description: Mean observed census date for the round labelled 2011.
 #|       - name: census_date_2014
 #|         type: date
 #|         units: ISO 8601 date
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2014-labelled census round.
 #|         description: Mean observed census date for the round labelled 2014.
 #|       - name: census_date_2015
 #|         type: date
 #|         units: ISO 8601 date
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2015-labelled census round.
 #|         description: Mean observed census date for the round labelled 2015.
 #|       - name: census_date_2017
 #|         type: date
 #|         units: ISO 8601 date
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2017-labelled census round.
 #|         description: Mean observed census date for the round labelled 2017.
 #|       - name: census_date_2019
 #|         type: date
 #|         units: ISO 8601 date
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2019-labelled census round.
 #|         description: Mean observed census date for the round labelled 2019.
 #|       - name: census_2011_2014_interval_years
 #|         type: numeric
 #|         units: years
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Interval between the 2011- and 2014-labelled rounds.
 #|         description: |
 #|           Elapsed time between the plot's mean 2011 and 2014 census dates,
@@ -406,7 +402,7 @@
 #|       - name: census_2014_2015_interval_years
 #|         type: numeric
 #|         units: years
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Interval between the 2014- and 2015-labelled rounds.
 #|         description: |
 #|           Elapsed time between the plot's mean 2014 and 2015 census dates,
@@ -414,7 +410,7 @@
 #|       - name: census_2015_2017_interval_years
 #|         type: numeric
 #|         units: years
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Interval between the 2015- and 2017-labelled rounds.
 #|         description: |
 #|           Elapsed time between the plot's mean 2015 and 2017 census dates,
@@ -422,7 +418,7 @@
 #|       - name: census_2017_2019_interval_years
 #|         type: numeric
 #|         units: years
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Interval between the 2017- and 2019-labelled rounds.
 #|         description: |
 #|           Elapsed time between the plot's mean 2017 and 2019 census dates,
@@ -430,7 +426,7 @@
 #|       - name: obs_stem_increment_2011_2014_kg_ha_yr
 #|         type: numeric
 #|         units: kg C ha-1 y-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Interval between the 2011- and 2014-labelled rounds.
 #|         description: |
 #|           Annualised net change in standing stem carbon per hectare for the
@@ -439,7 +435,7 @@
 #|       - name: obs_stem_increment_2014_2015_kg_ha_yr
 #|         type: numeric
 #|         units: kg C ha-1 y-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Interval between the 2014- and 2015-labelled rounds.
 #|         description: |
 #|           Annualised net change in standing stem carbon per hectare for the
@@ -448,7 +444,7 @@
 #|       - name: obs_stem_increment_2015_2017_kg_ha_yr
 #|         type: numeric
 #|         units: kg C ha-1 y-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Interval between the 2015- and 2017-labelled rounds.
 #|         description: |
 #|           Annualised net change in standing stem carbon per hectare for the
@@ -457,7 +453,7 @@
 #|       - name: obs_stem_increment_2017_2019_kg_ha_yr
 #|         type: numeric
 #|         units: kg C ha-1 y-1
-#|         spatial_extent: One value per selected OG plot; currently OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Interval between the 2017- and 2019-labelled rounds.
 #|         description: |
 #|           Annualised net change in standing stem carbon per hectare for the
@@ -471,10 +467,16 @@
 #|   - dplyr
 #|
 #| usage_notes: |
-#|   Mass values are standardised from 25 m x 25 m plots to kg C ha-1.
-#|   For stem and leaf mass, standard errors represent allometric parameter
-#|   uncertainty only. The stem increment is net standing-carbon change, not
-#|   gross woody productivity.
+#|   Run directly or through master_observed_data_processing.R from this
+#|   script's directory because input and output paths are relative. Plots are
+#|   selected by whether their gazetteer centroids fall within the Maliau 2
+#|   bounds; if none fall inside, all OG plots are retained. The output follows
+#|   trees first recorded in 2011, excludes recruits first recorded later and
+#|   records census dates by plot. Plot totals are scaled from 25 m by 25 m to
+#|   kg C per hectare. Stem and leaf standard errors propagate shared allometric
+#|   parameter uncertainty; fine-root standard errors reflect coarse-to-fine
+#|   root ratio uncertainty only. Stem increments are net standing-stock change,
+#|   not gross woody productivity.
 #| ---
 
 # Load required packages

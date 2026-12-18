@@ -1,13 +1,15 @@
 title: master_comparisons_metadata
 generated_by: analysis/plant/output_data/validation/comparisons/master_comparisons.R
-generated_on: '2026-12-07'
+generated_on: '2026-12-16'
 scripts:
 - script_path: gpp_and_npp_comparison_maliau_2.R
   title: gpp_and_npp_comparison_maliau_2
   description: |
-    Compares standardised Virtual Ecosystem GPP and NPP predictions with
-    field observations for Maliau scenario 2. Variables are loaded from
-    ../variable_mapping/gpp_and_npp_mapping_maliau_2.yml.
+    Compares observed plot-level GPP and NPP with Maliau 2 Virtual Ecosystem
+    estimates for the measurement periods declared in observed metadata. The
+    mapping contract selects the variables and uncertainty fields. Model
+    predictions include root-exudate carbon, which is not measured in the
+    observations, so the comparison is not strictly like-for-like.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -30,20 +32,27 @@ scripts:
     description: |
       One row per observed plot and mapped variable, including observed SE,
       pooled model SD, spatial/temporal extents, and aggregation statuses.
+      The same cell-pooled prediction is repeated for each observed plot.
   package_dependencies: yaml
   usage_notes: |
-    Run from this script's directory. Variables are defined in the mapping
-    YAML. Observed values are per plot and period-averaged; predictions are
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R, then
+    master_predicted_outputs_processing.R; predicted processing uses the
+    observed metadata to select each variable's measurement period. The
+    predicted workflow requires the repository .venv with Pint available to
+    reticulate. The mapping YAML defines the compared variables. Observed
+    values are per plot and period-averaged; predicted values and SDs are
     pooled across cells and timesteps in each variable's selected period.
     Both datasets use Mg C ha-1 year-1. Predicted SD describes pooled
     cell-timestep variability, not prediction uncertainty.
 - script_path: realised_tissue_productivity_comparison_maliau_2.R
   title: realised_tissue_productivity_comparison_maliau_2
   description: |
-    Compares standardised Virtual Ecosystem plant productivity predictions
-    with field observations for Maliau scenario 2. The tissues compared are
-    dynamically loaded from:
-    ../variable_mapping/realised_tissue_productivity_mapping_maliau_2.yml.
+    Compares observed plot-level plant carbon productivity with Maliau 2
+    Virtual Ecosystem estimates for stem, foliage, fine-root and reproductive
+    tissues. The mapping contract selects the variables and their uncertainty
+    fields; predicted means and standard deviations are pooled across cells
+    and timesteps within each observed variable's measurement period.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -57,21 +66,27 @@ scripts:
   - name: realised_tissue_productivity_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: Standardised Maliau 2 plant productivity outputs.
+  - name: realised_tissue_productivity_mapping_maliau_2.yml
+    path: analysis/plant/output_data/validation/variable_mapping
+    description: Observed-to-predicted tissue and uncertainty-field mappings.
   output_files:
   - name: realised_tissue_productivity_comparison_maliau_2.csv
     path: data/derived/plant/output_data/validation/comparisons
     description: |
-      Merged observed and predicted values for all tissues mapped in the
-      validation contract, including pooled model SD, spatial/temporal
-      extents, and explicit aggregation statuses.
+      One row per observed plot and mapped tissue, with observed and predicted
+      values, observed SE, predicted SD, units, spatial/temporal extents and
+      aggregation statuses. Predicted SD describes pooled cell-timestep
+      variability, not predictive uncertainty.
   package_dependencies: yaml
   usage_notes: |
-    The comparison is driven by the
-    realised_tissue_productivity_mapping_maliau_2.yml file.
-    To add or remove variables from this comparison, update the contract
-    YAML; no changes are required to this script.
-    Observed values are per plot and period-averaged; predicted values are
-    pooled across cells and timesteps in the observed period.
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R to generate observations and observed
+    metadata, then master_predicted_outputs_processing.R to generate model
+    outputs. The mapping YAML controls which variables are compared; update it
+    to add or remove tissues. Observed values are plot-level and
+    period-averaged; predicted values and SDs are pooled across cells and
+    timesteps within each observed measurement period. Predicted SD represents
+    pooled variability, not predictive uncertainty.
 - script_path: reproductive_turnover_comparison_maliau_2.R
   title: reproductive_turnover_comparison_maliau_2
   description: |
@@ -90,7 +105,9 @@ scripts:
     description: Variable-specific observed measurement periods.
   - name: reproductive_turnover_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
-    description: Standardised reproductive turnover by cell and PFT.
+    description: |
+      Standardised reproductive turnover by cell and PFT, including cell-total
+      mean and SD summaries used by this comparison.
   - name: reproductive_turnover_mapping_maliau_2.yml
     path: analysis/plant/output_data/validation/variable_mapping
     description: Observed and cell-total predicted variable mapping.
@@ -103,19 +120,25 @@ scripts:
       statuses.
   package_dependencies: yaml
   usage_notes: |
-    Run from this script's directory. The mapping uses the cell-total mean
-    and SD; PFT-specific predictions are not compared individually.
-    Observed values are per plot and period-averaged; predictions are pooled
-    across unique cells and timesteps in the selected period. Both datasets
-    use Mg C ha-1 year-1. Predicted SD describes pooled cell-timestep
-    variability, not prediction uncertainty. The output column
-    predicted_spatial_sd retains the existing comparison-table convention.
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R, then
+    master_predicted_outputs_processing.R; predicted processing uses the
+    observed metadata to select the reproductive measurement period. The
+    predicted workflow requires the repository .venv with Pint available to
+    reticulate. The mapping uses the cell-total mean and SD; PFT-specific
+    predictions are not compared individually. Observed values are per plot
+    and period-averaged; predictions are pooled across unique cells and
+    timesteps in the selected period. Both datasets use Mg C ha-1 year-1.
+    Predicted SD describes pooled cell-timestep variability, not prediction
+    uncertainty. The output column predicted_spatial_sd retains the existing
+    comparison-table convention.
 - script_path: symbiote_allocation_comparison_maliau_2.R
   title: symbiote_allocation_comparison_maliau_2
   description: |
-    Compares the cell-level Virtual Ecosystem symbiote allocation prediction
-    with the observed allocation derived from total NPP with and without
-    mycorrhiza for Maliau scenario 2.
+    Compares plot-level symbiote allocation derived from observed total NPP
+    with and without mycorrhiza against the regional Maliau 2 Virtual
+    Ecosystem estimate. The prediction is the cell-total mean pooled across
+    cells and timesteps, not an individual cell or PFT value.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -138,16 +161,23 @@ scripts:
     description: |
       One row per observed plot and mapped variable, including observed SE,
       pooled cell-total model SD, spatial/temporal extents, and aggregation
-      statuses. Observed SE is NA because it is unavailable for the derived
-      allocation value.
+      statuses. The same pooled prediction is repeated for each plot.
+      Observed SE is NA because component covariance is unavailable for the
+      derived allocation value.
   package_dependencies: yaml
   usage_notes: |
-    Run from this script's directory. Observed allocation is calculated as
-    TotalNPP_WithMycorrhiza minus TotalNPP_WithoutMycorrhiza. Observed values
-    are per plot and period-averaged; predictions are pooled across unique
-    cells and timesteps in the selected period. Both use Mg C ha-1 year-1.
-    Predicted SD describes pooled cell-timestep variability, not prediction
-    uncertainty. The observed SE is unavailable and recorded as NA.
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R, then
+    master_predicted_outputs_processing.R; predicted processing uses observed
+    metadata to select the comparison period. The predicted workflow requires
+    the repository .venv with Pint available to reticulate. Observed
+    allocation is calculated as TotalNPP_WithMycorrhiza minus
+    TotalNPP_WithoutMycorrhiza. Observed values are per plot and
+    period-averaged; the same prediction is pooled across unique cells and
+    timesteps in the selected period and repeated for each plot. Both use
+    Mg C ha-1 year-1. Predicted SD describes pooled cell-timestep variability,
+    not prediction uncertainty. The observed SE is unavailable because
+    component covariance is unknown and is recorded as NA.
 - script_path: respiration_and_turnover_comparison_maliau_2.R
   title: respiration_and_turnover_comparison_maliau_2
   description: |
@@ -178,19 +208,25 @@ scripts:
       pooled model SD, spatial/temporal extents, and aggregation statuses.
   package_dependencies: yaml
   usage_notes: |
-    Run from this script's directory. Variables are defined in the mapping
-    YAML. Observed values are per plot and period-averaged; predictions are
-    pooled across cells and timesteps in each variable's selected period.
-    Both datasets use Mg C ha-1 year-1. Predicted SD describes pooled
-    cell-timestep variability, not prediction uncertainty. The output column
-    predicted_spatial_sd retains the existing comparison-table convention.
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R, then
+    master_predicted_outputs_processing.R; predicted processing uses observed
+    metadata to select each variable's measurement period. The predicted
+    workflow requires the repository .venv with Pint available to reticulate.
+    Variables are defined in the mapping YAML. Observed values are per plot
+    and period-averaged; predictions are pooled across cells and timesteps in
+    each variable's selected period. Both datasets use Mg C ha-1 year-1.
+    Predicted SD describes pooled cell-timestep variability, not prediction
+    uncertainty. The output column predicted_spatial_sd retains the existing
+    comparison-table convention.
 - script_path: tree_standing_carbon_mass_comparison_maliau_2.R
   title: tree_standing_carbon_mass_comparison_maliau_2
   description: |
-    Compares observed plot-level tree standing carbon mass with Virtual
-    Ecosystem cell-level stem, foliage and fine-root carbon mass for Maliau-2. Each
-    comparison row represents one observed plot, one overlapping VE cell,
-    and one census date (2011, 2014, 2015, 2017, or 2019).
+    Compares observed plot-level tree standing carbon mass for the 2011 cohort
+    with Virtual Ecosystem cell-level stem, foliage and fine-root carbon mass
+    for the same initial cohort in Maliau-2. Each comparison row represents
+    one observed plot, one overlapping VE cell, and one census date (2011,
+    2014, 2015, 2017, or 2019).
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -203,8 +239,9 @@ scripts:
   - name: tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      VE cell-time total and per-PFT standing carbon mass. Repeated total
-      values are reduced to one cell-time row for comparison.
+      VE cell-time total and per-PFT standing carbon mass for the initial
+      cohort. Repeated total values are reduced to one cell-time row for
+      comparison.
   - name: tree_standing_carbon_mass_mapping_maliau_2.yml
     path: analysis/plant/output_data/validation/variable_mapping
     description: Observed-to-predicted variable and date mappings.
@@ -218,7 +255,8 @@ scripts:
       Row-level observed and predicted stem, foliage and fine-root carbon mass
       comparisons for each plot-cell-census-date combination across the
       2011, 2014, 2015, 2017, and 2019 censuses, including spatial and
-      temporal aggregation status.
+      temporal aggregation status and observed SEs. Predicted uncertainty is
+      not available in the mapped output.
   - name: maliau_2_cells_and_observed_plots.png
     path: data/derived/plant/output_data/validation/comparisons/comparisons_figures_maliau_2
     description: VE cell IDs and observed plot footprints and centroids.
@@ -243,12 +281,18 @@ scripts:
   - toml
   - yaml
   usage_notes: |
-    Observed plot values are repeated for every VE cell intersecting the plot
-    footprint. These repeated comparison rows are not independent observations.
-    Aggregation status is exact when rows retain one plot/cell and census/
-    timestep unit; exact does not necessarily mean exact equal coordinates or dates.
-    Observed fine-root standard errors reflect only coarse-to-fine root ratio
-    uncertainty, not uncertainty in the underlying allometric prediction.
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R, then
+    master_predicted_outputs_processing.R; predicted processing uses observed
+    plot data for plot-cell overlays. Observed plot values are repeated for
+    every VE cell intersecting the plot footprint, so repeated comparison
+    rows are not independent observations. Each census date is matched to the
+    model timestep where timestep_start_date < census_date <= timestep_end_date;
+    exact aggregation does not imply identical coordinates or dates. The
+    comparison covers the 2011-recorded initial cohort, not recruits. Predicted
+    uncertainty is not available in the mapped output. Observed fine-root
+    standard errors reflect only coarse-to-fine root ratio uncertainty, not
+    uncertainty in the underlying allometric prediction.
 - script_path: total_tree_standing_carbon_mass_comparison_maliau_2.R
   title: total_tree_standing_carbon_mass_comparison_maliau_2
   description: |
@@ -281,19 +325,25 @@ scripts:
     description: |
       Observed and predicted total stem, foliage and fine-root carbon mass
       comparisons for the 2014 census, with spatial and temporal aggregation
-      status.
+      status and observed SEs. Predicted uncertainty is unavailable in the
+      mapped output.
   package_dependencies:
   - data.table
   - sf
   - toml
   - yaml
   usage_notes: |
-    Observed plot values are repeated for every VE cell intersecting the plot
-    footprint. These repeated comparison rows are not independent observations.
-    The comparison uses the 2014 total tree population, including recruits,
-    and matches each plot census date to its containing model timestep.
-    Observed fine-root SEs reflect coarse-to-fine root ratio uncertainty only,
-    not uncertainty in the underlying allometric prediction.
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R, then
+    master_predicted_outputs_processing.R; predicted processing uses the
+    observed plot data for plot-cell overlays. Observed plot values are
+    repeated for every VE cell intersecting the plot footprint, so repeated
+    comparison rows are not independent observations. The comparison uses the
+    2014 total tree population, including recruits, and matches each plot
+    census date to its containing model timestep. Observed fine-root SEs
+    reflect coarse-to-fine root ratio uncertainty only, not uncertainty in the
+    underlying allometric prediction. The predicted mapping has no uncertainty
+    field.
 - script_path: dbh_growth_comparison_maliau_2.R
   title: dbh_growth_comparison_maliau_2
   description: |
@@ -334,10 +384,13 @@ scripts:
   - toml
   - yaml
   usage_notes: |
-    Run the predicted processing script first to generate current growth
-    statistics. Observed and predicted values are linked by PlotID; census
-    matching is performed in the predicted processing script. The predicted
-    file links each cell to one plot, so unmatched observed plots are dropped.
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R, then
+    master_predicted_outputs_processing.R; the predicted processing workflow
+    uses observed metadata. Observed and predicted values are linked by
+    PlotID; census matching is performed in the predicted processing script.
+    The predicted file links each cell to one plot, so unmatched observed
+    plots are dropped.
     Growth SDs describe variation between trees, not uncertainty in the mean.
     Basal area comparisons use the predicted date specified in the mapping.
     Spatial aggregation is exact for both variables. Temporal aggregation is
@@ -388,10 +441,13 @@ scripts:
   - toml
   - yaml
   usage_notes: |
-    Run the predicted processing script first so that mortality_maliau_2.csv
-    contains timestep_start_date and period values filled only within each
-    census period. Observed and predicted values are linked by PlotID; the
-    census periods are matched in the predicted processing, not by date here.
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R to generate mortality_maliau.csv, then
+    master_predicted_outputs_processing.R; predicted processing uses the
+    observed mortality data to match plots and define census periods. The
+    predicted output must include timestep_start_date and period values filled
+    only within each census period. Observed and predicted values are linked
+    by PlotID; periods are matched in predicted processing, not by date here.
     The census period and observed census date columns are derived from the
     mapped variable names. The predicted file links each cell to a single
     plot, so an observed plot without a predicted match is dropped.
@@ -435,18 +491,22 @@ scripts:
     description: |
       Row-level observed and predicted count comparisons for each
       plot-cell-year combination, including the predicted timestep span and
-      spatial and temporal aggregation status.
+      timestep SD, spatial and temporal aggregation status, and an empty
+      observed SE field because no observed uncertainty is available.
   package_dependencies:
   - data.table
   - sf
   - toml
   - yaml
   usage_notes: |
-    Run the observed and predicted processing scripts first. Observed and
-    predicted values are linked by PlotID; the census years are matched in the
-    predicted processing, not by date here. The census year is derived from
-    the mapped variable names. The predicted file links each cell to a single
-    plot, so an observed plot without a predicted match is dropped.
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R, then
+    master_predicted_outputs_processing.R; predicted processing uses the
+    observed recruitment data to match plots. Observed and predicted values
+    are linked by PlotID; census years are matched in predicted processing,
+    not by date here. The census year is derived from the mapped variable
+    names. The predicted file links each cell to a single plot, so an observed
+    plot without a predicted match is dropped.
     The observed file has no census dates, so the observed date columns are
     kept but empty and the observed temporal extent is the census year.
     The observed value is a single census count, whereas the predicted value
@@ -459,11 +519,12 @@ scripts:
 - script_path: leaf_area_index_comparison_maliau_2.R
   title: leaf_area_index_comparison_maliau_2
   description: |
-    Compares the observed leaf area index for primary forest with Virtual
-    Ecosystem tree canopy leaf area index for Maliau-2. The observed value is
-    a mean across plots, so it is compared with one predicted mean pooled
-    across the cells that overlap an observed plot and across the 2012-2013
-    timesteps. The output has one comparison row per mapped variable.
+    Compares the primary-forest LAI summary reported by Pfeifer et al. (2016)
+    with Virtual Ecosystem tree-canopy LAI for Maliau-2. The same observed
+    summary is repeated in the source file for each selected plot and is
+    compared with one predicted mean pooled across cells overlapping observed
+    plots and across the assumed 2012-2013 period. The output has one row per
+    mapped variable.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -492,18 +553,21 @@ scripts:
     path: data/derived/plant/output_data/validation/comparisons
     description: |
       One row per mapped variable with the observed and the pooled predicted
-      leaf area index, including the plots and cells that were pooled, the
-      predicted timestep span and spatial and temporal aggregation status.
+      leaf area index and their standard deviations, including the plots and
+      cells that were pooled, predicted timestep span, units, and spatial and
+      temporal aggregation status.
   package_dependencies:
   - data.table
   - sf
   - toml
   - yaml
   usage_notes: |
-    Run the observed and predicted processing scripts first. The cells are
-    selected and the mean and SD are pooled in the predicted processing, not
-    here; this script only reads the single pooled value. The period is
-    derived from the mapped predicted variable name.
+    Run from this script's directory because paths are relative. First run
+    master_observed_data_processing.R, then
+    master_predicted_outputs_processing.R; predicted processing requires the
+    observed LAI data. The cells are selected and the mean and SD are pooled
+    in predicted processing, not here; this script reads the single pooled
+    value. The period is derived from the mapped predicted variable name.
     The observed value is a single primary forest summary repeated for every
     plot, so it is read once and the observed spatial aggregation is pooled.
     The observed file has no measurement dates, so the observed date columns
