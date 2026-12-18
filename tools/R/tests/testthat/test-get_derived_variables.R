@@ -394,3 +394,29 @@ test_that("build_fg_density_arrays warns about steps outside the simulation", {
   )
   expect_equal(sum(result[[1]]), 1)
 })
+
+test_that("cell_density_to_xy_array places cells on the x/y grid", {
+  # 2 x 2 grid with VE ordering: x increases fastest, y decreases by row
+  x <- c(`0` = 100, `1` = 200, `2` = 100, `3` = 200)
+  y <- c(`0` = 400, `1` = 400, `2` = 300, `3` = 300)
+  cell_array <- array(
+    c(1, 2, 3, 4, 10, 20, 30, 40),
+    dim = c(2L, 4L),
+    dimnames = list(time_index = c("0", "1"), cell_id = c("0", "1", "2", "3"))
+  )
+
+  result <- cell_density_to_xy_array(
+    list(cell_density_termites_L5 = cell_array),
+    x = x,
+    y = y
+  )
+
+  expect_named(dimnames(result), c("x", "y", "time_index", "FG"))
+  expect_equal(dimnames(result)$FG, "termites")
+  expect_equal(dimnames(result)$y, c("300", "400"))
+  # cell 1 is at x = 200, y = 400
+  expect_equal(result["200", "400", "0", "termites"], cell_array["0", "1"])
+  # cell 2 is at x = 100, y = 300
+  expect_equal(result["100", "300", "1", "termites"], cell_array["1", "2"])
+  expect_equal(sum(result), sum(cell_array))
+})

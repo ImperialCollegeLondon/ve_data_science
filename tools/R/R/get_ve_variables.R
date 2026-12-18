@@ -445,6 +445,65 @@ build_fg_density_arrays <- function(
   density_arrays
 }
 
+#' Arrange per-cell FG density arrays on the x/y grid
+#'
+#' Reshapes the `cell_density_<FG>_L<level>` arrays from
+#' [get_fg_population_density()] into one array indexed by grid position, for
+#' maps and export. The validation join keeps using the `cell_id` form.
+#'
+#' @param cell_density_arrays Named list of `time_index` by `cell_id` arrays.
+#' @param x,y Numeric cell-centre coordinates (UTM, from the VE `x` and `y`
+#'   variables), named by `cell_id`.
+#'
+#' @returns Array with dimensions `x`, `y`, `time_index`, and `FG`, holding
+#'   population density. `x` and `y` are in increasing order. `FG` is the name
+#'   without the `cell_density_` prefix and `_L<level>` suffix.
+#'
+#' @export
+
+cell_density_to_xy_array <- function(cell_density_arrays, x, y) {
+  x_values <- sort(unique(x))
+  y_values <- sort(unique(y))
+  fg_names <- sub(
+    "_L[0-9]+$",
+    "",
+    sub("^cell_density_", "", names(cell_density_arrays))
+  )
+
+  first_array <- cell_density_arrays[[1]]
+  time_index <- dimnames(first_array)$time_index
+  cell_id <- dimnames(first_array)$cell_id
+  n_time <- length(time_index)
+  n_cell <- length(cell_id)
+  x_position <- match(x[cell_id], x_values)
+  y_position <- match(y[cell_id], y_values)
+
+  xy_array <- array(
+    NA_real_,
+    dim = c(length(x_values), length(y_values), n_time, length(fg_names)),
+    dimnames = list(
+      x = as.character(x_values),
+      y = as.character(y_values),
+      time_index = time_index,
+      FG = fg_names
+    )
+  )
+  # An array's values run time-fastest, then cell, matching these index vectors
+  for (fg in seq_along(cell_density_arrays)) {
+    xy_array[cbind(
+      rep(x_position, each = n_time),
+      rep(y_position, each = n_time),
+      rep(seq_len(n_time), times = n_cell),
+      fg
+    )] <- as.vector(aperm(
+      cell_density_arrays[[fg]],
+      c("time_index", "cell_id")
+    ))
+  }
+
+  xy_array
+}
+
 #' Compute total soil carbon per volume
 #'
 #' Sum carbon pools from soil variable arrays.
