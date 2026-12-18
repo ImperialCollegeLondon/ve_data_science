@@ -1,14 +1,17 @@
 #| ---
-#| title: Tests for join_ve_outputs interval-based matching
+#| title: Tests for joining Virtual Ecosystem outputs to observations
 #|
 #| description: |
-#|     Unit tests for temporal matching in join_ve_outputs_per_row().
-#|     Verifies that observations are matched to nearest VE timestamps
-#|     at both interval boundaries, then aggregated over the matched window.
+#|     Unit tests for temporal and spatial matching in
+#|     join_ve_outputs_per_row(). Verifies that observations are matched to VE
+#|     outputs by time and location, including per-cell animal density, and
+#|     that matched values are aggregated over the observation window.
 #|
-#| virtual_ecosystem_module: Soil
+#| virtual_ecosystem_module: All
 #|
-#| author: Posit Assistant
+#| author:
+#|   - Hao Ran Lai
+#|   - Nicholas Wei Cheng Tan
 #|
 #| status: final
 #|

@@ -1,16 +1,18 @@
 #| ---
-#| title: Tests for soil derived variables functions
+#| title: Tests for derived Virtual Ecosystem variables
 #|
 #| description: |
-#|     Unit tests for the get_derived_variables function and related
-#|     functions that calculate total soil carbon, nitrogen, and
-#|     phosphorus pools per volume, mass, and area bases. Tests verify
-#|     correct summing of constituent pools, unit conversions, and
-#|     stoichiometric calculations from microbial C to N and P pools.
+#|     Unit tests for get_derived_variables() and related functions. Tests
+#|     cover soil carbon, nitrogen, and phosphorus calculations and unit
+#|     conversions, stoichiometric calculations for microbial pools, and
+#|     animal functional-group density arrays by time step, cell ID, and
+#|     x-y grid position.
 #|
-#| virtual_ecosystem_module: Soil
+#| virtual_ecosystem_module: All
 #|
-#| author: Hao Ran Lai
+#| author:
+#|   - Hao Ran Lai
+#|   - Nicholas Wei Cheng Tan
 #|
 #| status: final
 #|
