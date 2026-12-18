@@ -58,8 +58,10 @@ jobs:
             libfftw3-dev \
             libfontconfig1-dev \
             libfreetype6-dev \
+            libfribidi-dev \
             libgdal-dev \
             libgeos-dev \
+            libharfbuzz-dev \
             libicu-dev \
             libnetcdf-dev \
             libnode-dev \
@@ -73,13 +75,43 @@ jobs:
             make \
             pandoc
 
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
       # --- R dependencies (renv lockfile + GitHub Actions cache) ---
       - name: Set up renv
         uses: r-lib/actions/setup-renv@v2
         with:
-          cache-version: 1
+          cache-version: 2
         env:
           RENV_INSTALL_TEST_LOAD: "FALSE"
+
+      - name: Install pizzarr with zarrs
+        run: |
+          if ! Rscript -e 'quit(status = !("zarrs" %in% pizzarr::pizzarr_compiled_features()))'; then
+            Rscript -e '
+              version <- renv::lockfile_read("renv.lock")$Packages$pizzarr$Version
+              # CRAN builds have no zarrs; renv restore skips matching versions.
+              utils::install.packages(
+                paste0(
+                  "https://zarr-developers.r-universe.dev/src/contrib/",
+                  "pizzarr_", version, ".tar.gz"
+                ),
+                repos = NULL, type = "source", dependencies = FALSE
+              )
+            '
+          fi
+          Rscript -e '
+            stopifnot(
+              as.character(packageVersion("pizzarr")) ==
+                renv::lockfile_read("renv.lock")$Packages$pizzarr$Version,
+              "zarrs" %in% pizzarr::pizzarr_compiled_features()
+            )
+          '
+
+      - name: Check renv status
+        run: renv::status()
+        shell: Rscript {0}
 
       # --- Tests ---
       - name: Run R tests

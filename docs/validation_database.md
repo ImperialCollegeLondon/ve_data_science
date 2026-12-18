@@ -32,7 +32,8 @@ temporal context.
 | Column | Meaning |
 | --- | --- |
 | `ID` | Stable observation ID generated from the source key. |
-| `latitude`, `longitude` | Observation location in decimal degrees (WGS84) when available. |
+| `latitude`, `longitude` | Observation location in decimal degrees (WGS84) when available. For a bounding box, this is its centre unless set explicitly. |
+| `latitude_min`, `latitude_max`, `longitude_min`, `longitude_max` | Observation bounding box in decimal degrees (WGS84). Point observations have zero width: each `_min` and `_max` equals the point. |
 | `location_type` | Location classification such as a point or plot-level location. |
 | `coordinate_source` | Where the coordinates came from: data columns, locations file, gazetteer fill, or missing. |
 | `time_start`, `time_end` | Observation time window in UTC, stored as a half-open interval `[time_start, time_end)`. |
@@ -47,6 +48,7 @@ temporal context.
 | `unit_canonical` | Unit after conversion to the canonical unit. |
 | `value_canonical` | Harmonised measurement value in the canonical unit. |
 | `dataset` | Source dataset identifier from the YAML schema. |
+| `value_VE_n` | Integer count of matched model values used for VE summaries; repeats count separately, not a count of field observations or distinct values. |
 
 ## Folder structure and path conventions
 
@@ -194,8 +196,10 @@ If names conflict, use `author_year_2`. Continue in that pattern.
 Use CSV files. If the published dataset uses another format, such as Excel or a
 zip archive, convert the required data sheet to CSV. If the raw dataset needs
 extra data wrangling, store the preprocessing script in
-`analysis/validation/<module>/`. Write the processed CSV to
-`derived/<module>/` beside the other validation inputs.
+`analysis/<module>/validation/pre_processing/`. Write the processed CSV to
+`data/derived/<module>/validation/datasets/<author>_<year>/`, for example
+`analysis/soil/validation/pre_processing/nottingham_2021.R` writes to
+`data/derived/soil/validation/datasets/nottingham_2021/`.
 
 !!! tip
     Keep any location or coordinate files that come with the source dataset.
@@ -370,9 +374,11 @@ non-logical values. Error messages name the source, the clause, and the problem.
 ### Assumptions and expectations
 
 - Datasets and location files are CSV. The code uses `readr::read_csv()`.
-- Known `var_canonical` names resolve against the latest VE
-  canonical-variable metadata in `data_variables.toml` from the `develop`
-  branch and, when supplied, the local derived-variable registry in
+- Known `var_canonical` names resolve against the canonical-variable metadata
+  in `data_variables.toml` shipped with the VE installed by
+  `uv sync --group dev` (the version locked in `uv.lock`, also used by
+  `analysis/soil/validation/ve_run.sh`) and, when supplied, the local
+  derived-variable registry in
   [data/derived/validation/derived_variables.toml](https://github.com/ImperialCollegeLondon/ve_data_science/blob/main/data/derived/validation/derived_variables.toml).
 - Source and canonical units are interpreted and converted with the `units`
   package. Use unit strings that the `units` package can read. Malformed or
@@ -403,7 +409,10 @@ only one of the following combination to use.
 1. **Blanket coordinates** (`same_for_all_rows`): Use this method when one
    location applies to the whole dataset. Set both
    `same_for_all_rows.latitude` and `same_for_all_rows.longitude` to scalar
-   values in WGS84 decimal degrees. Rows filled this way have
+   values in WGS84 decimal degrees. If the dataset only gives a study area,
+   set a bounding box instead with all four of `latitude_min`, `latitude_max`,
+   `longitude_min`, and `longitude_max`. The box centre becomes `latitude` and
+   `longitude` unless you also set them. Rows filled this way have
    `coordinate_source: same_for_all_rows`.
 
 2. **Data-column coordinates** (`latitude_column`, `longitude_column`): Use this
@@ -448,8 +457,14 @@ and `end_column` values, or from `same_for_all_rows.start` and
 settings control parsing. Supported precision values are `second`, `day`,
 `month`, and `year`. Times are stored in UTC as half-open intervals
 `[time_start, time_end)`. Source end values use the last inclusive precision
-unit. `same_for_all_rows.end: open` means that the end has no limit. The
-optional blanket `note` is stored in `time_note`.
+unit. The optional blanket `note` is stored in `time_note`.
+
+A blanket `start` requires an explicit `same_for_all_rows.end`. Use `end: open`
+for an intentionally unbounded interval; the stored `time_end` is then missing.
+Paired `start_column` and `end_column` values must both be present in every
+retained row. If either is missing, the build stops and reports the source ID
+and the affected row numbers after any `row_filter` is applied. For
+`date_column` observations, the builder still derives the end from `precision`.
 
 #### Example: Coordinates from data columns
 
@@ -473,6 +488,22 @@ coordinates:
 
 All rows receive this single coordinate pair. The location is constant across
 the dataset.
+
+#### Example: Blanket bounding box
+
+```yaml
+coordinates:
+  same_for_all_rows:
+    latitude_min: 4.70
+    latitude_max: 4.78
+    longitude_min: 116.90
+    longitude_max: 117.00
+```
+
+All rows receive this bounding box. Use it when a source names a study area
+but gives no point coordinates. `join_ve_outputs()` then aggregates over every
+VE cell that overlaps the box. Only rectangles are supported; polygons are not
+supported yet.
 
 #### Example: External locations file (default)
 
@@ -628,7 +659,9 @@ and writes one Parquet file per completed dataset entry to `db_path`.
 
 What the above code does:
 
-- Loads current canonical variable metadata from the VE `develop` branch.
+- Loads canonical variable metadata from the VE installed in the uv `dev`
+  group and reports its version. Update it with
+  `uv lock --upgrade-package virtual-ecosystem` then `uv sync --group dev`.
 - Combines it with local metadata for VE-originated canonical variables that
   use a derived computation path when that table is supplied.
 - Converts known variables between compatible units with `units`.
@@ -640,7 +673,10 @@ What the above code does:
 - Applies optional dataset-level `row_filter` clauses with AND semantics before
   attaching coordinates and temporal metadata.
 - Requires every schema record to retain a `proceed` screening decision.
-- Writes Parquet output to `db_path`.
+- Writes Parquet output to `db_path`. The whole dataset is staged and then
+  replaced, so removed or renamed datasets leave no stale partitions. The
+  builder refuses to replace a `db_path` that contains anything other than
+  `dataset=<name>/*.parquet` partitions.
 
 !!! note
     A `proceed` decision alone does not make a record build-ready. The builder
@@ -664,16 +700,31 @@ canonical variables that are computed from those outputs. It classifies each
 observation by spatial and temporal overlap with the scenario bounds. It adds
 the lower quantile `value_VE_q05`, median `value_VE_q50`, upper quantile
 `value_VE_q95`, mean `value_VE_mean`, and weighted median
-`value_VE_med_neg1`. The weighted median is intended for absolute percentage
-error scoring. It is `NA` when matched values are non-positive or their weights
-do not have a finite, nonzero total. A warning reports the number of affected
-matched rows.
+`value_VE_med_neg1`. It also adds integer `value_VE_n`, the count of matched
+model values used for those summaries; repeated values count separately. It is
+not a count of field observations, distinct values, or independent samples.
+This count can be positive when the weighted median is unavailable, and is zero
+when no values are available for the summaries. The weighted median is intended
+for absolute percentage error scoring. It is `NA` when matched values are
+non-positive or their weights do not have a finite, nonzero total. A warning
+reports the number of affected matched rows.
 
 The current implementation supports:
 
 - full spatial and temporal matching (`spatial_within_temporal_within`)
+- matching of bounding boxes that partly overlap the scenario
+  (`spatial_partial_temporal_within`), using only the overlapping cells
 - temporal-only matching for observations outside VE spatial bounds
   (`spatial_outside_temporal_within`)
+
+Spatial matching treats every observation as a bounding box. A point is a box
+of zero width, so it matches the cell that contains it. A larger box matches
+every VE cell that it overlaps. Databases built before bounding boxes existed
+are read as points.
+
+Observations with missing spatial coordinates are classified as
+`spatial_missing` and receive `NA` quantiles with a warning; they are not
+treated as observations outside the scenario.
 
 Other spatiotemporal classes return `NA` quantiles with a warning.
 
@@ -754,30 +805,33 @@ the `maliau_2` simulation period. It then profiles each unique combination of
 `longitude`, `latitude`, `time_start`, and `time_end`. With a full cache, 854
 observations need 616 extraction requests and take about 17 minutes.
 
-### Covariates and global bounds
+### Covariates and regional bounds
 
 Gower distance divides each covariate difference by the covariate range.
-`weigh_validation_database.R` uses fixed global bounds as this range. This keeps
-distances comparable across validation databases.
+The weighting helpers in `tools/R/R/validation_weight.R` use the fixed
+`regional_validation_profile_bounds` as this range. Profile values outside
+these bounds are clamped to the nearest bound, with a message naming the
+affected covariates.
 
 <!-- markdownlint-disable MD013 -->
 
-| Covariate | Unit | Global bounds | Basis |
-| --- | --- | --- | --- |
-| `elevation_mean` | m | -512 to 8768 | NASADEM minimum and maximum |
-| `humanfootprint_mean` | index | 0 to 50 | Index range (Mu et al. 2022) |
-| `worldclim_prec_mean` | mm month⁻¹ | 0 to 3500 | 2010–2020 global maximum 3339, rounded up |
-| `soc_0_5cm_mean_mean` | g kg⁻¹ | 0 to 500 | SoilGrids ~4 km global maximum 466, rounded up |
+| Covariate | Unit | Regional bounds |
+| --- | --- | --- |
+| `elevation_mean` | m | 0 to 1500 |
+| `humanfootprint_mean` | index | 0 to 30 |
+| `worldclim_prec_mean` | mm month⁻¹ | 50 to 560 |
+| `soc_0_5cm_mean_mean` | g kg⁻¹ | 50 to 200 |
 
 <!-- markdownlint-enable MD013 -->
 
-All covariates have equal weight in `covariate_weights`. Change these values to
-give more weight to a covariate or group of covariates.
+All covariates have equal weight in `validation_covariate_weights`. Change
+these values to give more weight to a covariate or group of covariates.
 
-!!! note
-    Maliau and the validation sites cover a small part of each global range.
-    Global bounds therefore give small distances and high weights. The choice of
-    `global_profile_bounds` is still open for discussion (issue #816).
+!!! warning
+    This weighting method is experimental. Weights are not applied to reported
+    scores until grouping, combination and low-total-weight rules are agreed
+    (see `reports/validation_weights_safe.md`, #816 and #883). The choice of
+    bounds is also still open for discussion (#816).
 
 ### Calculate the weights
 
@@ -798,20 +852,23 @@ weight         = 1                    if inside_grid
 
 Here, `x_k` and `y_k` are the values of covariate `k` for the validation profile
 and the grid cell. `w_k` is the covariate weight and `range_k` is the width of
-the global bounds.
+the regional bounds.
 
 ### Checks
 
 The script stops with an error when:
 
-- a profile value falls outside `global_profile_bounds`
+- the bounds are not finite lower < upper pairs or do not match the covariate
+  weights
 - a Maliau grid cell has a mean distance to the grid outside `[0, 1]`
 - a weight is missing or outside `[0, 1]`
-- a row in `database_combined` has no weight
 
-The last check catches observations outside the simulation window.
-`profile_validation_database.R` does not profile them, so they cannot get a
-weight. Remove or profile these rows before you run the script again.
+Rows in `database_combined` whose observation window is not fully inside the
+simulation window are kept, not dropped. `profile_validation_database.R`
+prints per-dataset counts of `inside`, `partial`, `outside` and `missing`
+windows and profiles only `inside` rows. The weighting script then warns,
+lists unweighted rows per dataset and writes them with `weighted = FALSE` and
+`weight = NA`. Exclude these rows before scoring.
 
 ### Outputs
 

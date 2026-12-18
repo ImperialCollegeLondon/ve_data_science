@@ -103,7 +103,11 @@ test_that("list_build_sources ignores screening-only records", {
   write_builder_test_record(screening_only, sources_dir)
   write_builder_test_record(complete, sources_dir)
 
-  result <- list_build_sources(sources_dir)
+  expect_message(
+    result <- list_build_sources(sources_dir),
+    screening_only$record_id,
+    fixed = TRUE
+  )
 
   expect_named(result, complete$datasets[[1]]$source_id)
 })
@@ -638,4 +642,23 @@ test_that("harmonisation retains unknown canonical mappings", {
   expect_identical(result$unit_original, c("m", "m"))
   expect_identical(result$unit_canonical, c(NA_character_, NA_character_))
   expect_identical(result$value_canonical, c(NA_real_, NA_real_))
+})
+
+
+test_that("write_partitioned_dataset drops stale partitions safely", {
+  path <- file.path(withr::local_tempdir(), "database")
+
+  write_partitioned_dataset(data.frame(dataset = c("a", "b"), x = 1:2), path)
+  write_partitioned_dataset(data.frame(dataset = "a", x = 3L), path)
+
+  expect_equal(list.files(path), "dataset=a")
+  expect_false(dir.exists(paste0(path, ".staging")))
+  expect_equal(arrow::open_dataset(path) |> dplyr::collect() |> nrow(), 1L)
+
+  writeLines("keep", file.path(path, "notes.txt"))
+  expect_error(
+    write_partitioned_dataset(data.frame(dataset = "a", x = 4L), path),
+    "non-partition"
+  )
+  expect_true(file.exists(file.path(path, "notes.txt")))
 })

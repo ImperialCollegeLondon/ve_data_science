@@ -50,6 +50,14 @@
 #|       to every row, written as parquet partitioned by dataset.
 #|
 #| source_files:
+#|   - name: validation_weight.R
+#|     path: tools/R/R/
+#|     description: |
+#|       Prototype weighting helpers and regional covariate bounds.
+#|   - name: valdb_build.R
+#|     path: tools/R/R/
+#|     description: |
+#|       Provides write_partitioned_dataset() to replace the weighted database.
 #|
 #| package_dependencies:
 #|   - arrow
@@ -72,6 +80,7 @@ library(sf)
 library(arrow)
 
 source("tools/R/R/validation_weight.R")
+source("tools/R/R/valdb_build.R")
 
 
 # Input and output paths ----------------------------------------------------
@@ -199,23 +208,22 @@ validation_database_weighted <-
     unmatched = "error"
   )
 
-# `unmatched = "error"` only checks the weights table. Database rows outside
-# the simulation window are not profiled, so the left join leaves them NA.
-unweighted_rows <- filter(validation_database_weighted, is.na(weight))
+# Database rows outside the simulation window are not profiled, so the left
+# join leaves them NA. They are kept and flagged, not dropped (#883).
+validation_database_weighted <- validation_database_weighted |>
+  mutate(weighted = !is.na(weight))
+
+unweighted_rows <- filter(validation_database_weighted, !weighted)
 if (nrow(unweighted_rows) > 0) {
-  cli::cli_abort(c(
+  cli::cli_warn(c(
     "{nrow(unweighted_rows)} database row{?s} {?has/have} no weight.",
     "i" = paste(
       "{.file profile_validation_database.R} profiles only observations",
-      "inside the {.val {scenario}} simulation window."
+      "fully inside the {.val {scenario}} simulation window."
     ),
-    "i" = "Affected dataset{?s}: {.val {unique(unweighted_rows$dataset)}}.",
-    "x" = "Remove or profile these rows before writing the weighted database."
+    "i" = "Kept with {.code weighted = FALSE}; exclude them before scoring."
   ))
+  print(count(unweighted_rows, dataset, name = "n_unweighted"), n = Inf)
 }
 
-# Clear old partitions so removed or renamed datasets do not persist
-unlink(weighted_database_path, recursive = TRUE)
-validation_database_weighted |>
-  group_by(dataset) |>
-  write_dataset(weighted_database_path, format = "parquet")
+write_partitioned_dataset(validation_database_weighted, weighted_database_path)
