@@ -223,5 +223,5 @@ function = "get_fg_population_density"
 [[variable]]
 name = "density_detritivorous_soil_termites_L3"
 description = "Adult termite density per centimeter squared"
-unit = "cm^-2"
+unit = "{count} cm^-2"
 function = "get_fg_population_density"
