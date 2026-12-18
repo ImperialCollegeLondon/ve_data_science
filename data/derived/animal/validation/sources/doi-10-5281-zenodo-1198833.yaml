@@ -32,7 +32,7 @@ datasets:
   variables:
     density_cm2:
       var_canonical: density_detritivorous_soil_termites_L3 # confirm corresponding input FG
-      unit: cm-2
+      unit: "{count} cm^-2"
       description: Adult termite density per centimeter squared
   dedup_key:
   - location
