@@ -1,6 +1,6 @@
 schema_version: 1
-record_id: doi-10-5281-zenodo-5562259
-doi: 10.5281/zenodo.5562259
+record_id: doi-10-5281-zenodo-5562250
+doi: 10.5281/zenodo.5562250
 screening:
   decision: proceed
   reason: relevant_validation_data
@@ -21,7 +21,7 @@ metadata:
   year: 2021
   journal: ~
   publisher: Zenodo
-  url: https://zenodo.org/record/5562259
+  url: https://zenodo.org/record/5562250
   keywords:
   - invertebrates
   - deadwood

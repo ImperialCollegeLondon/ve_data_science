@@ -4,7 +4,7 @@ title: Preprocess Maliau Quantitative Inventory Coleoptera density
 
 description: |
   Aggregate beetle counts from destructively sampled deadwood by plot and taxon,
-  and divide by an assumed 100 m by 1 m transect area.
+  and divide by an assumed 50 m by 1 m transect area.
 
 virtual_ecosystem_module: Animal
 status: in progress
@@ -30,10 +30,13 @@ usage_notes: |
   The workbook describes the taxon columns as numbers of taxa, but they are
   interpreted here as individual counts per taxon, as specified for this
   analysis. Confirm this interpretation against the source documentation.
-  Deadwood items crossing each transect were destructively sampled; a 1 m
-  transect width is assumed, not measured. The result is not necessarily an
-  unbiased estimate of total ground density. Survey dates are dataset-wide;
-  coordinates are plot centres. Functional-group assignments are deferred.
+  The workbook describes a 100 m transect through each plot. We instead assume
+  50 m was sampled: most distances are within 0-50 m, and SAFE_Plot_1
+  observations occur between 60 and 93.4 m. This interpretation is unverified.
+  Deadwood items crossing each transect were destructively sampled; a 1 m width
+  is assumed, not measured. The result is not necessarily an unbiased estimate
+  of total ground density. Survey dates are dataset-wide; coordinates are plot
+  centres. Functional-group assignments are deferred.
 ---
 """  # noqa: D205, D212, D400, D415
 
@@ -51,12 +54,13 @@ INPUT_FILE = (
     / "NHM_Quantitative_Inventory.xlsx"
 )
 OUTPUT_DIR = REPO_ROOT / "data/derived/animal/maliau_quantitative_inventory_2021"
-TRANSECT_LENGTH_M = 100
+TRANSECT_LENGTH_M = 50
 ASSUMED_WIDTH_M = 1
 TRANSECT_AREA_M2 = TRANSECT_LENGTH_M * ASSUMED_WIDTH_M
 
 
 workbook = openpyxl.load_workbook(INPUT_FILE, read_only=True, data_only=True)
+# extract start and end date from the Summary sheet
 summary = {
     row[0]: row[1]
     for row in workbook["Summary"].iter_rows(values_only=True)
