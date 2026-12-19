@@ -39,26 +39,7 @@ usage_notes: |
   is assumed, not measured. The result is not necessarily an unbiased estimate
   of total ground density. Survey dates are dataset-wide; coordinates are plot
   centres. Ground habitat for all recorded taxa was assigned by Nick.
-  Diets and functional-group assignments are:
-    - Carabinae: invertebrate prey (trait matrix), carnivorous ground.
-    - Cerylonidae: fungi (trait matrix), fungivorous ground.
-    - Corylophidae: fungi (assigned by Nick), fungivorous ground.
-    - Scolytinae: fruit (trait matrix), herbivorous ground (assigned by Nick).
-    - Elateridae: roots (trait matrix), herbivorous ground (assigned by Nick).
-    - Endomychidae: deadwood (trait matrix), herbivorous ground (assigned by Nick).
-    - Georissidae: detritus (assigned by Nick), detritivorous ground litter fauna.
-    - Hydrophilidae: organic matter and omnivory (assigned by Nick),
-      detritivorous ground litter fauna (assigned by Nick). The trait matrix
-      marks this family aquatic and carnivorous.
-    - Limnichidae: foliage (trait matrix), herbivorous ground.
-    - Aleocharinae, Osoriinae, Oxytelinae, Pselaphinae, Scydmaeninae:
-      carnivory and fungi (trait matrix), omnivorous ground (assigned by Nick).
-    - Tenebrionidae and Leiochrini: fungi (trait matrix), fungivorous ground.
-  The diet trait source is the user-provided
-  TraitMatrix_SAFE_Functional_Groups_template.csv. The provisional
-  omnivorous_ground_invertebrates group is not present in the supplied Level 3
-  model FG definitions. The assigned herbivorous ground group is defined there
-  as foliage-feeding, unlike fruit-, root-, or deadwood-feeding taxa.
+  Diet sources and FG assignments are documented beside the mapping below.
 ---
 """  # noqa: D205, D212, D400, D415
 
@@ -80,23 +61,45 @@ TRANSECT_LENGTH_M = 50
 ASSUMED_WIDTH_M = 1
 TRANSECT_AREA_M2 = TRANSECT_LENGTH_M * ASSUMED_WIDTH_M
 
+# Diet source: user-provided TraitMatrix_SAFE_Functional_Groups_template.csv.
+# All beetles are terrestrial invertebrates as they were found in deadwood.
+fg_to_taxa = {
+    "carnivorous_ground_invertebrates": [
+        "Carabinae",  # Invertebrate prey: trait matrix.
+    ],
+    "detritivorous_ground_litter_fauna": [
+        "Georissidae",  # Detritus: assigned by Nick.
+        # Organic matter and FG: assigned by Nick. Matrix says aquatic carnivore.
+        "Hydrophilidae",
+    ],
+    "fungivorous_ground_invertebrates": [
+        "Cerylonidae",  # Fungi: trait matrix.
+        "Corylophidae",  # Fungi: assigned by Nick.
+        "Tenebrionidae",  # Fungi: trait matrix.
+        "Leiochrini",  # Fungi: trait matrix.
+    ],
+    # FG26 is foliage-feeding in Level 3; other diets are assigned here by Nick.
+    "herbivorous_ground_invertebrates": [
+        "Limnichidae",  # Foliage: trait matrix.
+        "Scolytinae",  # Fruit: trait matrix; FG: assigned by Nick.
+        "Elateridae",  # Roots: trait matrix; FG: assigned by Nick.
+        "Endomychidae",  # Deadwood: trait matrix; FG: assigned by Nick.
+    ],
+    # Carnivory and fungi: trait matrix. This provisional FG is assigned by Nick
+    # and is not in the supplied Level 3 model FG definitions.
+    "omnivorous_ground_invertebrates": [
+        "Aleocharinae",
+        "Osoriinae",
+        "Oxytelinae",
+        "Pselaphinae",
+        "Scydmaeninae",
+    ],
+}
+mapped_taxa = [taxon for taxa_in_fg in fg_to_taxa.values() for taxon in taxa_in_fg]
+if len(mapped_taxa) != len(set(mapped_taxa)):
+    raise ValueError("Each taxon must map to exactly one functional group.")
 taxon_to_fg = {
-    "Carabinae": "carnivorous_ground_invertebrates",
-    "Cerylonidae": "fungivorous_ground_invertebrates",
-    "Corylophidae": "fungivorous_ground_invertebrates",
-    "Scolytinae": "herbivorous_ground_invertebrates",
-    "Elateridae": "herbivorous_ground_invertebrates",
-    "Endomychidae": "herbivorous_ground_invertebrates",
-    "Georissidae": "detritivorous_ground_litter_fauna",
-    "Hydrophilidae": "detritivorous_ground_litter_fauna",
-    "Limnichidae": "herbivorous_ground_invertebrates",
-    "Aleocharinae": "omnivorous_ground_invertebrates",
-    "Osoriinae": "omnivorous_ground_invertebrates",
-    "Oxytelinae": "omnivorous_ground_invertebrates",
-    "Pselaphinae": "omnivorous_ground_invertebrates",
-    "Scydmaeninae": "omnivorous_ground_invertebrates",
-    "Tenebrionidae": "fungivorous_ground_invertebrates",
-    "Leiochrini": "fungivorous_ground_invertebrates",
+    taxon: fg for fg, taxa_in_fg in fg_to_taxa.items() for taxon in taxa_in_fg
 }
 
 
