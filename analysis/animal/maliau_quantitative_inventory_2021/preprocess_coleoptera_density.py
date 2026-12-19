@@ -3,8 +3,8 @@
 title: Preprocess Maliau Quantitative Inventory Coleoptera density
 
 description: |
-  Aggregate beetle counts from destructively sampled deadwood by plot and taxon,
-  and divide by an assumed 50 m by 1 m transect area.
+  Aggregate beetle counts from destructively sampled deadwood by plot and
+  functional group, and divide by an assumed 50 m by 1 m transect area.
 
 virtual_ecosystem_module: Animal
 status: in progress
@@ -17,7 +17,9 @@ input_files:
 output_files:
   - name: coleoptera_density.csv
     path: data/derived/animal/maliau_quantitative_inventory_2021/
-    description: Plot and taxon abundance and approximate density per square metre.
+    description: |
+      One row per plot, with abundance and approximate density per square metre
+      for each functional group.
   - name: locations.csv
     path: data/derived/animal/maliau_quantitative_inventory_2021/
     description: Original plot-centre locations, with standardised column names.
@@ -36,7 +38,27 @@ usage_notes: |
   Deadwood items crossing each transect were destructively sampled; a 1 m width
   is assumed, not measured. The result is not necessarily an unbiased estimate
   of total ground density. Survey dates are dataset-wide; coordinates are plot
-  centres. Functional-group assignments are deferred.
+  centres. Ground habitat for all recorded taxa was assigned by Nick.
+  Diets and functional-group assignments are:
+    - Carabinae: invertebrate prey (trait matrix), carnivorous ground.
+    - Cerylonidae: fungi (trait matrix), fungivorous ground.
+    - Corylophidae: fungi (assigned by Nick), fungivorous ground.
+    - Scolytinae: fruit (trait matrix), herbivorous ground (assigned by Nick).
+    - Elateridae: roots (trait matrix), herbivorous ground (assigned by Nick).
+    - Endomychidae: deadwood (trait matrix), herbivorous ground (assigned by Nick).
+    - Georissidae: detritus (assigned by Nick), detritivorous ground litter fauna.
+    - Hydrophilidae: organic matter and omnivory (assigned by Nick),
+      detritivorous ground litter fauna (assigned by Nick). The trait matrix
+      marks this family aquatic and carnivorous.
+    - Limnichidae: foliage (trait matrix), herbivorous ground.
+    - Aleocharinae, Osoriinae, Oxytelinae, Pselaphinae, Scydmaeninae:
+      carnivory and fungi (trait matrix), omnivorous ground (assigned by Nick).
+    - Tenebrionidae and Leiochrini: fungi (trait matrix), fungivorous ground.
+  The diet trait source is the user-provided
+  TraitMatrix_SAFE_Functional_Groups_template.csv. The provisional
+  omnivorous_ground_invertebrates group is not present in the supplied Level 3
+  model FG definitions. The assigned herbivorous ground group is defined there
+  as foliage-feeding, unlike fruit-, root-, or deadwood-feeding taxa.
 ---
 """  # noqa: D205, D212, D400, D415
 
@@ -57,6 +79,25 @@ OUTPUT_DIR = REPO_ROOT / "data/derived/animal/maliau_quantitative_inventory_2021
 TRANSECT_LENGTH_M = 50
 ASSUMED_WIDTH_M = 1
 TRANSECT_AREA_M2 = TRANSECT_LENGTH_M * ASSUMED_WIDTH_M
+
+taxon_to_fg = {
+    "Carabinae": "carnivorous_ground_invertebrates",
+    "Cerylonidae": "fungivorous_ground_invertebrates",
+    "Corylophidae": "fungivorous_ground_invertebrates",
+    "Scolytinae": "herbivorous_ground_invertebrates",
+    "Elateridae": "herbivorous_ground_invertebrates",
+    "Endomychidae": "herbivorous_ground_invertebrates",
+    "Georissidae": "detritivorous_ground_litter_fauna",
+    "Hydrophilidae": "detritivorous_ground_litter_fauna",
+    "Limnichidae": "herbivorous_ground_invertebrates",
+    "Aleocharinae": "omnivorous_ground_invertebrates",
+    "Osoriinae": "omnivorous_ground_invertebrates",
+    "Oxytelinae": "omnivorous_ground_invertebrates",
+    "Pselaphinae": "omnivorous_ground_invertebrates",
+    "Scydmaeninae": "omnivorous_ground_invertebrates",
+    "Tenebrionidae": "fungivorous_ground_invertebrates",
+    "Leiochrini": "fungivorous_ground_invertebrates",
+}
 
 
 workbook = openpyxl.load_workbook(INPUT_FILE, read_only=True, data_only=True)
@@ -88,6 +129,12 @@ if (
     or len(set(taxa)) != len(taxa)
 ):
     raise ValueError("Coleoptera taxon column names must be non-empty and unique.")
+if set(taxa) != set(taxon_to_fg):
+    raise ValueError(
+        "Coleoptera taxa do not match the functional-group mapping: "
+        f"unmapped={sorted(set(taxa) - set(taxon_to_fg))}, "
+        f"absent={sorted(set(taxon_to_fg) - set(taxa))}."
+    )
 
 if not locations or locations[0] != (
     "Location name",
@@ -125,11 +172,12 @@ for row_number, row in enumerate(coleoptera[10:], start=11):
             raise ValueError(
                 f"Invalid count for {taxon} at Coleoptera row {row_number}."
             )
-        counts[plot, taxon] += value
+        counts[plot, taxon_to_fg[taxon]] += value
 
 if not deadwood_counts:
     raise ValueError("Coleoptera sheet contains no sampled deadwood items.")
 
+functional_groups = sorted(set(taxon_to_fg.values()))
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 with (OUTPUT_DIR / "coleoptera_density.csv").open(
     "w", newline="", encoding="utf-8"
@@ -139,8 +187,6 @@ with (OUTPUT_DIR / "coleoptera_density.csv").open(
         [
             "location",
             "site",
-            "taxon",
-            "abundance",
             "sampled_deadwood_items",
             "transect_length_m",
             "assumed_width_m",
@@ -149,26 +195,25 @@ with (OUTPUT_DIR / "coleoptera_density.csv").open(
             "survey_start",
             "survey_end",
         ]
+        + [f"abundance_{fg}" for fg in functional_groups]
+        + [f"density_m2_{fg}" for fg in functional_groups]
     )
     for plot in sorted(deadwood_counts):
         site = plot.split("_Plot_", 1)[0].lower()
-        for taxon in taxa:
-            abundance = counts[plot, taxon]
-            writer.writerow(
-                [
-                    plot,
-                    site,
-                    taxon,
-                    abundance,
-                    deadwood_counts[plot],
-                    TRANSECT_LENGTH_M,
-                    ASSUMED_WIDTH_M,
-                    TRANSECT_AREA_M2,
-                    abundance / TRANSECT_AREA_M2,
-                    start.date().isoformat(),
-                    end.date().isoformat(),
-                ]
-            )
+        writer.writerow(
+            [
+                plot,
+                site,
+                deadwood_counts[plot],
+                TRANSECT_LENGTH_M,
+                ASSUMED_WIDTH_M,
+                TRANSECT_AREA_M2,
+                start.date().isoformat(),
+                end.date().isoformat(),
+            ]
+            + [counts[plot, fg] for fg in functional_groups]
+            + [counts[plot, fg] / TRANSECT_AREA_M2 for fg in functional_groups]
+        )
 
 with (OUTPUT_DIR / "locations.csv").open(
     "w", newline="", encoding="utf-8"
