@@ -1,0 +1,70 @@
+schema_version: 1
+record_id: doi-10-5281-zenodo-5562259
+doi: 10.5281/zenodo.5562259
+screening:
+  decision: proceed
+  reason: relevant_validation_data
+  notes: Maliau quantitative inventory contains a coleoptera abundance survey in deadwood.
+    Survey was done in 100m transects in search of deadwoods which are destructively
+    sampled for beetles. One other datasheet that may be useful is the MajorClades_SP
+    soil pit survey, although only orders of insects are identified.
+  screened_at: '2026-12-19T08:49:27Z'
+metadata:
+  title: The Maliau Quantitative Inventory
+  authors:
+  - Carpenter, Daniel
+  - Calloway, Kerry
+  - Brown, Keiron
+  - Rahman, Homathevi
+  - Effendi, Bahktiar
+  - Eggleton, Paul
+  year: 2021
+  journal: ~
+  publisher: Zenodo
+  url: https://zenodo.org/record/5562259
+  keywords:
+  - invertebrates
+  - deadwood
+  provider: doi_content_search
+  retrieved_at: '2026-12-19T08:45:35Z'
+datasets:
+- source_id: author_year
+  data_file: data/primary/<module>/author_year/*.csv
+  data_file_original: ~
+  preprocess_script: ~
+  skip_rows: 0
+  variables:
+    var_original_1:
+      var_canonical: var_ve_1
+      unit: unit
+      description: ~
+  dedup_key:
+  - sample_id
+  - date
+  - site_id
+  coordinates:
+    from_file: ~
+    match_data_column: ~
+    match_location_column: ~
+    latitude_column: ~
+    longitude_column: ~
+    same_for_all_rows:
+      latitude: ~
+      longitude: ~
+      latitude_min: ~
+      latitude_max: ~
+      longitude_min: ~
+      longitude_max: ~
+  temporal:
+    date_column: ~
+    start_column: ~
+    end_column: ~
+    format: ~
+    timezone: ~
+    precision: ~
+    same_for_all_rows:
+      start: ~
+      end: ~
+      precision: ~
+      note: ~
+  row_filter: ~
