@@ -1,0 +1,180 @@
+"""
+---
+title: Preprocess Maliau Quantitative Inventory Coleoptera density
+
+description: |
+  Aggregate beetle counts from destructively sampled deadwood by plot and taxon,
+  and divide by an assumed 100 m by 1 m transect area.
+
+virtual_ecosystem_module: Animal
+status: in progress
+
+input_files:
+  - name: NHM_Quantitative_Inventory.xlsx
+    path: data/primary/animal/maliau_quantitative_inventory_2021/
+    description: Source workbook containing Coleoptera, Locations and Summary sheets.
+
+output_files:
+  - name: coleoptera_density.csv
+    path: data/derived/animal/maliau_quantitative_inventory_2021/
+    description: Plot and taxon abundance and approximate density per square metre.
+  - name: locations.csv
+    path: data/derived/animal/maliau_quantitative_inventory_2021/
+    description: Original plot-centre locations, with standardised column names.
+
+package_dependencies:
+  - openpyxl
+
+usage_notes: |
+  Run this script with Python from the repository root.
+  The workbook describes the taxon columns as numbers of taxa, but they are
+  interpreted here as individual counts per taxon, as specified for this
+  analysis. Confirm this interpretation against the source documentation.
+  Deadwood items crossing each transect were destructively sampled; a 1 m
+  transect width is assumed, not measured. The result is not necessarily an
+  unbiased estimate of total ground density. Survey dates are dataset-wide;
+  coordinates are plot centres. Functional-group assignments are deferred.
+---
+"""  # noqa: D205, D212, D400, D415
+
+import csv
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+import openpyxl
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+INPUT_FILE = (
+    REPO_ROOT
+    / "data/primary/animal/maliau_quantitative_inventory_2021"
+    / "NHM_Quantitative_Inventory.xlsx"
+)
+OUTPUT_DIR = REPO_ROOT / "data/derived/animal/maliau_quantitative_inventory_2021"
+TRANSECT_LENGTH_M = 100
+ASSUMED_WIDTH_M = 1
+TRANSECT_AREA_M2 = TRANSECT_LENGTH_M * ASSUMED_WIDTH_M
+
+
+workbook = openpyxl.load_workbook(INPUT_FILE, read_only=True, data_only=True)
+summary = {
+    row[0]: row[1]
+    for row in workbook["Summary"].iter_rows(values_only=True)
+    if row[0] in {"Start date", "End date"}
+}
+coleoptera = list(workbook["Coleoptera"].iter_rows(values_only=True))
+locations = list(workbook["Locations"].iter_rows(values_only=True))
+workbook.close()
+
+start = summary.get("Start date")
+end = summary.get("End date")
+if not isinstance(start, datetime) or not isinstance(end, datetime) or end < start:
+    raise ValueError("Summary must contain a valid survey start and end date.")
+
+if len(coleoptera) < 11 or coleoptera[9][1:4] != (
+    "Plot",
+    "TransectDistance",
+    "DeadwoodID",
+):
+    raise ValueError("Coleoptera sheet has unexpected column names or no data.")
+taxa = coleoptera[9][4:]
+if (
+    not taxa
+    or any(not isinstance(taxon, str) or not taxon.strip() for taxon in taxa)
+    or len(set(taxa)) != len(taxa)
+):
+    raise ValueError("Coleoptera taxon column names must be non-empty and unique.")
+
+if not locations or locations[0] != (
+    "Location name",
+    "New",
+    "Latitude",
+    "Longitude",
+    "Type",
+):
+    raise ValueError("Locations sheet has unexpected column names.")
+location_rows = [row for row in locations[1:] if row[0] is not None]
+location_names = [row[0] for row in location_rows]
+if len(set(location_names)) != len(location_names):
+    raise ValueError("Locations sheet contains duplicate plot names.")
+
+counts: Counter[tuple[str, str]] = Counter()
+deadwood_counts: Counter[str] = Counter()
+seen_items: set[str] = set()
+missing_distance = 0
+for row_number, row in enumerate(coleoptera[10:], start=11):
+    plot, distance, deadwood_id = row[1:4]
+    if not isinstance(plot, str) or not plot.strip() or plot not in location_names:
+        raise ValueError(f"Unknown or missing plot at Coleoptera row {row_number}.")
+    if "_Plot_" not in plot or not plot.split("_Plot_", 1)[0]:
+        raise ValueError(f"Cannot determine site for plot {plot!r}.")
+    if not isinstance(deadwood_id, str) or not deadwood_id.strip():
+        raise ValueError(f"Missing deadwood ID at Coleoptera row {row_number}.")
+    if deadwood_id in seen_items:
+        raise ValueError(f"Duplicate deadwood ID {deadwood_id!r}.")
+    seen_items.add(deadwood_id)
+    if distance is None or distance == "NA":
+        missing_distance += 1
+    deadwood_counts[plot] += 1
+    for taxon, value in zip(taxa, row[4:], strict=True):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(
+                f"Invalid count for {taxon} at Coleoptera row {row_number}."
+            )
+        counts[plot, taxon] += value
+
+if not deadwood_counts:
+    raise ValueError("Coleoptera sheet contains no sampled deadwood items.")
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+with (OUTPUT_DIR / "coleoptera_density.csv").open(
+    "w", newline="", encoding="utf-8"
+) as destination:
+    writer = csv.writer(destination)
+    writer.writerow(
+        [
+            "location",
+            "site",
+            "taxon",
+            "abundance",
+            "sampled_deadwood_items",
+            "transect_length_m",
+            "assumed_width_m",
+            "assumed_area_m2",
+            "density_m2",
+            "survey_start",
+            "survey_end",
+        ]
+    )
+    for plot in sorted(deadwood_counts):
+        site = plot.split("_Plot_", 1)[0].lower()
+        for taxon in taxa:
+            abundance = counts[plot, taxon]
+            writer.writerow(
+                [
+                    plot,
+                    site,
+                    taxon,
+                    abundance,
+                    deadwood_counts[plot],
+                    TRANSECT_LENGTH_M,
+                    ASSUMED_WIDTH_M,
+                    TRANSECT_AREA_M2,
+                    abundance / TRANSECT_AREA_M2,
+                    start.date().isoformat(),
+                    end.date().isoformat(),
+                ]
+            )
+
+with (OUTPUT_DIR / "locations.csv").open(
+    "w", newline="", encoding="utf-8"
+) as destination:
+    writer = csv.writer(destination)
+    writer.writerow(["location", "new", "latitude", "longitude", "type"])
+    writer.writerows(location_rows)
+
+print(
+    f"Processed {len(deadwood_counts)} plots and {len(seen_items)} deadwood "
+    f"items; included {missing_distance} item(s) with missing transect distance."
+)
+print(f"Wrote Coleoptera density and locations to {OUTPUT_DIR}")
