@@ -37,8 +37,7 @@ usage_notes: |
   observations occur between 60 and 93.4 m. This interpretation is unverified.
   TODO: check with Rob on transect distance and width
   Deadwood items crossing each transect were destructively sampled; a 1 m width
-  is assumed, not measured. The result is not necessarily an unbiased estimate
-  of total ground density. Survey dates are dataset-wide; coordinates are plot
+  is assumed, not measured. Survey dates are dataset-wide; coordinates are plot
   centres. Ground habitat for all recorded taxa was assigned by Nick.
   Diet sources and FG assignments are documented beside the mapping below.
 ---
@@ -66,7 +65,7 @@ TRANSECT_AREA_M2 = TRANSECT_LENGTH_M * ASSUMED_WIDTH_M
 # All beetles are terrestrial invertebrates as they were found in deadwood.
 fg_to_taxa = {
     "carnivorous_ground_invertebrates": [
-        "Carabinae",  # Invertebrate prey: trait matrix.
+        "Carabinae",  # Invertebrate prey: trait matrix csv.
     ],
     "detritivorous_ground_litter_fauna": [
         "Georissidae",  # Detritus: assigned by Nick.
@@ -79,14 +78,14 @@ fg_to_taxa = {
         "Tenebrionidae",  # Fungi: trait matrix.
         "Leiochrini",  # Fungi: trait matrix.
     ],
-    # FG26 is foliage-feeding in Level 3; other diets are assigned here by Nick.
+    # foliage-feeding in Level 3; other diets are assigned here by Nick.
     "herbivorous_ground_invertebrates": [
         "Limnichidae",  # Foliage: trait matrix.
-        "Scolytinae",  # Fruit: trait matrix; FG: assigned by Nick.
-        "Elateridae",  # Roots: trait matrix; FG: assigned by Nick.
-        "Endomychidae",  # Deadwood: trait matrix; FG: assigned by Nick.
+        "Scolytinae",  # Fruit: trait matrix;
+        "Elateridae",  # Roots: trait matrix;
+        "Endomychidae",  # Deadwood: trait matrix;
     ],
-    # Carnivory and fungi: trait matrix. This provisional FG is assigned by Nick
+    # Carnivory and fungi diet: trait matrix. This provisional FG is assigned by Nick
     # and is not in the supplied Level 3 model FG definitions.
     "omnivorous_ground_invertebrates": [
         "Aleocharinae",
