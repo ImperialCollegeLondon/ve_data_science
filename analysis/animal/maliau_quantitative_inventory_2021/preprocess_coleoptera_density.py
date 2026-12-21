@@ -7,7 +7,7 @@ description: |
   functional group, and divide by an assumed 50 m by 1 m transect area.
 
 virtual_ecosystem_module: Animal
-status: in progress
+status: final
 
 input_files:
   - name: NHM_Quantitative_Inventory.xlsx
@@ -35,6 +35,7 @@ usage_notes: |
   The workbook describes a 100 m transect through each plot. We instead assume
   50 m was sampled: most distances are within 0-50 m, and SAFE_Plot_1
   observations occur between 60 and 93.4 m. This interpretation is unverified.
+  TODO: check with Rob on transect distance and width
   Deadwood items crossing each transect were destructively sampled; a 1 m width
   is assumed, not measured. The result is not necessarily an unbiased estimate
   of total ground density. Survey dates are dataset-wide; coordinates are plot
@@ -194,7 +195,6 @@ with (OUTPUT_DIR / "coleoptera_density.csv").open(
             "transect_length_m",
             "assumed_width_m",
             "assumed_area_m2",
-            "density_m2",
             "survey_start",
             "survey_end",
         ]
