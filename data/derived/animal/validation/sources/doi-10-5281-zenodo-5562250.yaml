@@ -28,43 +28,45 @@ metadata:
   provider: doi_content_search
   retrieved_at: '2026-12-19T08:45:35Z'
 datasets:
-- source_id: author_year
-  data_file: data/primary/<module>/author_year/*.csv
-  data_file_original: ~
-  preprocess_script: ~
+- source_id: maliau_inventory_2021
+  data_file: data/derived/animal/maliau_quantitative_inventory_2021/coleoptera_density.csv
+  data_file_original: data/primary/animal/maliau_quantitative_inventory_2021/NHM_Quantitative_Inventory.xlsx
+  preprocess_script: analysis/animal/maliau_quantitative_inventory_2021/preprocess_coleoptera_density.py
   skip_rows: 0
   variables:
-    var_original_1:
-      var_canonical: var_ve_1
-      unit: unit
-      description: ~
+    density_m2_carnivorous_ground_invertebrates:
+      var_canonical: cell_density_carnivorous_ground_invertebrates_L3
+      unit: "{count} m^-2"
+      description: Approximate density of carnivorous ground invertebrates
+    density_m2_detritivorous_ground_litter_fauna:
+      var_canonical: cell_density_detritivorous_ground_litter_fauna_L3
+      unit: "{count} m^-2"
+      description: Approximate density of detritivorous ground litter fauna
+    density_m2_fungivorous_ground_invertebrates:
+      var_canonical: cell_density_fungivorous_ground_invertebrates_L3
+      unit: "{count} m^-2"
+      description: Approximate density of fungivorous ground invertebrates
+    density_m2_herbivorous_ground_invertebrates:
+      var_canonical: cell_density_herbivorous_ground_invertebrates_L3
+      unit: "{count} m^-2"
+      description: Approximate density of herbivorous ground invertebrates
+    density_m2_omnivorous_ground_invertebrates:
+      var_canonical: cell_density_omnivorous_ground_invertebrates_L3
+      unit: "{count} m^-2"
+      description: Approximate density of provisional omnivorous ground invertebrates
   dedup_key:
-  - sample_id
-  - date
-  - site_id
+  - location
+  - survey_start
+  - survey_end
   coordinates:
-    from_file: ~
-    match_data_column: ~
-    match_location_column: ~
-    latitude_column: ~
-    longitude_column: ~
-    same_for_all_rows:
-      latitude: ~
-      longitude: ~
-      latitude_min: ~
-      latitude_max: ~
-      longitude_min: ~
-      longitude_max: ~
+    from_file: data/derived/animal/maliau_quantitative_inventory_2021/locations.csv
+    match_data_column: location
+    match_location_column: location
+    latitude_column: latitude
+    longitude_column: longitude
   temporal:
-    date_column: ~
-    start_column: ~
-    end_column: ~
-    format: ~
-    timezone: ~
-    precision: ~
-    same_for_all_rows:
-      start: ~
-      end: ~
-      precision: ~
-      note: ~
-  row_filter: ~
+    start_column: survey_start
+    end_column: survey_end
+    format: "%Y-%m-%d"
+    timezone: Asia/Kuching
+    precision: day
