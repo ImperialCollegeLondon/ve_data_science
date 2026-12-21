@@ -35,23 +35,23 @@ datasets:
   skip_rows: 0
   variables:
     density_m2_carnivorous_ground_invertebrates:
-      var_canonical: cell_density_carnivorous_ground_invertebrates_L3
+      var_canonical: density_carnivorous_ground_invertebrates_L3
       unit: "{count} m^-2"
       description: Approximate density of carnivorous ground invertebrates
     density_m2_detritivorous_ground_litter_fauna:
-      var_canonical: cell_density_detritivorous_ground_litter_fauna_L3
+      var_canonical: density_detritivorous_ground_litter_fauna_L3
       unit: "{count} m^-2"
       description: Approximate density of detritivorous ground litter fauna
     density_m2_fungivorous_ground_invertebrates:
-      var_canonical: cell_density_fungivorous_ground_invertebrates_L3
+      var_canonical: density_fungivorous_ground_invertebrates_L3
       unit: "{count} m^-2"
       description: Approximate density of fungivorous ground invertebrates
     density_m2_herbivorous_ground_invertebrates:
-      var_canonical: cell_density_herbivorous_ground_invertebrates_L3
+      var_canonical: density_herbivorous_ground_invertebrates_L3
       unit: "{count} m^-2"
       description: Approximate density of herbivorous ground invertebrates
     density_m2_omnivorous_ground_invertebrates:
-      var_canonical: cell_density_omnivorous_ground_invertebrates_L3
+      var_canonical: density_omnivorous_ground_invertebrates_L3
       unit: "{count} m^-2"
       description: Approximate density of provisional omnivorous ground invertebrates
   dedup_key:
