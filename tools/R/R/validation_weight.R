@@ -936,3 +936,27 @@ prepare_mapme_polygons <- function(
 
   datasets
 }
+
+
+#' Classify observation windows against a simulation window
+#'
+#' @param time_start,time_end Observation window bounds.
+#' @param simulation_start,simulation_end Simulation window bounds.
+#'
+#' @returns A character vector: `"missing"` when either bound is `NA`,
+#'   `"inside"` when the window is fully contained, `"outside"` when it does
+#'   not overlap, and `"partial"` otherwise.
+
+classify_temporal_coverage <- function(
+  time_start,
+  time_end,
+  simulation_start,
+  simulation_end
+) {
+  dplyr::case_when(
+    is.na(time_start) | is.na(time_end) ~ "missing",
+    time_start >= simulation_start & time_end <= simulation_end ~ "inside",
+    time_end < simulation_start | time_start > simulation_end ~ "outside",
+    .default = "partial"
+  )
+}

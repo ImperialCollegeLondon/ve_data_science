@@ -21,6 +21,10 @@
 #|     description: |
 #|       Provides `get_data_variables()` and `get_derived_variables()` used by
 #|       `join_ve_outputs()`.
+#|   - name: valdb_build.R
+#|     path: tools/R/R/valdb_build.R
+#|     description: |
+#|       Provides `fill_point_extent()`; source both through `valdb.R`.
 #|
 #| package_dependencies:
 #|   - cli
@@ -85,21 +89,41 @@ read_scenario_definition <- function(config_path) {
 }
 
 
-#' Classify whether coordinates are inside scenario bounds
+#' Classify whether observation extents are inside scenario bounds
 #'
-#' Internal helper for [join_ve_outputs()].
+#' Internal helper for [join_ve_outputs()]. A point observation is a
+#' zero-width extent, so it is either `"within"` or `"outside"`.
 #'
-#' @param lat Numeric latitude in WGS84.
-#' @param lon Numeric longitude in WGS84.
+#' @param latitude_min,latitude_max Numeric latitude bounds in WGS84.
+#' @param longitude_min,longitude_max Numeric longitude bounds in WGS84.
 #' @param bounds_spatial Numeric vector `c(xmin, ymin, xmax, ymax)`.
 #'
-#' @returns Character vector with values `"within"` or `"outside"`.
+#' @returns Character vector with values `"within"`, `"partial"`,
+#'   `"outside"`, or `"missing"`.
 
-classify_spatial_bounds <- function(lat, lon, bounds_spatial) {
+classify_spatial_bounds <- function(
+  latitude_min,
+  latitude_max,
+  longitude_min,
+  longitude_max,
+  bounds_spatial
+) {
   within <-
-    (lon >= bounds_spatial[1] & lon <= bounds_spatial[3]) &
-    (lat >= bounds_spatial[2] & lat <= bounds_spatial[4])
-  dplyr::if_else(within, "within", "outside")
+    (longitude_min >= bounds_spatial[1] & longitude_max <= bounds_spatial[3]) &
+    (latitude_min >= bounds_spatial[2] & latitude_max <= bounds_spatial[4])
+  overlaps <-
+    (longitude_min <= bounds_spatial[3] & longitude_max >= bounds_spatial[1]) &
+    (latitude_min <= bounds_spatial[4] & latitude_max >= bounds_spatial[2])
+  missing <- is.na(latitude_min) |
+    is.na(latitude_max) |
+    is.na(longitude_min) |
+    is.na(longitude_max)
+  dplyr::case_when(
+    missing ~ "missing",
+    within ~ "within",
+    overlaps ~ "partial",
+    !overlaps ~ "outside"
+  )
 }
 
 
@@ -192,15 +216,18 @@ beta_median <- function(values, beta) {
 #' @param longitude Observation longitude.
 #' @param spatiotemporal_join_class Join class label used to choose matching
 #'   logic.
+#' @param latitude_min,latitude_max,longitude_min,longitude_max Observation
+#'   bounding box. Defaults to the zero-width box at `latitude`, `longitude`.
 #'
 #' @details Variables with a non-missing `spatial_scope` column are aggregate
 #'   landscape- or territory-level series. They are matched by time without
 #'   filtering to the observation coordinates. Other variables are filtered to
-#'   the cell containing the observation when it is spatially within the
+#'   the cells overlapping the observation bounding box (for a point, the cell
+#'   containing it) when it is spatially within or partially within the
 #'   scenario.
 #'
-#' @returns Named numeric vector with `value_VE_q05`, `value_VE_q50`,
-#'   `value_VE_q95`, `value_VE_med_neg1`, and `value_VE_mean`.
+#' @returns Named vector with `value_VE_q05`, `value_VE_q50`, `value_VE_q95`,
+#'   `value_VE_med_neg1`, `value_VE_mean`, and `value_VE_n`.
 
 join_ve_outputs_per_row <- function(
   ve_data,
@@ -209,7 +236,11 @@ join_ve_outputs_per_row <- function(
   time_end,
   latitude,
   longitude,
-  spatiotemporal_join_class
+  spatiotemporal_join_class,
+  latitude_min = latitude,
+  latitude_max = latitude,
+  longitude_min = longitude,
+  longitude_max = longitude
 ) {
   # placeholder to fill NA for empty variables
   empty_quantiles <- c(
@@ -217,8 +248,13 @@ join_ve_outputs_per_row <- function(
     value_VE_q50 = NA_real_,
     value_VE_q95 = NA_real_,
     value_VE_med_neg1 = NA_real_,
-    value_VE_mean = NA_real_
+    value_VE_mean = NA_real_,
+    value_VE_n = 0L
   )
+
+  if (startsWith(spatiotemporal_join_class, "spatial_missing_temporal_")) {
+    return(empty_quantiles)
+  }
 
   # flag indicating whether the matched variable data has a spatial scope
   matched_variable_data <-
@@ -243,7 +279,8 @@ join_ve_outputs_per_row <- function(
       stats::quantile(values, probs = c(0.05, 0.5, 0.95)) |>
         stats::setNames(c("value_VE_q05", "value_VE_q50", "value_VE_q95")),
       value_VE_med_neg1 = beta_median(values, beta = -1),
-      value_VE_mean = mean(values)
+      value_VE_mean = mean(values),
+      value_VE_n = length(values)
     )
   }
 
@@ -288,6 +325,7 @@ join_ve_outputs_per_row <- function(
 
   switch(
     spatiotemporal_join_class,
+    "spatial_partial_temporal_within" = ,
     "spatial_within_temporal_within" = {
       matched_data <-
         matched_variable_data |>
@@ -295,14 +333,14 @@ join_ve_outputs_per_row <- function(
           date >= ve_interval_start,
           date <= ve_interval_end
         )
-      # If the variable has a spatial scope, filter VE outputs to those
-      # within the observation's spatial bounds
+      # Cell-level variables keep only cells overlapping the observation
+      # bounding box; landscape-level (spatial_scope) variables keep all.
       if (!has_spatial_scope) {
         matched_data <-
           matched_data |>
           dplyr::filter(
-            lat_min <= latitude & latitude <= lat_max,
-            lon_min <= longitude & longitude <= lon_max
+            lat_min <= !!latitude_max & !!latitude_min <= lat_max,
+            lon_min <= !!longitude_max & !!longitude_min <= lon_max
           )
       }
       matched_data |>
@@ -320,6 +358,8 @@ join_ve_outputs_per_row <- function(
     },
     "spatial_outside_temporal_outside" = empty_quantiles,
     "spatial_outside_temporal_partial" = empty_quantiles,
+    "spatial_partial_temporal_outside" = empty_quantiles,
+    "spatial_partial_temporal_partial" = empty_quantiles,
     stop("Unknown case: ", spatiotemporal_join_class)
   )
 }
@@ -333,16 +373,23 @@ join_ve_outputs_per_row <- function(
 #'
 #' The output preserves all rows and columns of `validation_database` and adds
 #' `value_VE_q05`, `value_VE_q50`, `value_VE_q95`, `value_VE_med_neg1`, and
-#' `value_VE_mean`. `value_VE_med_neg1` is med(-1)(F) (Gneiting 2011), the
-#' theoretically proper point prediction to pair with absolute percentage
-#' error (APE) scoring; it differs from the ordinary median `value_VE_q50`
-#' used for absolute error. `value_VE_mean` is the Bayes-optimal point
-#' prediction to pair with squared error (SE) scoring. If matched values are
-#' non-positive or cannot produce finite weights, `value_VE_med_neg1` is
-#' `NA` and a warning reports the number of affected rows.
+#' `value_VE_mean`, and `value_VE_n`. The integer `value_VE_n` counts matched
+#' model values used for the summaries, including repeated values. It can be
+#' positive when `value_VE_med_neg1` is unavailable; zero means no values were
+#' available for the summaries; it is not a count of field observations,
+#' distinct values, or independent samples. `value_VE_med_neg1` is med(-1)(F)
+#' (Gneiting 2011), the theoretically proper point prediction to pair with
+#' absolute percentage error (APE) scoring; it differs from the ordinary
+#' median `value_VE_q50` used for absolute error. `value_VE_mean` is the
+#' Bayes-optimal point prediction to pair with squared error (SE) scoring. If
+#' matched values are non-positive or cannot produce finite weights,
+#' `value_VE_med_neg1` is `NA` and a warning reports the number of affected
+#' rows.
 #'
 #' @param validation_database A data frame containing at least
 #'   `var_canonical`, `time_start`, `time_end`, `latitude`, and `longitude`.
+#'   Optional `latitude_min`, `latitude_max`, `longitude_min`, and
+#'   `longitude_max` give a bounding box; rows without one are points.
 #' @param zarr_path Path to VE model outputs in a Zarr store.
 #' @param config_path Path to a compiled VE configuration TOML.
 #' @param cohort_data_path Optional path to the animal cohort CSV for the model
@@ -362,17 +409,22 @@ join_ve_outputs_per_row <- function(
 #' Spatiotemporal join classes then determine spatial filtering:
 #' \itemize{
 #'   \item `spatial_within_temporal_within`: aggregate within the matched time
-#'         interval. Cell-level variables are filtered to cells containing the
-#'         observation coordinates; variables with `spatial_scope` are matched
+#'         interval. Cell-level variables are filtered to cells overlapping the
+#'         observation bounding box (for a point, the cell containing it);
+#'         variables with `spatial_scope` are matched
 #'         as landscape- or territory-level series without coordinate filtering.
+#'   \item `spatial_partial_temporal_within`: as above, for a bounding box that
+#'         only partly overlaps the scenario; only the overlapping cells are
+#'         used.
 #'   \item `spatial_outside_temporal_within`: aggregate within the matched time
 #'         interval across all cells (temporal matching only, no spatial filter).
+#'   \item `spatial_missing`: return `NA` quantiles with a warning.
 #'   \item Other classes are not yet implemented and currently return `NA` quantiles by design. There will be a warning to the user.
 #' }
 #'
-#' @returns A data frame with five appended columns: `value_VE_q05`,
-#'   `value_VE_q50`, `value_VE_q95`, `value_VE_med_neg1`, and
-#'   `value_VE_mean`.
+#' @returns A data frame with six appended columns: `value_VE_q05`,
+#'   `value_VE_q50`, `value_VE_q95`, `value_VE_med_neg1`, `value_VE_mean`,
+#'   and integer `value_VE_n`.
 #'
 #' @export
 #'
@@ -536,10 +588,13 @@ join_ve_outputs <- function(
 
   validation_database_classified <-
     validation_database |>
+    fill_point_extent() |>
     dplyr::mutate(
       spatial_join_class = classify_spatial_bounds(
-        latitude,
-        longitude,
+        latitude_min,
+        latitude_max,
+        longitude_min,
+        longitude_max,
         scenario_bounds$spatial
       ),
       temporal_join_class = classify_temporal_bounds(
@@ -558,13 +613,25 @@ join_ve_outputs <- function(
       )
     )
 
+  n_missing_spatial <- sum(
+    validation_database_classified$spatial_join_class == "missing"
+  )
+  if (n_missing_spatial > 0) {
+    cli::cli_warn(
+      "{n_missing_spatial} observation{?s} have missing spatial coordinates;
+       their VE quantiles will be NA."
+    )
+  }
+
   # A summary warning if any of the unimplemented spatiotemporal classes is
   # found in the database
   unimplemented_summary_classes <- c(
     "spatial_within_temporal_outside",
     "spatial_within_temporal_partial",
     "spatial_outside_temporal_outside",
-    "spatial_outside_temporal_partial"
+    "spatial_outside_temporal_partial",
+    "spatial_partial_temporal_outside",
+    "spatial_partial_temporal_partial"
   )
   unimplemented_counts <-
     validation_database_classified |>
@@ -587,17 +654,22 @@ join_ve_outputs <- function(
     dplyr::mutate(
       value_VE = purrr::pmap(
         list(
-          var_canonical,
-          time_start,
-          time_end,
-          latitude,
-          longitude,
-          spatiotemporal_join_class
+          var_canonical = var_canonical,
+          time_start = time_start,
+          time_end = time_end,
+          latitude = latitude,
+          longitude = longitude,
+          spatiotemporal_join_class = spatiotemporal_join_class,
+          latitude_min = latitude_min,
+          latitude_max = latitude_max,
+          longitude_min = longitude_min,
+          longitude_max = longitude_max
         ),
         \(...) join_ve_outputs_per_row(ve_data = ve_variables, ...)
       )
     ) |>
-    tidyr::unnest_wider(value_VE)
+    tidyr::unnest_wider(value_VE) |>
+    dplyr::mutate(value_VE_n = as.integer(value_VE_n))
 
   unavailable_medians <- sum(
     !is.na(joined_database$value_VE_q50) &

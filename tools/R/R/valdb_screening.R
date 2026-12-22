@@ -659,7 +659,11 @@ new_schema_template <- function() {
       longitude_column = NULL,
       same_for_all_rows = list(
         latitude = NULL,
-        longitude = NULL
+        longitude = NULL,
+        latitude_min = NULL,
+        latitude_max = NULL,
+        longitude_min = NULL,
+        longitude_max = NULL
       )
     ),
     temporal = list(
@@ -833,6 +837,17 @@ list_build_sources <- function(sources_dir) {
     cli::cli_abort(
       "DOI{?s} {duplicated_dois} occur{?s} in multiple source records."
     )
+  }
+
+  schemaless_proceed <- names(purrr::keep(records, function(record) {
+    identical(record$screening$decision, "proceed") &&
+      length(record_dataset_entries(record)) == 0L
+  }))
+  if (length(schemaless_proceed) > 0L) {
+    cli::cli_inform(c(
+      "i" = "Proceed record{?s} without a dataset schema, not built:
+             {.val {schemaless_proceed}}."
+    ))
   }
 
   sources <- purrr::imap(records, function(record, record_name) {
