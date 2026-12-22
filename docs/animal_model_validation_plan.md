@@ -54,13 +54,11 @@ density.
 
 Recently screened datasets:
 
-1) Earthworm abundance and biomass from Rao (2020) (doi:10.5281/zenodo.1198564)
+1) Soil-living ant abundance from Bishop and Ewers (2018) (<https://zenodo.org/records/1198839>)
 
-2) Soil-living ant abundance from Bishop and Ewers (2018) (doi:10.5281/zenodo.1198838)
+2) Leaf-litter invertebrate density from Ashton et al. (2019) (<https://zenodo.org/records/3265745>)
 
-3) Leaf-litter invertebrate density from Ashton et al. (2019) (doi:10.5281/zenodo.3265745)
-
-4) Control-quadrat invertebrate density from Ewers and Gray (2020) (doi:10.5281/zenodo.3975972)
+3) Control-quadrat invertebrate density from Ewers and Gray (2020) (<https://zenodo.org/records/3975972>)
 
 ### 2.2 Nutrient-return flux contributions from animals
 
