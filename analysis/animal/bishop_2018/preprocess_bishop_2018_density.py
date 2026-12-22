@@ -7,8 +7,8 @@ description: |
   then divide by the sampled pit area to calculate density.
 
 virtual_ecosystem_module: Animal
-author: Copilot
-status: wip
+author: Nicholas Wei Cheng Tan
+status: final
 
 input_files:
   - name: template_Bishop.xlsx
