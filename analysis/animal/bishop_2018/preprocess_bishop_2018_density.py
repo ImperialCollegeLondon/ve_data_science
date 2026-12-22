@@ -28,6 +28,8 @@ package_dependencies:
 usage_notes: |
   Run from the repository root:
   python3 analysis/animal/bishop_2018/preprocess_bishop_2018_density.py
+  Location prefixes OG and OP identify Maliau and oil palm; other locations
+  are assigned to SAFE.
   This first stage exports locations but does not yet calculate ant densities.
 ---
 """  # noqa: D205, D212, D400, D415
@@ -42,10 +44,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 INPUT_FILE = REPO_ROOT / "data/primary/animal/bishop_2018/template_Bishop.xlsx"
 OUTPUT_DIR = REPO_ROOT / "data/derived/animal/bishop_2018"
 LOCATIONS_FILE = OUTPUT_DIR / "locations.csv"
-SITE_BY_HABITAT = {"OG": "maliau", "SF": "safe", "OP": "oil_palm"}
+SITE_BY_PREFIX = {"OG": "maliau", "OP": "oil_palm"}
 LOCATION_HEADER = ("Location name", "New", "Latitude", "Longitude", "Type")
 REQUIRED_FIELDS = {
-    "Habitat.Type",
     "Location",
     "Second.Order",
     "Quadrat.Number",
@@ -81,16 +82,14 @@ if any(not isinstance(name, str) or not name.strip() for name in location_names)
 ) != len(location_names):
     raise ValueError("Locations sheet has missing or duplicate location names.")
 
-# process the abundance rows and map them to sites based on habitat type
+# process the abundance rows and map them to sites using location prefixes
 records: list[dict[str, object]] = []
 for row_number, values in enumerate(abundance_rows[10:], start=11):
     record = dict(zip(header, values, strict=True))
-    habitat = record["Habitat.Type"]
-    if not isinstance(habitat, str) or habitat not in SITE_BY_HABITAT:
-        raise ValueError(f"Invalid habitat {habitat!r} at row {row_number}.")
-    if record["Location"] not in location_names:
+    location = record["Location"]
+    if not isinstance(location, str) or location not in location_names:
         raise ValueError(f"Unknown location at row {row_number}.")
-    record["site"] = SITE_BY_HABITAT[habitat]
+    record["site"] = SITE_BY_PREFIX.get(location[:2], "safe")
     records.append(record)
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
