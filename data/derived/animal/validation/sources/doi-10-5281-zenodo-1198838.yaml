@@ -4,12 +4,9 @@ doi: 10.5281/zenodo.1198838
 screening:
   decision: proceed
   reason: relevant_validation_data
-  notes: Dataset includes soil-living ant abundance in soil pit that was 12x12cm wide
-    and 10cm deep. We can then separate the ant taxa into different functional group,
-    here particularly their diet (check SAFE_template for trophic trait) as we know
-    they are soil living inverts. We calculate its density and scale to 0-1 min-max
-    to compare with density from our model output. The workflow will be similar to
-    the coleoptera data sheet from Maliau Quantitative Inventory.
+  notes: Ant morphotype abundance from soil samples is grouped using SAFE dietary
+    and habitat traits. Each P- and W-labelled sample is assumed to represent a
+    12 by 12 cm soil pit. The validation dataset retains Maliau only.
   screened_at: '2026-11-23T09:26:19Z'
 metadata:
   title: Abundance And Morphometrics Of Ant Genera
@@ -28,43 +25,56 @@ metadata:
   provider: doi_content_search
   retrieved_at: '2026-11-23T09:26:09Z'
 datasets:
-- source_id: author_year
-  data_file: data/primary/<module>/author_year/*.csv
-  data_file_original: ~
-  preprocess_script: ~
+- source_id: bishop_2018_ant_density
+  data_file: data/derived/animal/bishop_2018/bishop_2018_ant_data.csv
+  data_file_original: data/primary/animal/bishop_2018/template_Bishop.xlsx
+  preprocess_script: analysis/animal/bishop_2018/preprocess_bishop_2018_density.py
   skip_rows: 0
   variables:
-    var_original_1:
-      var_canonical: var_ve_1
-      unit: unit
-      description: ~
+    density_cm2_omnivorous_ground_ants:
+      var_canonical: density_omnivorous_ground_ants_L3
+      unit: "{count} cm^-2"
+      description: Ground omnivorous ant density per square centimetre.
+    density_cm2_omnivorous_soil_ants:
+      var_canonical: density_omnivorous_soil_ants_L3
+      unit: "{count} cm^-2"
+      description: Soil omnivorous ant density per square centimetre.
+    density_cm2_omnivorous_ground_canopy_ants:
+      var_canonical: density_omnivorous_ground_canopy_ants_L3
+      unit: "{count} cm^-2"
+      description: Ground-canopy omnivorous ant density per square centimetre.
+    density_cm2_carnivorous_ground_canopy_invertebrates:
+      var_canonical: density_carnivorous_ground_canopy_invertebrates_L3
+      unit: "{count} cm^-2"
+      description: Ground-canopy carnivorous ant density per square centimetre.
+    density_cm2_omnivorous_canopy_ants_wasps:
+      var_canonical: density_omnivorous_canopy_ants_wasps_L3
+      unit: "{count} cm^-2"
+      description: Canopy omnivorous ant density per square centimetre.
+    density_cm2_carnivorous_canopy_invertebrates:
+      var_canonical: density_carnivorous_canopy_invertebrates_L3
+      unit: "{count} cm^-2"
+      description: Canopy carnivorous ant density per square centimetre.
+    density_cm2_carnivorous_ground_invertebrates:
+      var_canonical: density_carnivorous_ground_invertebrates_L3
+      unit: "{count} cm^-2"
+      description: Ground carnivorous ant density per square centimetre.
+    density_cm2_fungivorous_ground_invertebrates:
+      var_canonical: density_fungivorous_ground_invertebrates_L3
+      unit: "{count} cm^-2"
+      description: Ground fungivorous ant density per square centimetre.
   dedup_key:
-  - sample_id
+  - location
   - date
-  - site_id
   coordinates:
-    from_file: ~
-    match_data_column: ~
-    match_location_column: ~
-    latitude_column: ~
-    longitude_column: ~
-    same_for_all_rows:
-      latitude: ~
-      longitude: ~
-      latitude_min: ~
-      latitude_max: ~
-      longitude_min: ~
-      longitude_max: ~
+    from_file: data/derived/animal/bishop_2018/locations.csv
+    match_data_column: location
+    match_location_column: location
+    latitude_column: latitude
+    longitude_column: longitude
   temporal:
-    date_column: ~
-    start_column: ~
-    end_column: ~
-    format: ~
-    timezone: ~
-    precision: ~
-    same_for_all_rows:
-      start: ~
-      end: ~
-      precision: ~
-      note: ~
-  row_filter: ~
+    date_column: date
+    format: "%d/%m/%Y"
+    timezone: Asia/Kuching
+    precision: day
+  row_filter: "site == 'maliau'"

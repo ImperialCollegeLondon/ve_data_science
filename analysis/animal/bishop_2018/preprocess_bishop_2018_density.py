@@ -3,8 +3,8 @@
 title: Preprocess Bishop 2018 soil-pit ant abundance
 
 description: |
-  Sum soil-pit ant morphotype abundance by location and functional group.
-  Density calculation will follow.
+  Sum soil-pit ant morphotype abundance by location and functional group,
+  then divide by the sampled pit area to calculate density.
 
 virtual_ecosystem_module: Animal
 author: Copilot
@@ -24,7 +24,8 @@ output_files:
   - name: bishop_2018_ant_data.csv
     path: data/derived/animal/bishop_2018/
     description: |
-      Functional-group abundance and sampling effort by location.
+      Functional-group abundance and density per cm2, with sampling effort
+      and area, by location.
 
 package_dependencies:
   - openpyxl
@@ -35,9 +36,10 @@ usage_notes: |
   Location prefixes OG and OP identify Maliau and oil palm; other locations
   are assigned to SAFE.
   Genus assignments use the SAFE trait matrix and user-reviewed Level 3
-  functional groups. Soil and ground-canopy groups are provisional.
+  functional groups.
   Pheidole.UnK.Maj is included; the missing Plagiolepis1 count at OP3_757 P12
-  is treated as zero by assumption. Densities are not yet calculated.
+  is treated as zero by assumption. Each P- or W-labelled sample is assumed
+  to represent a 12 x 12 cm soil pit.
 ---
 """  # noqa: D205, D212, D400, D415
 
@@ -55,6 +57,7 @@ INPUT_FILE = REPO_ROOT / "data/primary/animal/bishop_2018/template_Bishop.xlsx"
 OUTPUT_DIR = REPO_ROOT / "data/derived/animal/bishop_2018"
 LOCATIONS_FILE = OUTPUT_DIR / "locations.csv"
 OUTPUT_FILE = OUTPUT_DIR / "bishop_2018_ant_data.csv"
+PIT_AREA_CM2 = 12 * 12
 SITE_BY_PREFIX = {"OG": "maliau", "OP": "oil_palm"}
 LOCATION_HEADER = ("Location name", "New", "Latitude", "Longitude", "Type")
 REQUIRED_FIELDS = {
@@ -83,19 +86,19 @@ fg_to_genera = {
         "Lordomyrma",  # Diet missing; assumed ground omnivore.
         "Mayriella",  # Diet missing; assumed ground omnivore.
     ],
-    # Provisional: soil omnivores are absent from the supplied Level 3 groups.
+    # Soil omnivores are absent from the supplied Level 3 groups.
     "omnivorous_soil_ants": [
         "Acropyga",  # Carnivore, herbivore and saprophage; subterranean.
         "Dorylus",  # Invertebrates and fruit; subterranean.
         "Epelysidris",  # Diet missing; assumed soil omnivore.
     ],
-    # Provisional: the supplied Level 3 groups lack ground-canopy omnivores.
+    # The supplied Level 3 groups lack ground-canopy omnivores.
     "omnivorous_ground_canopy_ants": [
         "Camponotus",  # Carnivore, herbivore and saprophage; ground and canopy.
         "Ochetellus",  # Carnivore, herbivore and saprophage; ground and canopy.
         "Polyrachis",  # Polyrhachis in trait matrix; ground-canopy omnivore.
     ],
-    # Provisional: the supplied Level 3 groups lack ground-canopy carnivores.
+    # The supplied Level 3 groups lack ground-canopy carnivores.
     # Assigned carnivore-saprophages without plant traits to carnivores.
     "carnivorous_ground_canopy_invertebrates": [
         "Anochetus",  # Invertebrates; ground and canopy.
@@ -191,6 +194,7 @@ for row_number, values in enumerate(abundance_rows[10:], start=11):
     record["site"] = SITE_BY_PREFIX.get(location[:2], "safe")
     records.append(record)
 
+# map morphotypes to functional groups based on their genus
 genus_to_fg: dict[str, str] = {}
 for functional_group, genera in fg_to_genera.items():
     for genus in genera:
@@ -198,6 +202,7 @@ for functional_group, genera in fg_to_genera.items():
             raise ValueError(f"Genus {genus} is assigned to multiple groups.")
         genus_to_fg[genus] = functional_group
 
+# map unique morphotypes to functional groups based on their genus
 morphotype_to_fg: dict[str, str] = {}
 found_genera: set[str] = set()
 for morphotype in header[12:]:
@@ -217,6 +222,7 @@ unused_genera = set(genus_to_fg) - found_genera
 if unused_genera:
     raise ValueError(f"Mapped genera absent from workbook: {sorted(unused_genera)}")
 
+# aggregate abundances by location and functional group
 abundances: dict[str, dict[str, int]] = {}
 sampling_dates: dict[str, str] = {}
 sites: dict[str, str] = {}
@@ -274,23 +280,38 @@ with LOCATIONS_FILE.open("w", newline="", encoding="utf-8") as destination:
 with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as destination:
     writer = csv.writer(destination)
     writer.writerow(
-        ["location", "site", "date", "sample_count"]
+        [
+            "location",
+            "site",
+            "date",
+            "sample_count",
+            "pit_area_cm2",
+            "total_pit_area_cm2",
+        ]
         + [f"abundance_{group}" for group in fg_to_genera]
+        + [f"density_cm2_{group}" for group in fg_to_genera]
     )
     for location in sorted(abundances):
+        total_pit_area = sample_counts[location] * PIT_AREA_CM2
+        densities = [
+            abundances[location][group] / total_pit_area for group in fg_to_genera
+        ]
         writer.writerow(
             [
                 location,
                 sites[location],
                 sampling_dates[location],
                 sample_counts[location],
-                *abundances[location].values(),
+                PIT_AREA_CM2,
+                total_pit_area,
+                *(abundances[location][group] for group in fg_to_genera),
+                *densities,
             ]
         )
 
 site_counts = Counter(record["site"] for record in records)
 print(f"Read {len(records)} observations by site: {dict(site_counts)}")
 print(
-    f"Wrote functional-group abundance for {len(abundances)} locations to {OUTPUT_FILE}"
+    f"Wrote functional-group densities for {len(abundances)} locations to {OUTPUT_FILE}"
 )
 print(f"Wrote sampling locations to {LOCATIONS_FILE}")
