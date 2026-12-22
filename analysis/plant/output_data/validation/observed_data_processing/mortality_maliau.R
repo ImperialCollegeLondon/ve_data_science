@@ -2,9 +2,11 @@
 #| title: mortality_maliau
 #|
 #| description: |
-#|   This script prepares the observed validation data for tree mortality
-#|   for Maliau. It calculates tree mortality based on the SAFE census data,
-#|   for the OG plots within the maliau_2 grid.
+#|   Prepares observed tree mortality for SAFE old-growth plots selected within
+#|   the Maliau 2 grid. It follows trees first recorded in 2011 across the 2011,
+#|   2014, 2015, 2017 and 2019 censuses, calculating interval death counts,
+#|   annualised deaths per hectare and annualised fractions of the initial
+#|   cohort.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -18,61 +20,59 @@
 #|   - name: tree_census_11_20.xlsx
 #|     path: data/primary/plant/tree_census
 #|     description: |
-#|       https://doi.org/10.5281/zenodo.14882506
-#|       Tree census data from the SAFE Project 2011–2020.
-#|       Data includes measurements of DBH and estimates of tree height for
-#|       all stems, fruiting and flowering estimates, estimates of epiphyte
-#|       and liana cover, and taxonomic IDs.
+#|       SAFE Project tree census for 2011-2020. This script uses tree identity,
+#|       first-recorded year, death records, plot IDs and plot-specific census
+#|       dates. Source: https://doi.org/10.5281/zenodo.14882506
 #|
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid extent and dimensions.
+#|     description: Maliau 2 grid bounds used to select intersecting OG plots.
 #|   - name: gazetteer.geojson
 #|     path: data/primary/site
-#|     description: Plot centroid coordinates used to identify plots in the grid.
+#|     description: SAFE plot centroid coordinates used for the grid-intersection filter.
 #|
 #| output_files:
 #|   - name: mortality_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       One summary record per selected OG plot in Maliau-2, including
-#|       interval mortality counts, annualised counts per hectare, and
-#|       annualised fractions of the initial 2011 tree cohort.
+#|       One summary record per selected OG plot, containing plot dates and
+#|       initial-cohort size, interval mortality counts annualised per hectare,
+#|       and annualised mortality fractions.
 #|     variables:
 #|       - name: PlotID
 #|         type: character
 #|         units: dimensionless
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: SAFE identifier for each observed census plot.
 #|       - name: centroid_x
 #|         type: numeric
 #|         units: degrees longitude
-#|         spatial_extent: One centroid for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One centroid per selected OG plot.
 #|         temporal_extent: null
 #|         description: Plot centroid longitude in WGS84.
 #|       - name: centroid_y
 #|         type: numeric
 #|         units: degrees latitude
-#|         spatial_extent: One centroid for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One centroid per selected OG plot.
 #|         temporal_extent: null
 #|         description: Plot centroid latitude in WGS84.
 #|       - name: plot_area_m2
 #|         type: numeric
 #|         units: m2
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: Area of each OG census plot.
 #|       - name: plot_area_ha
 #|         type: numeric
 #|         units: ha
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: null
 #|         description: Area of each OG census plot in hectares.
 #|       - name: initial_trees
 #|         type: integer
 #|         units: count
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: 2011 baseline cohort.
 #|         description: Number of trees in the plot's initial 2011 cohort.
 #|       - name: Date_2011
@@ -108,73 +108,73 @@
 #|       - name: interval_11_14_yr
 #|         type: numeric
 #|         units: year
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot interval between Date_2011 and Date_2014.
 #|         description: Elapsed duration between the plot's census dates in years.
 #|       - name: interval_14_15_yr
 #|         type: numeric
 #|         units: year
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot interval between Date_2014 and Date_2015.
 #|         description: Elapsed duration between the plot's census dates in years.
 #|       - name: interval_15_17_yr
 #|         type: numeric
 #|         units: year
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot interval between Date_2015 and Date_2017.
 #|         description: Elapsed duration between the plot's census dates in years.
 #|       - name: interval_17_19_yr
 #|         type: numeric
 #|         units: year
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot interval between Date_2017 and Date_2019.
 #|         description: Elapsed duration between the plot's census dates in years.
 #|       - name: mortality_count_11_14_ha_yr
 #|         type: numeric
 #|         units: count ha-1 year-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728, standardised to one hectare.
+#|         spatial_extent: One value per selected OG plot, standardised to one hectare.
 #|         temporal_extent: Per-plot interval between Date_2011 and Date_2014, annualised.
 #|         description: Average annual death count per hectare for this interval.
 #|       - name: mortality_count_14_15_ha_yr
 #|         type: numeric
 #|         units: count ha-1 year-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728, standardised to one hectare.
+#|         spatial_extent: One value per selected OG plot, standardised to one hectare.
 #|         temporal_extent: Per-plot interval between Date_2014 and Date_2015, annualised.
 #|         description: Average annual death count per hectare for this interval.
 #|       - name: mortality_count_15_17_ha_yr
 #|         type: numeric
 #|         units: count ha-1 year-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728, standardised to one hectare.
+#|         spatial_extent: One value per selected OG plot, standardised to one hectare.
 #|         temporal_extent: Per-plot interval between Date_2015 and Date_2017, annualised.
 #|         description: Average annual death count per hectare for this interval.
 #|       - name: mortality_count_17_19_ha_yr
 #|         type: numeric
 #|         units: count ha-1 year-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728, standardised to one hectare.
+#|         spatial_extent: One value per selected OG plot, standardised to one hectare.
 #|         temporal_extent: Per-plot interval between Date_2017 and Date_2019, annualised.
 #|         description: Average annual death count per hectare for this interval.
 #|       - name: mortality_fraction_11_14_yr
 #|         type: numeric
 #|         units: year-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot interval between Date_2011 and Date_2014, annualised.
 #|         description: Annualised fraction of the initial cohort reported dead.
 #|       - name: mortality_fraction_14_15_yr
 #|         type: numeric
 #|         units: year-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot interval between Date_2014 and Date_2015, annualised.
 #|         description: Annualised fraction of the initial cohort reported dead.
 #|       - name: mortality_fraction_15_17_yr
 #|         type: numeric
 #|         units: year-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot interval between Date_2015 and Date_2017, annualised.
 #|         description: Annualised fraction of the initial cohort reported dead.
 #|       - name: mortality_fraction_17_19_yr
 #|         type: numeric
 #|         units: year-1
-#|         spatial_extent: One value for each selected plot OG2_720 to OG2_728.
+#|         spatial_extent: One value per selected OG plot.
 #|         temporal_extent: Per-plot interval between Date_2017 and Date_2019, annualised.
 #|         description: Annualised fraction of the initial cohort reported dead.
 #|
@@ -185,10 +185,15 @@
 #|   - dplyr
 #|
 #| usage_notes: |
-#|   Mortality counts are recorded per census interval and annualised using
-#|   plot-specific census dates. The annualised counts are also standardised
-#|   to per hectare. Mortality fractions use the initial 2011 tree cohort as
-#|   the denominator and are annualised without area standardisation.
+#|   Run directly or through master_observed_data_processing.R from this
+#|   script's directory because input and output paths are relative. Plots are
+#|   selected by whether their gazetteer centroids fall within the Maliau 2
+#|   bounds; if none fall inside, all OG plots are retained. Only trees first
+#|   recorded in 2011 are followed; later recruits are excluded. Counts are
+#|   annualised using plot-specific census intervals and scaled to one hectare.
+#|   Mortality fractions use the initial 2011 cohort as the denominator and are
+#|   annualised without area standardisation. The census provides exact counts;
+#|   no standard errors are calculated.
 #| ---
 
 # Load required packages

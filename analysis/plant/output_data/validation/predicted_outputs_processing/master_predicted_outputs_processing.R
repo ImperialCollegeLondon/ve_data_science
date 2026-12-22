@@ -2,11 +2,11 @@
 #| title: master_predicted_outputs_processing
 #|
 #| description: |
-#|   This is the master script for plant validation scenario output workflows.
-#|   It runs scenario output-processing scripts sequentially and generates a
-#|   metadata catalogue summarising the scripts and their standardised outputs.
-#|   These workflows process Virtual Ecosystem outputs; they do not perform the
-#|   comparison with observational validation datasets.
+#|   Master orchestrator for processing Maliau 2 Virtual Ecosystem plant
+#|   outputs for validation. It runs the predicted-outputs-processing scripts in the listed
+#|   order and generates a combined metadata catalogue. These scripts
+#|   standardise model outputs; comparison with observations is handled by the
+#|   separate comparison workflow.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -21,9 +21,9 @@
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/realised_tissue_productivity_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/reproductive_turnover_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/respiration_and_turnover_maliau_2.R
+#|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/symbiote_allocation_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/tree_standing_carbon_mass_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/total_tree_standing_carbon_mass_maliau_2.R
-#|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/symbiote_allocation_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/dbh_growth_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/mortality_maliau_2.R
 #|   - path: analysis/plant/output_data/validation/predicted_outputs_processing/recruitment_maliau_2.R
@@ -33,18 +33,21 @@
 #|   - name: master_predicted_outputs_processing_metadata.yml
 #|     path: analysis/plant/output_data/validation/metadata
 #|     description: |
-#|       This YAML file contains the combined metadata from all scenario output
-#|       processing scripts listed in master_predicted_outputs_processing.R.
+#|       Combined metadata catalogue for predicted-output processing scripts,
+#|       preserving run order and documenting each script's inputs, outputs and
+#|       usage notes.
 #|
 #| package_dependencies:
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run this script from its directory to regenerate all plant validation
-#|   scenario outputs and the combined metadata catalogue. Add new
-#|   scenario-specific output-processing scripts to the scripts vector below.
-#|   Observational validation datasets remain managed by the separate
-#|   observed_data_processing/master_observed_data_processing.R workflow.
+#|   Run from this script's directory because child-script paths are relative.
+#|   Run master_observed_data_processing.R first; several predicted-outputs-processing
+#|   scripts read its metadata to obtain variable-specific validation periods.
+#|   This master regenerates the standardised predicted datasets and combined
+#|   metadata catalogue, but does not compare predictions with observations.
+#|   When adding a script, update both the metadata scripts list and the scripts
+#|   vector below in matching execution order.
 #| ---
 
 library(yaml)

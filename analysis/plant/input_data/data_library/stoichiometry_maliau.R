@@ -2,15 +2,15 @@
 #| title: stoichiometry_maliau
 #|
 #| description: |
-#|     This script focuses on collecting stoichiometric ratios and lignin content
-#|     for each of the biomass pools in the plant model: leaves, sapwood, roots
-#|     and reproductive tissue, which consists of propagules (fruits/seeds) and
-#|     non-propagules (flowers).
-#|     The script works with multiple datasets and calculates the ratios at PFT
-#|     level where possible. Species are linked to their PFT using the output of
-#|     the PFT classification script in the plant input data library workflow.
-#|     If PFT-specific values are not available, values for tropical rain forests
-#|     in Sabah are used.
+#|   Builds PFT-level stoichiometric ratios and lignin fractions for Virtual
+#|   Ecosystem plant biomass pools, including stem, foliage, senesced leaves,
+#|   reproductive tissue and fine roots. It combines species and trait data,
+#|   links taxa to PFTs and calculates PFT-specific values where data allow.
+#|
+#|   Where PFT-specific measurements are unavailable, the script uses literature
+#|   values or proxy relationships. The output retains comparison fields for
+#|   reproductive and fine-root tissue values that are currently not all used
+#|   by downstream model inputs.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -24,27 +24,25 @@
 #|   - name: pfts_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       A CSV file containing the plant functional type classification for taxa
-#|       in the tree census. The file contains pft_name, taxa_name, taxa_level,
-#|       species, genus and family columns linking each taxon to its assigned
-#|       plant functional type (PFT).
+#|       Taxon-PFT lookup linking census and trait taxa to PFT assignments.
 #|   - name: inagawa_nutrients_wood_density.xlsx
 #|     path: data/primary/plant/traits_data
 #|     description: |
+#|       Nutrient and wood-density measurements for Bornean tree species.
+#|       Used for stem sapwood C:N and C:P ratios. Source:
 #|       https://doi.org/10.5281/zenodo.8158811
-#|       Nutrients and wood density in coarse root, trunk and branches in
-#|       Bornean tree species.
 #|   - name: both_tree_functional_traits.xlsx
 #|     path: data/primary/plant/traits_data
 #|     description: |
-#|       https://doi.org/10.5281/zenodo.3247631
-#|       Functional traits of tree species in old-growth and selectively
-#|       logged forest.
+#|       Functional traits for trees in old-growth and selectively logged
+#|       forests. Used for PFT-specific foliage stoichiometry and lignin.
+#|       Source: https://doi.org/10.5281/zenodo.3247631
 #|   - name: kitayama_2015_element_concentrations_of_litter_fractions.xlsx
 #|     path: data/primary/plant/traits_data
 #|     description: |
+#|       Element concentrations of litter fractions on Mount Kinabalu.
+#|       Used as a comparison for reproductive-organ stoichiometry. Source:
 #|       https://doi.org/10.1111/1365-2745.12379
-#|       Element concentrations of litter fractions.
 #|
 #| output_files:
 #|   - name: stoichiometry_maliau.csv
@@ -455,10 +453,12 @@
 #|   - stringr
 #|
 #| usage_notes: |
-#|   Run from this script's directory because input and output paths are
-#|   relative. The output contains PFT-level stoichiometric ratios and lignin
-#|   parameters derived from multiple datasets. Where PFT-specific observations
-#|   are unavailable, literature values or proxy relationships are used.
+#|   Run this script directly or through master_data_library.R from this
+#|   script's directory because input and output paths are relative. It depends
+#|   on pfts_maliau.csv and should run after that PFT lookup has been generated.
+#|   Stem and foliage values are species- or PFT-derived where possible; several
+#|   reproductive and fine-root values use literature proxies or are retained
+#|   for comparison rather than direct PFT inference.
 #| ---
 
 # Load packages

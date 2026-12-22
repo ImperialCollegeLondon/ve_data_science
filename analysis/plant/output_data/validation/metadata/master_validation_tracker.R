@@ -2,9 +2,10 @@
 #| title: master_validation_tracker
 #|
 #| description: |
-#|   Generates a Markdown-formatted tracking table of all completed validation
-#|   comparisons within the Virtual Ecosystem plant module. This table is
-#|   rendered in the documentation.
+#|   Generates docs/plant_validation_tracker.md from the comparison CSVs
+#|   explicitly listed in comparison_files. The table summarizes each tracked
+#|   observed-predicted variable pair, its units and extents, and the spatial
+#|   and temporal aggregation statuses.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -14,25 +15,66 @@
 #|
 #| status: wip
 #|
+#| input_files:
+#|   - name: gpp_and_npp_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|   - name: realised_tissue_productivity_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|   - name: reproductive_turnover_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|   - name: symbiote_allocation_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|   - name: respiration_and_turnover_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|   - name: tree_standing_carbon_mass_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|   - name: total_tree_standing_carbon_mass_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|   - name: dbh_growth_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|   - name: mortality_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|   - name: recruitment_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|   - name: leaf_area_index_comparison_maliau_2.csv
+#|     path: data/derived/plant/output_data/validation/comparisons
+#|     description: Comparison rows with variable, unit, extent and aggregation metadata.
+#|
 #| output_files:
 #|   - name: plant_validation_tracker.md
 #|     path: docs/
 #|     description: |
-#|       Markdown-formatted table of all plant validation comparisons.
+#|       Markdown table of tracked plant validation variable pairs, rendered by
+#|       the MkDocs site through its Plants navigation.
 #|
 #| package_dependencies:
 #|   - knitr
 #|
 #| usage_notes: |
-#|   Run this script to regenerate the validation tracking table.
-#|   It reads comparison CSVs with explicit aggregation metadata and generates
-#|   a Markdown table that is automatically picked up by the MkDocs site.
+#|   Run from this script's directory because input and output paths are
+#|   relative. First run master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R, then master_comparisons.R to create
+#|   the comparison CSVs. The tracker validates that each file contains the
+#|   required variable, unit, extent and aggregation columns. When changing the
+#|   tracked set, update both comparison_files below and input_files above. The
+#|   output is linked in the Plants navigation in mkdocs.yml.
 #| ---
 
 library(knitr)
 
 # List of all plant comparison output files to track
 comparison_files <- c(
+  "../../../../../data/derived/plant/output_data/validation/comparisons/gpp_and_npp_comparison_maliau_2.csv",
   "../../../../../data/derived/plant/output_data/validation/comparisons/realised_tissue_productivity_comparison_maliau_2.csv",
   "../../../../../data/derived/plant/output_data/validation/comparisons/reproductive_turnover_comparison_maliau_2.csv",
   "../../../../../data/derived/plant/output_data/validation/comparisons/symbiote_allocation_comparison_maliau_2.csv",

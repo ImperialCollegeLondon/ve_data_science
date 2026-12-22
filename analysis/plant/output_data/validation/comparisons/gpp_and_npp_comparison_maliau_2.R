@@ -2,9 +2,11 @@
 #| title: gpp_and_npp_comparison_maliau_2
 #|
 #| description: |
-#|   Compares standardised Virtual Ecosystem GPP and NPP predictions with
-#|   field observations for Maliau scenario 2. Variables are loaded from
-#|   ../variable_mapping/gpp_and_npp_mapping_maliau_2.yml.
+#|   Compares observed plot-level GPP and NPP with Maliau 2 Virtual Ecosystem
+#|   estimates for the measurement periods declared in observed metadata. The
+#|   mapping contract selects the variables and uncertainty fields. Model
+#|   predictions include root-exudate carbon, which is not measured in the
+#|   observations, so the comparison is not strictly like-for-like.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -34,13 +36,19 @@
 #|     description: |
 #|       One row per observed plot and mapped variable, including observed SE,
 #|       pooled model SD, spatial/temporal extents, and aggregation statuses.
+#|       The same cell-pooled prediction is repeated for each observed plot.
 #|
 #| package_dependencies:
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run from this script's directory. Variables are defined in the mapping
-#|   YAML. Observed values are per plot and period-averaged; predictions are
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R; predicted processing uses the
+#|   observed metadata to select each variable's measurement period. The
+#|   predicted workflow requires the repository .venv with Pint available to
+#|   reticulate. The mapping YAML defines the compared variables. Observed
+#|   values are per plot and period-averaged; predicted values and SDs are
 #|   pooled across cells and timesteps in each variable's selected period.
 #|   Both datasets use Mg C ha-1 year-1. Predicted SD describes pooled
 #|   cell-timestep variability, not prediction uncertainty.

@@ -2,14 +2,11 @@
 #| title: gpp_and_npp_maliau_2
 #|
 #| description: |
-#|   Calculates gpp and npp from Virtual Ecosystem plant cohort output for the
-#|   Maliau 2 scenario. Cohort-level gpp and npp are multiplied by cohort
-#|   individuals, corrected for cell area and timestep duration to give an
-#|   annualised area-normalised rate per cell and timestep.
-#|   These standardised gpp and npp values are also pooled across
-#|   all cells and timesteps within the selected period into a single mean and
-#|   standard deviation, matching the spatial and temporal extent of the
-#|   validation data.
+#|   Calculates annualised, area-normalised GPP and NPP for each Maliau 2 grid
+#|   cell and model interval from Virtual Ecosystem cohort output. It also
+#|   pools each variable across cells and timesteps in the matching observed
+#|   validation period to produce a mean and standard deviation. The initial
+#|   timestep has no preceding state, so its interval rate is NA.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -24,29 +21,40 @@
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
 #|       Virtual Ecosystem plant cohort output containing gpp and npp carbon
-#|       mass per individual, cohort abundance, cell coordinates, and timestep
-#|       indices.
+#|       mass per individual, cohort abundance, cell coordinates and timestep
+#|       indices. The script reads whole_crown_gpp and npp.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid coordinate vectors used to map cell IDs.
+#|     description: Maliau 2 grid coordinates and CRS used to assign cell IDs.
+#|   - name: compiled_configuration.toml
+#|     path: data/scenarios/maliau/maliau_2/out
+#|     description: |
+#|       Compiled simulation configuration. Supplies the start date, cell area
+#|       and timestep duration used to date and standardise output rates.
 #|   - name: master_observed_data_processing_metadata.yml
 #|     path: analysis/plant/output_data/validation/metadata
 #|     description: |
-#|       Provides the validation period (`period_start`/`period_end`) declared
-#|       by carbon_balance_components_maliau.R, so the pooled mean/sd below
-#|       always match the observed dataset's temporal extent. Requires
-#|       master_observed_data_processing.R to have been run first.
+#|       Declares the observation periods for GPP_WithMycorrhiza and
+#|       TotalNPP_WithMycorrhiza. The periods select which predicted intervals
+#|       contribute to each pooled summary.
+#|
+#| source_files:
+#|   - name: get_ve_variables.R
+#|     path: tools/R/R
+#|     description: |
+#|       Provides standardise_ve_cohort_carbon_output(), which converts cohort
+#|       carbon output to annual area-normalised cell values and period-pooled
+#|       mean and standard deviation.
 #|
 #| output_files:
 #|   - name: gpp_and_npp_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/predicted_outputs_processing
 #|     description: |
-#|       Gpp and npp in Mg C ha-1 year-1, with one row per cell and timestep,
-#|       plus a pooled mean and standard deviation across all cells and
-#|       timesteps within each variable's selected period. The mean/sd/period
-#|       columns are `NA` for timesteps outside the selected period.
-#|       The standard deviation describes variability across cells and intervals,
-#|       not prediction uncertainty.
+#|       GPP and NPP in Mg C ha-1 year-1, with one row per cell and timestep,
+#|       plus per-variable period labels and pooled means and standard
+#|       deviations. Pooled fields are NA outside their selected periods; SD
+#|       describes variability across cells and intervals, not prediction
+#|       uncertainty.
 #|     variables:
 #|       - name: cell_id
 #|         type: integer
@@ -139,26 +147,16 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   If no period dates are supplied, the mean/sd are pooled across the entire
-#|   simulation instead. Dates are matched by month.
-#|   The validation data provide a single regional mean rather than
-#|   observations for individual cells, so `<variable>_mean` (pooled across
-#|   all cells and timesteps in the selected period) is the primary
-#|   comparison value.
-#|   Each variable's period is loaded at runtime from its own corresponding
-#|   variable in master_observed_data_processing_metadata.yml:
-#|   gpp -> GPP_WithMycorrhiza, npp -> TotalNPP_WithMycorrhiza.
-#|   The predicted VE GPP and NPP outputs include carbon used for allocation to
-#|   symbiotes, so the matching observations are the with-mycorrhiza totals.
-#|   The without-mycorrhiza variants exclude that contribution.
-#|   The validation GPP and NPP do not include carbon allocated to root
-#|   exudates because this flux was not measured. The VE GPP and NPP include
-#|   this carbon, so their values contain an extra component relative to the
-#|   validation data. Subtracting root-exudate allocation from predicted NPP
-#|   would align its measurement boundary; this script currently reports the
-#|   unadjusted model values.
-#|   Input carbon masses are in kg C per individual per timestep for gpp and npp.
-#|   Each variable has its own selected-period column.
+#|   Run from this script's directory or through
+#|   master_predicted_outputs_processing.R because paths are relative. Run
+#|   master_observed_data_processing.R first; the observed metadata supplies
+#|   each variable's period, matched by month. The pooled mean is the primary
+#|   comparison value, while SD describes variation across cells and intervals,
+#|   not prediction uncertainty. The model outputs include symbiote allocation,
+#|   matching the observed with-mycorrhiza totals. Root exudates were not
+#|   measured, however, so the script reports unadjusted model GPP and NPP that
+#|   include this extra component. The repository .venv must be available to
+#|   reticulate with Pint installed (provision the environment with uv).
 #| ---
 
 library(data.table)

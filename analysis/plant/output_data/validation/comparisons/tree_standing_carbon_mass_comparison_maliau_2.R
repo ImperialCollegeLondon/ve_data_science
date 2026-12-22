@@ -2,10 +2,11 @@
 #| title: tree_standing_carbon_mass_comparison_maliau_2
 #|
 #| description: |
-#|   Compares observed plot-level tree standing carbon mass with Virtual
-#|   Ecosystem cell-level stem, foliage and fine-root carbon mass for Maliau-2. Each
-#|   comparison row represents one observed plot, one overlapping VE cell,
-#|   and one census date (2011, 2014, 2015, 2017, or 2019).
+#|   Compares observed plot-level tree standing carbon mass for the 2011 cohort
+#|   with Virtual Ecosystem cell-level stem, foliage and fine-root carbon mass
+#|   for the same initial cohort in Maliau-2. Each comparison row represents
+#|   one observed plot, one overlapping VE cell, and one census date (2011,
+#|   2014, 2015, 2017, or 2019).
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -24,8 +25,9 @@
 #|   - name: tree_standing_carbon_mass_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/predicted_outputs_processing
 #|     description: |
-#|       VE cell-time total and per-PFT standing carbon mass. Repeated total
-#|       values are reduced to one cell-time row for comparison.
+#|       VE cell-time total and per-PFT standing carbon mass for the initial
+#|       cohort. Repeated total values are reduced to one cell-time row for
+#|       comparison.
 #|   - name: tree_standing_carbon_mass_mapping_maliau_2.yml
 #|     path: analysis/plant/output_data/validation/variable_mapping
 #|     description: Observed-to-predicted variable and date mappings.
@@ -40,7 +42,8 @@
 #|       Row-level observed and predicted stem, foliage and fine-root carbon mass
 #|       comparisons for each plot-cell-census-date combination across the
 #|       2011, 2014, 2015, 2017, and 2019 censuses, including spatial and
-#|       temporal aggregation status.
+#|       temporal aggregation status and observed SEs. Predicted uncertainty is
+#|       not available in the mapped output.
 #|   - name: maliau_2_cells_and_observed_plots.png
 #|     path: data/derived/plant/output_data/validation/comparisons/comparisons_figures_maliau_2
 #|     description: VE cell IDs and observed plot footprints and centroids.
@@ -67,12 +70,18 @@
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Observed plot values are repeated for every VE cell intersecting the plot
-#|   footprint. These repeated comparison rows are not independent observations.
-#|   Aggregation status is exact when rows retain one plot/cell and census/
-#|   timestep unit; exact does not necessarily mean exact equal coordinates or dates.
-#|   Observed fine-root standard errors reflect only coarse-to-fine root ratio
-#|   uncertainty, not uncertainty in the underlying allometric prediction.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R; predicted processing uses observed
+#|   plot data for plot-cell overlays. Observed plot values are repeated for
+#|   every VE cell intersecting the plot footprint, so repeated comparison
+#|   rows are not independent observations. Each census date is matched to the
+#|   model timestep where timestep_start_date < census_date <= timestep_end_date;
+#|   exact aggregation does not imply identical coordinates or dates. The
+#|   comparison covers the 2011-recorded initial cohort, not recruits. Predicted
+#|   uncertainty is not available in the mapped output. Observed fine-root
+#|   standard errors reflect only coarse-to-fine root ratio uncertainty, not
+#|   uncertainty in the underlying allometric prediction.
 #| ---
 
 library(data.table)

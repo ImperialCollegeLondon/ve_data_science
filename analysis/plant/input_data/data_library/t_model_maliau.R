@@ -2,16 +2,15 @@
 #| title: t_model_maliau
 #|
 #| description: |
-#|     This script calculates PFT-level values for the Virtual Ecosystem plant
-#|     T model using tree census and functional-trait data from Maliau and the
-#|     SAFE Project. Taxa are linked to their PFT using the pfts_maliau output,
-#|     and PFT-specific height-diameter and crown-area relationships are fitted
-#|     from the 2011 census data.
+#|   Builds PFT-level parameters for the Virtual Ecosystem plant T model by
+#|   combining SAFE census and trait data with literature-based constants.
+#|   Census taxa are linked to PFTs from pfts_maliau, and 2011 height-diameter
+#|   and crown-area relationships are fitted for each PFT.
 #|
-#|     The output combines fitted parameters with trait-derived and literature-
-#|     based plant parameters, including wood density, specific leaf area,
-#|     turnover, respiration, root allocation, mortality, recruitment, and
-#|     propagule supply values.
+#|   The output combines fitted structural parameters with wood density,
+#|   specific leaf area, turnover, respiration, allocation, mortality,
+#|   recruitment and propagule-supply values. It is the main PFT parameter
+#|   table used by later plant data-library workflows.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -25,18 +24,14 @@
 #|   - name: tree_census_11_20.xlsx
 #|     path: data/primary/plant/tree_census
 #|     description: |
+#|       SAFE Project tree-census data from 2011-2020. This script uses 2011
+#|       DBH, height and crown measurements for PFT model fitting. Source:
 #|       https://doi.org/10.5281/zenodo.14882506
-#|       Tree census data from the SAFE Project 2011–2020.
-#|       Data includes measurements of DBH and estimates of tree height for
-#|       all stems, fruiting and flowering estimates, estimates of epiphyte
-#|       and liana cover, and taxonomic IDs.
 #|   - name: pfts_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       A CSV file containing the plant functional type classification for taxa
-#|       in the tree census. The file contains pft_name, taxa_name, taxa_level,
-#|       species, genus and family columns linking each taxon to its assigned
-#|       plant functional type (PFT).
+#|       Taxon-PFT lookup linking census taxa to emergent, overstory, understory
+#|       or pioneer PFT assignments.
 #|   - name: inagawa_nutrients_wood_density.xlsx
 #|     path: data/primary/plant/traits_data
 #|     description: |
@@ -54,7 +49,8 @@
 #|   - name: t_model_maliau.csv
 #|     path: data/derived/plant/input_data/data_library
 #|     description: |
-#|       A CSV file listing T-model parameters by pft.
+#|       PFT-level T-model parameter table used by downstream plant input
+#|       workflows to define plant structure and process parameters.
 #|     variables:
 #|       - name: pft_name
 #|         type: character
@@ -457,12 +453,11 @@
 #|   - stringr
 #|
 #| usage_notes: |
-#|   Run from this script's directory because input and output paths are
-#|   relative. The script uses the 2011 census measurements available in the
-#|   SAFE Project tree census and combines them with trait and literature data.
-#|   Several parameters are applied uniformly across PFTs where the available
-#|   data do not support PFT-specific estimates. The output is a data-library
-#|   input for downstream plant model configuration.
+#|   Run this script directly or through master_data_library.R from this
+#|   script's directory because input and output paths are relative. It depends
+#|   on pfts_maliau.csv and should run after that PFT lookup has been generated.
+#|   Several literature-based parameters are applied uniformly across PFTs where
+#|   the available data do not support PFT-specific estimates.
 #| ---
 
 # Load packages

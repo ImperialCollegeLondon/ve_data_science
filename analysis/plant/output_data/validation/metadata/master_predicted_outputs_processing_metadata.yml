@@ -1,18 +1,15 @@
 title: master_predicted_outputs_processing_metadata
 generated_by: analysis/plant/output_data/validation/predicted_outputs_processing/master_predicted_outputs_processing.R
-generated_on: '2026-12-07'
+generated_on: '2026-12-16'
 scripts:
 - script_path: gpp_and_npp_maliau_2.R
   title: gpp_and_npp_maliau_2
   description: |
-    Calculates gpp and npp from Virtual Ecosystem plant cohort output for the
-    Maliau 2 scenario. Cohort-level gpp and npp are multiplied by cohort
-    individuals, corrected for cell area and timestep duration to give an
-    annualised area-normalised rate per cell and timestep.
-    These standardised gpp and npp values are also pooled across
-    all cells and timesteps within the selected period into a single mean and
-    standard deviation, matching the spatial and temporal extent of the
-    validation data.
+    Calculates annualised, area-normalised GPP and NPP for each Maliau 2 grid
+    cell and model interval from Virtual Ecosystem cohort output. It also
+    pools each variable across cells and timesteps in the matching observed
+    validation period to produce a mean and standard deviation. The initial
+    timestep has no preceding state, so its interval rate is NA.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -21,28 +18,38 @@ scripts:
     path: data/scenarios/maliau/maliau_2/out
     description: |
       Virtual Ecosystem plant cohort output containing gpp and npp carbon
-      mass per individual, cohort abundance, cell coordinates, and timestep
-      indices.
+      mass per individual, cohort abundance, cell coordinates and timestep
+      indices. The script reads whole_crown_gpp and npp.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 grid coordinate vectors used to map cell IDs.
+    description: Maliau 2 grid coordinates and CRS used to assign cell IDs.
+  - name: compiled_configuration.toml
+    path: data/scenarios/maliau/maliau_2/out
+    description: |
+      Compiled simulation configuration. Supplies the start date, cell area
+      and timestep duration used to date and standardise output rates.
   - name: master_observed_data_processing_metadata.yml
     path: analysis/plant/output_data/validation/metadata
     description: |
-      Provides the validation period (`period_start`/`period_end`) declared
-      by carbon_balance_components_maliau.R, so the pooled mean/sd below
-      always match the observed dataset's temporal extent. Requires
-      master_observed_data_processing.R to have been run first.
+      Declares the observation periods for GPP_WithMycorrhiza and
+      TotalNPP_WithMycorrhiza. The periods select which predicted intervals
+      contribute to each pooled summary.
+  source_files:
+  - name: get_ve_variables.R
+    path: tools/R/R
+    description: |
+      Provides standardise_ve_cohort_carbon_output(), which converts cohort
+      carbon output to annual area-normalised cell values and period-pooled
+      mean and standard deviation.
   output_files:
   - name: gpp_and_npp_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      Gpp and npp in Mg C ha-1 year-1, with one row per cell and timestep,
-      plus a pooled mean and standard deviation across all cells and
-      timesteps within each variable's selected period. The mean/sd/period
-      columns are `NA` for timesteps outside the selected period.
-      The standard deviation describes variability across cells and intervals,
-      not prediction uncertainty.
+      GPP and NPP in Mg C ha-1 year-1, with one row per cell and timestep,
+      plus per-variable period labels and pooled means and standard
+      deviations. Pooled fields are NA outside their selected periods; SD
+      describes variability across cells and intervals, not prediction
+      uncertainty.
     variables:
     - name: cell_id
       type: integer
@@ -133,38 +140,26 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    If no period dates are supplied, the mean/sd are pooled across the entire
-    simulation instead. Dates are matched by month.
-    The validation data provide a single regional mean rather than
-    observations for individual cells, so `<variable>_mean` (pooled across
-    all cells and timesteps in the selected period) is the primary
-    comparison value.
-    Each variable's period is loaded at runtime from its own corresponding
-    variable in master_observed_data_processing_metadata.yml:
-    gpp -> GPP_WithMycorrhiza, npp -> TotalNPP_WithMycorrhiza.
-    The predicted VE GPP and NPP outputs include carbon used for allocation to
-    symbiotes, so the matching observations are the with-mycorrhiza totals.
-    The without-mycorrhiza variants exclude that contribution.
-    The validation GPP and NPP do not include carbon allocated to root
-    exudates because this flux was not measured. The VE GPP and NPP include
-    this carbon, so their values contain an extra component relative to the
-    validation data. Subtracting root-exudate allocation from predicted NPP
-    would align its measurement boundary; this script currently reports the
-    unadjusted model values.
-    Input carbon masses are in kg C per individual per timestep for gpp and npp.
-    Each variable has its own selected-period column.
+    Run from this script's directory or through
+    master_predicted_outputs_processing.R because paths are relative. Run
+    master_observed_data_processing.R first; the observed metadata supplies
+    each variable's period, matched by month. The pooled mean is the primary
+    comparison value, while SD describes variation across cells and intervals,
+    not prediction uncertainty. The model outputs include symbiote allocation,
+    matching the observed with-mycorrhiza totals. Root exudates were not
+    measured, however, so the script reports unadjusted model GPP and NPP that
+    include this extra component. The repository .venv must be available to
+    reticulate with Pint installed (provision the environment with uv).
 - script_path: realised_tissue_productivity_maliau_2.R
   title: realised_tissue_productivity_maliau_2
   description: |
     Calculates realised stem, foliage, root and reproductive carbon
-    productivity from Virtual Ecosystem plant cohort output for the Maliau 2
-    scenario. Cohort-level biomasses are multiplied by cohort individuals,
-    summed to cell-level carbon stocks, and differenced between consecutive
-    timesteps to give an annual area-normalised rate per cell and timestep.
-    `time_index = 0` has no preceding timestep, so its rate is `NA`. The
-    rate is also pooled across all cells and timesteps within the selected
-    period into a single mean and standard deviation, matching the spatial
-    and temporal extent of the expected validation data.
+    productivity from Maliau 2 Virtual Ecosystem plant cohort output. It
+    aggregates cohort biomass to cell stocks and differences consecutive
+    timesteps to produce annual area-normalised rates. For each tissue, it also
+    pools the rate across cells and timesteps within that tissue's observed
+    validation period. The initial timestep has no preceding state, so its
+    productivity is NA.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -172,18 +167,32 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort output containing realised tissue carbon
-      mass per individual, cohort abundance, cell identifiers, and timestamps.
+      Virtual Ecosystem cohort output containing per-individual stem, foliage,
+      root, fruit and seed carbon biomass, cohort abundance and cell
+      coordinates for each timestep.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 grid coordinate vectors used to map cell IDs.
+    description: Maliau 2 grid coordinates and CRS used to map coordinates to cell
+      IDs.
+  - name: compiled_configuration.toml
+    path: data/scenarios/maliau/maliau_2/out
+    description: |
+      Compiled Maliau 2 run configuration. Supplies the simulation start date,
+      grid cell area and timestep duration used to calculate dates and
+      standardise productivity.
   - name: master_observed_data_processing_metadata.yml
     path: analysis/plant/output_data/validation/metadata
     description: |
-      Provides the validation period (`period_start`/`period_end`) declared
-      by carbon_balance_components_maliau.R, so the pooled mean/sd below
-      always match the observed dataset's temporal extent. Requires
-      master_observed_data_processing.R to have been run first.
+      Provides observed validation periods for stem, foliage, root and
+      reproductive productivity. The periods determine which cell-timestep
+      rates contribute to each pooled mean and standard deviation.
+  source_files:
+  - name: get_ve_variables.R
+    path: tools/R/R
+    description: |
+      Provides calculate_ve_realised_tissue_productivity(), which aggregates
+      cohort biomass and calculates interval productivity and period-pooled
+      statistics.
   output_files:
   - name: realised_tissue_productivity_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
@@ -348,29 +357,23 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    If no period dates are supplied, the mean/sd are pooled across the entire
-    simulation instead. Dates are matched by month.
-    The validation data provide a single regional mean rather than
-    observations for individual cells, so `<variable>_mean` (pooled across
-    all cells and timesteps in the selected period) is the primary
-    comparison value.
-    Each tissue's period is loaded at runtime from its own corresponding
-    variable in master_observed_data_processing_metadata.yml (stem ->
-    WoodyNPP_Stem, foliage -> CanopyNPP_Leaf, root -> FineRootNPP,
-    reproductive -> CanopyNPP_Reproductive), so they always match the
-    observed dataset's declared periods without manual syncing.
+    Run from this script's directory or through
+    master_predicted_outputs_processing.R because paths are relative. It needs
+    the repository .venv with Pint available through reticulate; create or sync
+    the environment with uv before running. Run master_observed_data_processing.R
+    first because this script reads its metadata to obtain tissue-specific
+    validation periods. Period boundaries are matched by month. The pooled mean
+    is the primary comparison value; pooled SD describes variability across
+    cells and intervals, not prediction uncertainty. If a period is not
+    supplied to the helper, it pools over the full simulation.
 - script_path: reproductive_turnover_maliau_2.R
   title: reproductive_turnover_maliau_2
   description: |
-    Calculates reproductive turnover (fruit and seed combined)
-    from Virtual Ecosystem array variable outputs for the Maliau 2
-    scenario. Fruit and seed turnover are combined, and corrected for cell area
-    and timestep duration to give an annualised area-normalised rate per cell
-    and timestep.
-    These standardised turnover values are also pooled across
-    all cells and timesteps within the selected period into a single mean and
-    standard deviation, matching the spatial and temporal extent of the
-    validation data.
+    Calculates annualised, area-normalised reproductive turnover for each
+    Maliau 2 cell, PFT and timestep by combining fruit and seed turnover from
+    the Virtual Ecosystem NetCDF output. It also pools the cell-total rate
+    across cells and timesteps in the observed reproductive-productivity period
+    to produce a comparison mean and standard deviation.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -378,18 +381,27 @@ scripts:
   - name: model_data.nc
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem array variable outputs containing fruit and seed
-      turnover per pft, cell coordinates and timestep index.
+      Virtual Ecosystem NetCDF output containing fruit and seed turnover by
+      PFT, cell and timestep, plus the coordinate axes.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 grid coordinate vectors used to map cell IDs.
+    description: Maliau 2 grid coordinates and CRS used to assign cell IDs.
+  - name: compiled_configuration.toml
+    path: data/scenarios/maliau/maliau_2/out
+    description: |
+      Compiled simulation configuration. Supplies the start date, cell area
+      and timestep duration used to date and standardise turnover.
   - name: master_observed_data_processing_metadata.yml
     path: analysis/plant/output_data/validation/metadata
     description: |
-      Provides the validation period (`period_start`/`period_end`) declared
-      by carbon_balance_components_maliau.R, so the pooled mean/sd below
-      always match the observed dataset's temporal extent. Requires
-      master_observed_data_processing.R to have been run first.
+      Provides the observed `CanopyNPP_Reproductive` measurement period used
+      to select timesteps for the pooled cell-total mean and SD.
+  source_files:
+  - name: get_ve_variables.R
+    path: tools/R/R
+    description: |
+      Provides standardise_ve_cohort_carbon_output(), used to process
+      cell-level turnover and calculate period-pooled statistics.
   output_files:
   - name: reproductive_turnover_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
@@ -476,27 +488,23 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    If no period dates are supplied, the mean/sd are pooled across the entire
-    simulation instead. Dates are matched by month.
-    The validation data provide a single regional mean rather than
-    observations for individual cells, so `reproductive_turnover_cell_mean`
-    is the primary comparison value. It is pooled across unique cells and
-    timesteps in the selected period.
-    The selected period is loaded from `CanopyNPP_Reproductive` in
-    master_observed_data_processing_metadata.yml. Input carbon masses are in
-    kg C per cell per timestep and are standardised to Mg C ha-1 year-1.
+    Run from this script's directory or through
+    master_predicted_outputs_processing.R because paths are relative. Run
+    master_observed_data_processing.R first; the observed metadata supplies
+    the CanopyNPP_Reproductive period, matched by month. The cell-total mean
+    is the primary comparison value because observations are regional rather
+    than cell-level. Its SD describes variability across unique cells and
+    timesteps, not prediction uncertainty. The repository .venv must be
+    available to reticulate with Pint installed (provision the environment
+    with uv).
 - script_path: respiration_and_turnover_maliau_2.R
   title: respiration_and_turnover_maliau_2
   description: |
-    Calculates respiration (stem, foliage, fine roots) and turnover (branch,
-    foliage) from Virtual Ecosystem plant cohort output for the Maliau 2
-    scenario. Cohort-level respiration and turnover are multiplied by cohort
-    individuals, corrected for cell area and timestep duration to give an
-    annualised area-normalised rate per cell and timestep.
-    These standardised respiration and turnover values are also pooled across
-    all cells and timesteps within the selected period into a single mean and
-    standard deviation, matching the spatial and temporal extent of the
-    validation data.
+    Calculates annualised, area-normalised stem, foliage and fine-root
+    respiration and branch and foliage turnover for each Maliau 2 cell and
+    timestep from Virtual Ecosystem cohort output. It also pools each variable
+    across cells and timesteps in the matching observed validation period to
+    produce a mean and standard deviation.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -504,19 +512,29 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort output containing respiration and
-      turnover carbon mass per individual, cohort abundance, cell
-      coordinates, and timestep indices.
+      Virtual Ecosystem cohort output containing per-individual respiration
+      and turnover carbon masses, cohort abundance, cell coordinates and
+      timestep indices.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 grid coordinate vectors used to map cell IDs.
+    description: Maliau 2 grid coordinates and CRS used to assign cell IDs.
+  - name: compiled_configuration.toml
+    path: data/scenarios/maliau/maliau_2/out
+    description: |
+      Compiled simulation configuration. Supplies the start date, cell area
+      and timestep duration used to date and standardise output rates.
   - name: master_observed_data_processing_metadata.yml
     path: analysis/plant/output_data/validation/metadata
     description: |
-      Provides the validation period (`period_start`/`period_end`) declared
-      by carbon_balance_components_maliau.R, so the pooled mean/sd below
-      always match the observed dataset's temporal extent. Requires
-      master_observed_data_processing.R to have been run first.
+      Declares the observation periods for each respiration and turnover
+      variable. These periods determine which cell-timestep rates contribute
+      to each pooled summary.
+  source_files:
+  - name: get_ve_variables.R
+    path: tools/R/R
+    description: |
+      Provides standardise_ve_cohort_carbon_output(), which calculates
+      interval rates and period-pooled means and standard deviations.
   output_files:
   - name: respiration_and_turnover_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
@@ -703,31 +721,23 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    If no period dates are supplied, the mean/sd are pooled across the entire
-    simulation instead. Dates are matched by month.
-    The validation data provide a single regional mean rather than
-    observations for individual cells, so `<variable>_mean` (pooled across
-    all cells and timesteps in the selected period) is the primary
-    comparison value.
-    Each variable's period is loaded at runtime from its own corresponding
-    variable in master_observed_data_processing_metadata.yml:
-    stem respiration -> R_Stem, foliage respiration -> R_Leaf,
-    fine root respiration -> R_FineRoots, branch turnover ->
-    WoodyNPP_BranchTurnover, foliage turnover -> CanopyNPP_Leaf.
-    Input carbon masses are in kg C per individual per timestep.
-    Each variable has its own selected-period column.
+    Run from this script's directory or through
+    master_predicted_outputs_processing.R because paths are relative. Run
+    master_observed_data_processing.R first; the observed metadata supplies
+    the periods for R_Stem, R_Leaf, R_FineRoots, WoodyNPP_BranchTurnover and
+    CanopyNPP_Leaf, matched by month. The pooled mean is the primary comparison
+    value because observations are regional rather than cell-level. SD
+    describes variability across cells and intervals, not prediction
+    uncertainty. Input carbon masses are kg C per individual per timestep.
+    The repository .venv must be available to reticulate with Pint installed
+    (provision the environment with uv).
 - script_path: symbiote_allocation_maliau_2.R
   title: symbiote_allocation_maliau_2
   description: |
-    Calculates symbiote allocation
-    from Virtual Ecosystem array variable outputs for the Maliau 2
-    scenario. Symbiote allocation is corrected for cell area
-    and timestep duration to give an annualised area-normalised rate per cell
-    and timestep.
-    These standardised symbiote allocation values are also pooled across
-    all cells and timesteps within the selected period into a single mean and
-    standard deviation, matching the spatial and temporal extent of the
-    validation data.
+    Calculates annualised, area-normalised symbiote carbon allocation for each
+    Maliau 2 grid cell and timestep from Virtual Ecosystem NetCDF output. It
+    also pools the cell-level rate across cells and timesteps in the observed
+    validation period to produce a comparison mean and standard deviation.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -735,18 +745,27 @@ scripts:
   - name: model_data.nc
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem array variable outputs containing symbiote allocation
-      per cell, cell coordinates and timestep index.
+      Virtual Ecosystem NetCDF output containing plant_symbiote_carbon_supply
+      by cell and timestep, plus the coordinate axes.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 grid coordinate vectors used to map cell IDs.
+    description: Maliau 2 grid coordinates and CRS used to assign cell IDs.
+  - name: compiled_configuration.toml
+    path: data/scenarios/maliau/maliau_2/out
+    description: |
+      Compiled simulation configuration. Supplies the start date, cell area
+      and timestep duration used to date and standardise allocation rates.
   - name: master_observed_data_processing_metadata.yml
     path: analysis/plant/output_data/validation/metadata
     description: |
-      Provides the validation period (`period_start`/`period_end`) declared
-      by carbon_balance_components_maliau.R, so the pooled mean/sd below
-      always match the observed dataset's temporal extent. Requires
-      master_observed_data_processing.R to have been run first.
+      Provides the observed TotalNPP_WithMycorrhiza period used to select
+      timesteps for the pooled cell-total mean and standard deviation.
+  source_files:
+  - name: get_ve_variables.R
+    path: tools/R/R
+    description: |
+      Sourced to load shared Virtual Ecosystem output helpers. The symbiote
+      allocation calculation in this script is performed locally.
   output_files:
   - name: symbiote_allocation_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
@@ -821,24 +840,23 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    If no period dates are supplied, the mean/sd are pooled across the entire
-    simulation instead. Dates are matched by month.
-    The validation data provide a single regional mean rather than
-    observations for individual cells, so `symbiote_allocation_mean`
-    is the primary comparison value. It is pooled across unique cells and
-    timesteps in the selected period.
-    The selected period is loaded from `TotalNPP_WithMycorrhiza` in
-    master_observed_data_processing_metadata.yml.
-    Input symbiote allocation rates are in kg C m-2 day-1 and are
-    converted to Mg C ha-1 year-1.
+    Run from this script's directory or through
+    master_predicted_outputs_processing.R because paths are relative. Run
+    master_observed_data_processing.R first; its metadata supplies the
+    TotalNPP_WithMycorrhiza period, matched by month. The regional observed
+    value is compared with symbiote_allocation_mean pooled across unique cells
+    and timesteps; SD describes that variability, not prediction uncertainty.
+    Input allocation is in kg C m-2 day-1 and is converted to Mg C ha-1 year-1.
+    The repository .venv must be available to reticulate with Pint installed
+    (provision the environment with uv).
 - script_path: tree_standing_carbon_mass_maliau_2.R
   title: tree_standing_carbon_mass_maliau_2
   description: |
-    This script calculates Virtual Ecosystem standing stem, foliage and fine-root
-    carbon mass for every Maliau-2 grid cell and model timestep for initial cohorts
-    only (trees present at simulation start, dbh > 0.002 m). Cohort-level
-    biomass is multiplied by cohort abundance, summed across cohorts, and
-    standardised to kg C ha-1.
+    Calculates initial-cohort standing stem, foliage and fine-root carbon mass
+    for Maliau 2 grid cells at each model timestep. Per-individual cohort
+    biomass is multiplied by abundance, summed and standardised to kg C ha-1.
+    The CSV includes total and PFT-specific masses; diagnostic figures show
+    their spatial and temporal patterns.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -846,21 +864,22 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort data including cohort identifiers, cell
-      coordinates (cell_x, cell_y), plant functional types, DBH values,
-      biomass components (stem, foliage and fine-root carbon), abundance,
-      crown GPP, and timesteps. Fine-root carbon is read from root_C_biomass.
+      Virtual Ecosystem cohort output containing cohort IDs, cell coordinates,
+      PFT, initial and current DBH, stem/foliage/root carbon biomass,
+      abundance and timestep data. whole_crown_gpp identifies initialisation
+      rows; fine-root carbon is read from root_C_biomass.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+    description: Maliau 2 grid coordinates, CRS and cell resolution used to construct
+      cells and assign cell IDs.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
-    description: Simulation start date and update interval.
+    description: |
+      Compiled simulation configuration. Supplies the start date, cell area
+      and timestep duration used to date and standardise biomass.
   - name: tree_standing_carbon_mass_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
-    description: |
-      Observed plot data including plot locations, areas, and census dates
-      (2011, 2014, 2015, 2017, 2019). Used for spatial matching and diagnostic
+    description: Observed plot locations, areas and census dates used for diagnostic
       figures only.
   output_files:
   - name: tree_standing_carbon_mass_maliau_2.csv
@@ -1006,19 +1025,23 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    Only initial cohorts are retained (timestep 0, dbh > 0.002 m) to match the
-    validation dataset which comprises only 2011 census trees. Initialisation
-    rows without whole_crown_gpp are excluded before cohort aggregation to avoid
-    double-counting timestep zero. Observed data census dates (2011, 2014,
-    2015, 2017, 2019)
-    are parsed and available for plot-level diagnostic comparisons.
+    Run directly or through master_predicted_outputs_processing.R from this
+    script's directory because paths are relative. Initial cohorts are selected
+    from timestep-zero rows with dbh_value > 0.002 m; this threshold separates
+    them from new recruits and is not the 10 cm census cutoff used in other
+    validation workflows. Initialization rows without whole_crown_gpp are
+    excluded from aggregation to avoid double-counting timestep zero. The
+    observed CSV is only used for diagnostic figures, not to filter model
+    output. The repository .venv must be available to reticulate with Pint
+    installed (provision the environment with uv).
 - script_path: total_tree_standing_carbon_mass_maliau_2.R
   title: total_tree_standing_carbon_mass_maliau_2
   description: |
-    This script calculates Virtual Ecosystem total standing stem, foliage and
-    fine-root carbon mass for every Maliau-2 grid cell and model timestep.
-    Cohort-level biomass is multiplied by cohort abundance, summed across
-    cohorts, and standardised to kg C ha-1.
+    Calculates total and PFT-specific standing stem, foliage and fine-root
+    carbon mass for Maliau 2 grid cells at each model timestep. Per-individual
+    cohort biomass is multiplied by abundance, summed and standardised to
+    kg C ha-1. Unlike the initial-cohort validation series, this output
+    includes recruits.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -1026,17 +1049,22 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort biomass, including root_C_biomass for
-      fine roots, abundance, cell identifiers, and timesteps.
+      Virtual Ecosystem cohort output containing per-individual stem,
+      foliage and root carbon biomass, abundance, PFT, cell coordinates and
+      timestep data.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+    description: Maliau 2 grid coordinates, CRS and cell resolution used to assign
+      cell IDs and calculate cell area.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
-    description: Simulation start date and update interval.
+    description: |
+      Compiled simulation configuration. Supplies the start date, grid-cell
+      area and timestep duration used to date and standardise model output.
   - name: total_tree_standing_carbon_mass_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
-    description: Observed plot data used for diagnostic figures only.
+    description: Observed plot coordinates and dates used for diagnostic figures and
+      plot-cell overlays only.
   output_files:
   - name: total_tree_standing_carbon_mass_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
@@ -1139,14 +1167,22 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    Initialisation rows without whole_crown_gpp are excluded before cohort
-    aggregation to avoid double-counting timestep zero.
+    Run directly or through master_predicted_outputs_processing.R from this
+    script's directory because paths are relative. The observed CSV is used
+    only for diagnostic plots and is not used to filter model outputs. Cohort
+    biomass is multiplied by abundance and aggregated by cell and timestep;
+    all cohorts, including recruits, are retained. Initialization rows without
+    whole_crown_gpp are excluded to avoid duplicating timestep zero. Cell-total
+    values are repeated across PFT rows. The repository .venv must be available
+    to reticulate with Pint installed (provision the environment with uv).
 - script_path: dbh_growth_maliau_2.R
   title: dbh_growth_maliau_2
   description: |
-    This script calculates Virtual Ecosystem mean dbh growth and total basal
-    area for selected initial cohorts in Maliau-2 grid cells at each model
-    timestep. DBH growth is annualised, and basal area is standardised per hectare.
+    Calculates abundance-weighted DBH growth and basal area for the initial
+    tree cohort in Maliau 2 grid cells. It excludes recruits and cohorts below
+    10 cm DBH, annualises timestep and census-interval growth, and standardises
+    basal area per hectare. It also matches observed plots to grid cells for
+    census-date comparisons.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -1154,20 +1190,26 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort data including cohort identifiers, cell
-      coordinates (cell_x, cell_y), plant functional types, DBH values,
-      DBH increments (delta_dbh), abundance, crown GPP, and timesteps.
+      Virtual Ecosystem cohort output containing cohort IDs, cell coordinates,
+      PFT, DBH, DBH increments, abundance, crown GPP and timestep indices.
+      Cell IDs are assigned in this script from the grid coordinates.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+    description: |
+      Maliau 2 grid geometry, coordinate vectors, CRS and cell resolution.
+      Used to assign zero-based cell IDs, create cell polygons and calculate
+      cell area for basal-area standardisation.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
-    description: Simulation start date and update interval.
+    description: |
+      Compiled simulation configuration. Supplies the start date, cell area
+      and update interval used to date and annualise model timesteps.
   - name: dbh_growth_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
     description: |
-      Observed plot-level DBH growth and basal area, including plot
-      coordinates, plot area, and census dates.
+      Observed plot-level DBH growth and basal area, with plot coordinates,
+      area and census dates. Used to match OG plots to overlapping model cells
+      and to define census intervals.
   output_files:
   - name: dbh_growth_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
@@ -1358,26 +1400,26 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    Initialisation cohorts with dbh >= 0.1 m are retained to compare with the
-    2011 census cohort. Initialisation rows are then excluded from growth
-    calculations because they do not contain timestep growth.
-    Census-interval growth sums cohort delta_dbh for timesteps ending after the
-    first census date and on or before the second. Growth is annualised by the
-    duration of those timesteps and weighted by surviving cohort abundance at
-    the last selected timestep. Export rounding and model limits on DBH may
-    make summed increments differ from DBH change.
-    Interval SD describes variation between trees. A cell is assigned the
-    first matching observed plot;
-    unmatched cells have missing plot and census-specific values.
-    The local Python environment must provide pint for timing conversion.
+    Run from this script's directory or through
+    master_predicted_outputs_processing.R because paths are relative. Initial
+    cohorts are identified from timestep-zero rows with DBH >= 0.1 m; new
+    recruits and initialisation rows are excluded from growth calculations.
+    Interval growth sums cohort delta_dbh over timesteps ending after the first
+    census date and on or before the second, then annualises and weights by
+    surviving abundance at the interval end. Export rounding and model DBH
+    limits can make summed increments differ from observed DBH change. The SD
+    describes variation between trees. Each cell is linked to its first
+    intersecting observed plot; unmatched cells have missing plot-specific
+    values. The repository .venv must be available to reticulate with Pint
+    installed (provision the environment with uv).
 - script_path: mortality_maliau_2.R
   title: mortality_maliau_2
   description: |
-    This script calculates Virtual Ecosystem tree mortality for every Maliau-2
-    grid cell and model timestep for initial cohorts only (trees present at
-    simulation start, dbh >= 0.10 m). Cell-level mortality counts are
-    standardised per hectare and per year; mortality fractions of initial trees
-    are annualised.
+    Calculates mortality for initial plant cohorts (DBH >= 10 cm at simulation
+    start) in Maliau 2 grid cells. Death counts are inferred from decreases in
+    cohort abundance between timesteps, then reported per hectare per year and
+    as annualised fractions of initial cohort abundance. It also pools these
+    values over intervals bounded by observed census dates.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -1385,30 +1427,32 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort data including cohort identifiers, cell
-      coordinates (cell_x, cell_y), plant functional types, DBH values,
-      abundance, crown GPP, and timesteps.
+      Virtual Ecosystem cohort output containing cohort IDs, cell coordinates,
+      PFT, DBH, abundance and timestep data. Missing whole_crown_gpp marks
+      model initialisation rows used to identify initial cohorts.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+    description: Maliau 2 grid coordinates, CRS and cell resolution used to assign
+      cell IDs and calculate cell area.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
-    description: Simulation start date and update interval.
+    description: |
+      Compiled simulation configuration. Supplies the start date, grid-cell
+      area and timestep duration used to calculate dates and annualise rates.
   - name: mortality_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
     description: |
-      One summary record per selected OG plot in Maliau-2, including
-      interval mortality counts, annualised counts per hectare, and
-      annualised fractions of the initial 2011 tree cohort.
+      Observed plot centroids and census dates used to match plots to cells
+      and define the census intervals for pooled model summaries.
   output_files:
   - name: mortality_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      Initial-cohort records by cell and model timestep, including annualised
-      mortality counts and fractions. Cell-level summaries are repeated across
-      the relevant cohort rows. Census-period summaries are filled only on
-      rows whose timestep falls within that period and are missing elsewhere;
-      plot fields are missing for cells without a matched observed plot.
+      Initial-cohort mortality records by cell and timestep, including
+      annualised count and fraction rates, observed-plot matches and pooled
+      census-interval summaries. Cell-level summaries repeat across cohort
+      rows; interval summaries and plot fields are NA outside their applicable
+      periods or where no observed plot matches.
     variables:
     - name: cell_id
       type: integer
@@ -1644,28 +1688,26 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    Only initial cohorts with dbh >= 0.10 m are retained to match the validation
-    dataset, which comprises 2011 census trees of at least 10 cm dbh. Selecting
-    initialisation rows excludes new recruits added after simulation start.
-    Initialisation rows without whole_crown_gpp are used to calculate
-    first-timestep mortality and initial abundance, then excluded from the output.
-    Observed data census dates (2015, 2017, 2019) are parsed for plot-level
-    diagnostic comparisons.
-    Census-interval values pool model timesteps ending after the start census
-    date and on or before the end census date. They are annualised by the
-    duration of those timesteps rather than by the difference between census
-    dates.
+    Run directly or through master_predicted_outputs_processing.R from this
+    script's directory because paths are relative. Initial cohorts are selected
+    from timestep-zero rows marked by missing whole_crown_gpp, with dbh_value
+    greater than 0.002 m and at least 0.10 m; later recruits are excluded.
+    Initialisation rows supply the starting abundance and first-timestep
+    mortality, but are omitted from the output. Mortality is inferred from
+    abundance decreases within cohort IDs. Census-period summaries pool model
+    timesteps ending after the start date and on or before the end date, then
+    annualise by the duration of the selected model timesteps. Each cell is
+    assigned its first matching observed plot; unmatched cells have no
+    plot-specific interval summaries. The repository .venv must be available
+    to reticulate with Pint installed (provision the environment with uv).
 - script_path: recruitment_maliau_2.R
   title: recruitment_maliau_2
   description: |
-    This script calculates Virtual Ecosystem tree recruitment for every Maliau-2
-    grid cell and model timestep. Two cell-level variables are calculated: the
-    number of new recruits added in each timestep, standardised to an
-    annualised count per hectare, and the number of individuals in cohorts
-    with dbh <= 0.01 m, standardised to a count per hectare. In order to
-    compare with validation data, the mean and standard deviation of the
-    latter are calculated for 2012, 2015 and 2017 across the timesteps that
-    fall within each year.
+    Processes Maliau 2 plant recruitment output for each grid cell and model
+    timestep. It calculates a diagnostic annualised rate for newly appearing
+    cohorts and a per-hectare standing count of individuals with DBH <= 1 cm.
+    For validation, it calculates cell-level means and standard deviations of
+    the latter measure for timesteps wholly within 2012, 2015 and 2017.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -1673,22 +1715,25 @@ scripts:
   - name: plants_cohort_data.csv
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem plant cohort data including cohort identifiers, cell
-      coordinates (cell_x, cell_y), plant functional types, DBH values,
-      abundance, crown GPP, and timesteps.
+      Virtual Ecosystem plant cohort output with cohort IDs, cell coordinates,
+      PFT, DBH, abundance, timestep and whole_crown_gpp fields. These fields
+      identify initialisation rows, new recruit cohorts and current numbers
+      of small-stem individuals.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+    description: Maliau 2 grid coordinates, CRS and cell resolution used to assign
+      cell IDs and calculate cell area.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
-    description: Simulation start date and update interval.
+    description: |
+      Compiled simulation configuration. Supplies the start date, grid-cell
+      area and timestep duration used to date and annualise outputs.
   - name: recruitment_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
     description: |
-      One summary record per selected OG plot in Maliau-2, including the
-      count of new recruits (below 1cm dbh) for each census, standardised to
-      per hectare. The plot centroids and areas are used to match the
-      observed plots to grid cells.
+      Observed recruitment counts and plot geometries. Plot centroids and
+      areas are used to match plots to overlapping Maliau 2 cells; census
+      counts provide the validation context.
   output_files:
   - name: recruitment_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
@@ -1845,30 +1890,25 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    Requires the repository uv environment (.venv) with pint, which is accessed
-    through reticulate to convert the model update interval to days.
-
-    Initial cohorts are identified as cohorts with two rows at time_index 0;
-    their initialisation rows (without whole_crown_gpp) are removed. New
-    recruits are identified as rows of all other cohorts with dbh equal to
-    0.002 m and without whole_crown_gpp, so this script requires updating if
-    the starting dbh of new recruits changes in the Virtual Ecosystem.
-
-    recruitment_count_1cm_ha and its census-year summaries include all cohorts
-    with dbh <= 0.01 m, to match the validation dataset. Census-year summaries
-    only use timesteps that start and end within the year, so timesteps that
-    cross a year boundary are excluded. total_recruitment_count_ha_yr is an
-    annualised rate that is currently only used for plotting.
+    Run directly or through master_predicted_outputs_processing.R from this
+    script's directory because paths are relative. It requires the repository
+    .venv with Pint available through reticulate. Initial cohorts are identified
+    by duplicate time_index 0 rows; their initialisation rows are excluded from
+    the standing small-stem count. New cohorts are currently identified by
+    DBH = 0.002 m and missing whole_crown_gpp, so update this logic if the VE
+    starting DBH for recruits changes.
+    recruitment_count_1cm_ha and its yearly mean/SD describe standing abundance
+    for cohorts with DBH <= 0.01 m; census-year summaries include only complete
+    timesteps within each year. These counts are not recruitment rates.
+    total_recruitment_count_ha_yr measures newly appearing cohorts, annualised
+    by the model timestep, and is currently used for diagnostic plotting.
 - script_path: leaf_area_index_maliau_2.R
   title: leaf_area_index_maliau_2
   description: |
-    Calculates tree canopy leaf area index (LAI) from Virtual Ecosystem array
-    variable outputs for the Maliau 2 scenario. Layer-level LAI is summed
-    across the canopy layers to give the total tree LAI per cell and timestep.
-    In order to compare with validation data, a single mean and standard
-    deviation of tree LAI are calculated across the timesteps that fall within
-    2012-2013 and across the cells that overlap an observed plot. The observed
-    value is a mean across plots, so the prediction is pooled in the same way.
+    Processes Maliau 2 tree-canopy LAI from Virtual Ecosystem NetCDF output.
+    It sums canopy layers to produce one LAI value per cell and timestep, then
+    calculates a pooled mean and standard deviation for cells overlapping
+    observed plots and timesteps within the assumed 2012-2013 validation period.
   virtual_ecosystem_module: Plant
   author: Arne Scheire
   status: final
@@ -1876,29 +1916,31 @@ scripts:
   - name: model_data.nc
     path: data/scenarios/maliau/maliau_2/out
     description: |
-      Virtual Ecosystem array variable outputs containing leaf area index
-      per cell, layer and timestep, with cell coordinates, layer indices and
-      timestep indices.
+      Virtual Ecosystem NetCDF output containing LAI by cell, canopy layer
+      and timestep, plus the coordinate, layer and time axes.
   - name: compiled_configuration.toml
     path: data/scenarios/maliau/maliau_2/out
-    description: Simulation start date and update interval.
+    description: |
+      Simulation start date, grid-cell area and timestep duration used to
+      assign dates and convert the update interval to days.
   - name: leaf_area_index_maliau.csv
     path: data/derived/plant/output_data/validation/observed_data_processing
     description: |
-      Observed plot identifiers, centroid coordinates and plot area, used to
-      select the cells that overlap an observed plot.
+      Plot identifiers, centroids, area and literature-derived primary-forest
+      LAI summary. Plot geometries are used to identify overlapping cells.
   - name: maliau_grid_definition.toml
     path: data/derived/site/maliau
-    description: Maliau-2 cell resolution and CRS used to build cell polygons.
+    description: Maliau 2 grid coordinates, resolution and CRS used to build cell
+      polygons and assign cell IDs.
   output_files:
   - name: leaf_area_index_maliau_2.csv
     path: data/derived/plant/output_data/validation/predicted_outputs_processing
     description: |
-      Tree canopy leaf area index in m2 m-2. There is one row per cell and
-      timestep. Mean and sd columns hold one pooled value and are `NA`
-      outside 2012-2013 and for cells without an observed plot. The
-      standard deviation describes variability between the pooled cells and
-      timesteps, not prediction uncertainty.
+      Tree-canopy LAI in m2 m-2, with one row per cell and timestep. The
+      pooled 2012-2013 mean and SD are repeated on eligible rows and are NA
+      outside the period or for cells without an observed-plot match. SD
+      describes variability across selected cells and timesteps, not
+      prediction uncertainty.
     variables:
     - name: cell_id
       type: integer
@@ -1968,19 +2010,12 @@ scripts:
   - toml
   - reticulate
   usage_notes: |
-    Requires the repository uv environment (.venv) with pint, which is accessed
-    through reticulate to convert the model update interval to days. Run
-    leaf_area_index_maliau.R first, as its output is used to select cells.
-    Tree leaf area index is the sum of the canopy layers (layers 1 to 10); in
-    this run only layers 1 and 2 hold values. The surface layer (layer 11,
-    0.1 m) also holds leaf area index values but is excluded.
-    The observed value is a mean across plots, so the predicted mean and sd
-    are pooled across the cells that overlap an observed plot, not calculated
-    per cell and not across the entire grid. Each plot is rebuilt as a square
-    from its centroid and plot area (25 m by 25 m) and matched to every cell
-    it overlaps, so a plot on a cell boundary contributes more than one cell.
-    A cell that overlaps more than one plot is counted once.
-    The 2012-2013 period is an assumption. The dates of the leaf area index
-    measurements in the validation source are unclear, but its other
-    measurements are reported for 2012-2013.
-    Only timesteps that start and end within 2012-2013 are used.
+    Run directly or through master_predicted_outputs_processing.R from this
+    script's directory. It requires the repository .venv with Pint available
+    through reticulate and leaf_area_index_maliau.csv from observed processing.
+    Tree LAI sums canopy layers 1-10; in this run only layers 1 and 2 contain
+    values, and the surface layer 11 is excluded. Plot squares are matched to
+    every cell they overlap; a cell overlapping multiple plots is counted once.
+    The 2012-2013 period is an assumption because the observation dates are
+    unclear. Only complete timesteps within that period are pooled. The
+    standard deviation is cell-timestep variability, not prediction uncertainty.

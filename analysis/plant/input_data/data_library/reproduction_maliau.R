@@ -2,10 +2,15 @@
 #| title: reproduction_maliau
 #|
 #| description: |
-#|     This script calculates the ratios needed to derive reproductive tissue
-#|     carbon mass from foliage carbon mass. It also calculates the ratios used
-#|     to separate reproductive tissue carbon mass into propagule
-#|     (fruits/seeds) and non-propagule (flowers) carbon mass.
+#|   Compares alternative approaches for estimating reproductive allocation and
+#|   for separating reproductive tissue between propagules (fruits/seeds) and
+#|   non-propagules (flowers). It derives carbon-corrected reproductive-to-leaf
+#|   ratios from SAFE and literature datasets and records propagule allocation
+#|   estimates for later selection.
+#|
+#|   The output is a row-based comparison table rather than a single adopted
+#|   parameter set. Downstream workflows must select a row by variable, approach
+#|   and source, because the script intentionally retains several alternatives.
 #|
 #| virtual_ecosystem_module:
 #|   - Plants
@@ -19,22 +24,22 @@
 #|   - name: SAFE_CarbonBalanceComponents.xlsx
 #|     path: data/primary/plant/carbon_balance_components
 #|     description: |
+#|       SAFE carbon-balance components for 11 plots spanning old-growth and
+#|       selectively logged forest. Used for reproductive and leaf litterfall
+#|       productivity and carbon-corrected reproductive-to-leaf ratios. Source:
 #|       https://doi.org/10.5281/zenodo.7307449
-#|       Measured components of total carbon budget at the SAFE project.
-#|       Values with standard errors for each 1-ha carbon plots for 11 plots
-#|       investigated across a logging gradient from unlogged old-growth to
-#|       heavily logged.
 #|   - name: both_tree_functional_traits.xlsx
 #|     path: data/primary/plant/traits_data
 #|     description: |
+#|       Functional traits for trees in old-growth and selectively logged forest,
+#|       used to apply plot-appropriate leaf carbon percentages. Source:
 #|       https://doi.org/10.5281/zenodo.3247631
-#|       Functional traits of tree species in old-growth and selectively
-#|       logged forest.
 #|   - name: kitayama_2015_element_concentrations_of_litter_fractions.xlsx
 #|     path: data/primary/plant/traits_data
 #|     description: |
-#|       https://doi.org/10.1111/1365-2745.12379
-#|       Element concentrations of litter fractions.
+#|       Element concentrations and litter carbon fractions from Mount Kinabalu,
+#|       used for reproductive-organ carbon correction and comparison of allocation
+#|       approaches. Source: https://doi.org/10.1111/1365-2745.12379
 #|
 #| output_files:
 #|   - name: reproduction_maliau.csv
@@ -129,11 +134,11 @@
 #|   - ggplot2
 #|
 #| usage_notes: |
-#|   Run from this script's directory because input and output paths are
-#|   relative. The output deliberately retains multiple approaches and sources
-#|   for reproductive allocation and propagule separation; downstream workflows
-#|   should select the appropriate row using the variable, approach, and source
-#|   columns.
+#|   Run this script directly or through master_data_library.R from this
+#|   script's directory because input and output paths are relative. Select one
+#|   row using the variable, approach and source columns before treating the
+#|   result as an adopted parameter. The script does not rank or reconcile the
+#|   alternative estimates.
 #| ---
 
 # Load packages

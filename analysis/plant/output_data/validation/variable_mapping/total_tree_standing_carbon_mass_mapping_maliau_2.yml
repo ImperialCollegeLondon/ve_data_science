@@ -1,5 +1,5 @@
-# This file defines the variable mappings for:
-# total_tree_standing_carbon_mass_comparison_maliau_2.R
+# Maps observed 2014 plot-level total tree carbon mass to Maliau-2 predicted
+# total-population stem, foliage and fine-root carbon mass.
 
 variable_mappings:
   - observed:

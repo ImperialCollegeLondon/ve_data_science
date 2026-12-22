@@ -2,11 +2,11 @@
 #| title: mortality_maliau_2
 #|
 #| description: |
-#|   This script calculates Virtual Ecosystem tree mortality for every Maliau-2
-#|   grid cell and model timestep for initial cohorts only (trees present at
-#|   simulation start, dbh >= 0.10 m). Cell-level mortality counts are
-#|   standardised per hectare and per year; mortality fractions of initial trees
-#|   are annualised.
+#|   Calculates mortality for initial plant cohorts (DBH >= 10 cm at simulation
+#|   start) in Maliau 2 grid cells. Death counts are inferred from decreases in
+#|   cohort abundance between timesteps, then reported per hectare per year and
+#|   as annualised fractions of initial cohort abundance. It also pools these
+#|   values over intervals bounded by observed census dates.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -20,31 +20,32 @@
 #|   - name: plants_cohort_data.csv
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
-#|       Virtual Ecosystem plant cohort data including cohort identifiers, cell
-#|       coordinates (cell_x, cell_y), plant functional types, DBH values,
-#|       abundance, crown GPP, and timesteps.
+#|       Virtual Ecosystem cohort output containing cohort IDs, cell coordinates,
+#|       PFT, DBH, abundance and timestep data. Missing whole_crown_gpp marks
+#|       model initialisation rows used to identify initial cohorts.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+#|     description: Maliau 2 grid coordinates, CRS and cell resolution used to assign cell IDs and calculate cell area.
 #|   - name: compiled_configuration.toml
 #|     path: data/scenarios/maliau/maliau_2/out
-#|     description: Simulation start date and update interval.
+#|     description: |
+#|       Compiled simulation configuration. Supplies the start date, grid-cell
+#|       area and timestep duration used to calculate dates and annualise rates.
 #|   - name: mortality_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
 #|     description: |
-#|       One summary record per selected OG plot in Maliau-2, including
-#|       interval mortality counts, annualised counts per hectare, and
-#|       annualised fractions of the initial 2011 tree cohort.
+#|       Observed plot centroids and census dates used to match plots to cells
+#|       and define the census intervals for pooled model summaries.
 #|
 #| output_files:
 #|   - name: mortality_maliau_2.csv
 #|     path: data/derived/plant/output_data/validation/predicted_outputs_processing
 #|     description: |
-#|       Initial-cohort records by cell and model timestep, including annualised
-#|       mortality counts and fractions. Cell-level summaries are repeated across
-#|       the relevant cohort rows. Census-period summaries are filled only on
-#|       rows whose timestep falls within that period and are missing elsewhere;
-#|       plot fields are missing for cells without a matched observed plot.
+#|       Initial-cohort mortality records by cell and timestep, including
+#|       annualised count and fraction rates, observed-plot matches and pooled
+#|       census-interval summaries. Cell-level summaries repeat across cohort
+#|       rows; interval summaries and plot fields are NA outside their applicable
+#|       periods or where no observed plot matches.
 #|     variables:
 #|       - name: cell_id
 #|         type: integer
@@ -282,17 +283,18 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   Only initial cohorts with dbh >= 0.10 m are retained to match the validation
-#|   dataset, which comprises 2011 census trees of at least 10 cm dbh. Selecting
-#|   initialisation rows excludes new recruits added after simulation start.
-#|   Initialisation rows without whole_crown_gpp are used to calculate
-#|   first-timestep mortality and initial abundance, then excluded from the output.
-#|   Observed data census dates (2015, 2017, 2019) are parsed for plot-level
-#|   diagnostic comparisons.
-#|   Census-interval values pool model timesteps ending after the start census
-#|   date and on or before the end census date. They are annualised by the
-#|   duration of those timesteps rather than by the difference between census
-#|   dates.
+#|   Run directly or through master_predicted_outputs_processing.R from this
+#|   script's directory because paths are relative. Initial cohorts are selected
+#|   from timestep-zero rows marked by missing whole_crown_gpp, with dbh_value
+#|   greater than 0.002 m and at least 0.10 m; later recruits are excluded.
+#|   Initialisation rows supply the starting abundance and first-timestep
+#|   mortality, but are omitted from the output. Mortality is inferred from
+#|   abundance decreases within cohort IDs. Census-period summaries pool model
+#|   timesteps ending after the start date and on or before the end date, then
+#|   annualise by the duration of the selected model timesteps. Each cell is
+#|   assigned its first matching observed plot; unmatched cells have no
+#|   plot-specific interval summaries. The repository .venv must be available
+#|   to reticulate with Pint installed (provision the environment with uv).
 #| ---
 
 library(data.table)

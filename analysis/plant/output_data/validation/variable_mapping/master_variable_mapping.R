@@ -2,10 +2,10 @@
 #| title: master_variable_mapping
 #|
 #| description: |
-#|     This is the master script for the plant validation variable mapping library.
-#|     It catalogues all variable mapping files used to link observational data
-#|     with model-predicted outputs and generates a consolidated metadata
-#|     catalogue for these mappings.
+#|   Catalogues the YAML mapping contracts used by plant validation to pair
+#|   observed variables with standardised Virtual Ecosystem predictions,
+#|   including their uncertainty fields. It generates a combined metadata
+#|   catalogue for the mappings; it does not process data or run comparisons.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -32,16 +32,18 @@
 #|   - name: master_variable_mapping_metadata.yml
 #|     path: analysis/plant/output_data/validation/metadata
 #|     description: |
-#|       This YAML file contains the combined metadata/configuration from all
-#|       mapping files listed in master_variable_mapping.R.
+#|       Combined metadata catalogue for the listed mapping contracts, including
+#|       each mapping file's path and observed/predicted variable definitions.
 #|
 #| package_dependencies:
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run this script to regenerate the master variable mapping metadata.
-#|   When adding a new mapping file, add it to the scripts section above
-#|   and to the scripts vector below.
+#|   Run from this script's directory because mapping-file paths are relative.
+#|   The script reads the listed YAML files and regenerates the combined
+#|   metadata catalogue; it does not alter source mappings or execute
+#|   comparisons. When adding a mapping, update both the scripts list above and
+#|   the mapping_files vector below in matching order.
 #| ---
 
 library(yaml)

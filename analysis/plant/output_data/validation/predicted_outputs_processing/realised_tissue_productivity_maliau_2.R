@@ -3,14 +3,12 @@
 #|
 #| description: |
 #|   Calculates realised stem, foliage, root and reproductive carbon
-#|   productivity from Virtual Ecosystem plant cohort output for the Maliau 2
-#|   scenario. Cohort-level biomasses are multiplied by cohort individuals,
-#|   summed to cell-level carbon stocks, and differenced between consecutive
-#|   timesteps to give an annual area-normalised rate per cell and timestep.
-#|   `time_index = 0` has no preceding timestep, so its rate is `NA`. The
-#|   rate is also pooled across all cells and timesteps within the selected
-#|   period into a single mean and standard deviation, matching the spatial
-#|   and temporal extent of the expected validation data.
+#|   productivity from Maliau 2 Virtual Ecosystem plant cohort output. It
+#|   aggregates cohort biomass to cell stocks and differences consecutive
+#|   timesteps to produce annual area-normalised rates. For each tissue, it also
+#|   pools the rate across cells and timesteps within that tissue's observed
+#|   validation period. The initial timestep has no preceding state, so its
+#|   productivity is NA.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -24,18 +22,32 @@
 #|   - name: plants_cohort_data.csv
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
-#|       Virtual Ecosystem plant cohort output containing realised tissue carbon
-#|       mass per individual, cohort abundance, cell identifiers, and timestamps.
+#|       Virtual Ecosystem cohort output containing per-individual stem, foliage,
+#|       root, fruit and seed carbon biomass, cohort abundance and cell
+#|       coordinates for each timestep.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid coordinate vectors used to map cell IDs.
+#|     description: Maliau 2 grid coordinates and CRS used to map coordinates to cell IDs.
+#|   - name: compiled_configuration.toml
+#|     path: data/scenarios/maliau/maliau_2/out
+#|     description: |
+#|       Compiled Maliau 2 run configuration. Supplies the simulation start date,
+#|       grid cell area and timestep duration used to calculate dates and
+#|       standardise productivity.
 #|   - name: master_observed_data_processing_metadata.yml
 #|     path: analysis/plant/output_data/validation/metadata
 #|     description: |
-#|       Provides the validation period (`period_start`/`period_end`) declared
-#|       by carbon_balance_components_maliau.R, so the pooled mean/sd below
-#|       always match the observed dataset's temporal extent. Requires
-#|       master_observed_data_processing.R to have been run first.
+#|       Provides observed validation periods for stem, foliage, root and
+#|       reproductive productivity. The periods determine which cell-timestep
+#|       rates contribute to each pooled mean and standard deviation.
+#|
+#| source_files:
+#|   - name: get_ve_variables.R
+#|     path: tools/R/R
+#|     description: |
+#|       Provides calculate_ve_realised_tissue_productivity(), which aggregates
+#|       cohort biomass and calculates interval productivity and period-pooled
+#|       statistics.
 #|
 #| output_files:
 #|   - name: realised_tissue_productivity_maliau_2.csv
@@ -203,17 +215,15 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   If no period dates are supplied, the mean/sd are pooled across the entire
-#|   simulation instead. Dates are matched by month.
-#|   The validation data provide a single regional mean rather than
-#|   observations for individual cells, so `<variable>_mean` (pooled across
-#|   all cells and timesteps in the selected period) is the primary
-#|   comparison value.
-#|   Each tissue's period is loaded at runtime from its own corresponding
-#|   variable in master_observed_data_processing_metadata.yml (stem ->
-#|   WoodyNPP_Stem, foliage -> CanopyNPP_Leaf, root -> FineRootNPP,
-#|   reproductive -> CanopyNPP_Reproductive), so they always match the
-#|   observed dataset's declared periods without manual syncing.
+#|   Run from this script's directory or through
+#|   master_predicted_outputs_processing.R because paths are relative. It needs
+#|   the repository .venv with Pint available through reticulate; create or sync
+#|   the environment with uv before running. Run master_observed_data_processing.R
+#|   first because this script reads its metadata to obtain tissue-specific
+#|   validation periods. Period boundaries are matched by month. The pooled mean
+#|   is the primary comparison value; pooled SD describes variability across
+#|   cells and intervals, not prediction uncertainty. If a period is not
+#|   supplied to the helper, it pools over the full simulation.
 #| ---
 
 library(data.table)

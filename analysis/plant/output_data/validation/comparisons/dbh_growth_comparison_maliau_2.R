@@ -48,10 +48,13 @@
 #|   - yaml
 #|
 #| usage_notes: |
-#|   Run the predicted processing script first to generate current growth
-#|   statistics. Observed and predicted values are linked by PlotID; census
-#|   matching is performed in the predicted processing script. The predicted
-#|   file links each cell to one plot, so unmatched observed plots are dropped.
+#|   Run from this script's directory because paths are relative. First run
+#|   master_observed_data_processing.R, then
+#|   master_predicted_outputs_processing.R; the predicted processing workflow
+#|   uses observed metadata. Observed and predicted values are linked by
+#|   PlotID; census matching is performed in the predicted processing script.
+#|   The predicted file links each cell to one plot, so unmatched observed
+#|   plots are dropped.
 #|   Growth SDs describe variation between trees, not uncertainty in the mean.
 #|   Basal area comparisons use the predicted date specified in the mapping.
 #|   Spatial aggregation is exact for both variables. Temporal aggregation is

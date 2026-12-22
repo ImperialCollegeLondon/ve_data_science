@@ -2,11 +2,11 @@
 #| title: tree_standing_carbon_mass_maliau_2
 #|
 #| description: |
-#|   This script calculates Virtual Ecosystem standing stem, foliage and fine-root
-#|   carbon mass for every Maliau-2 grid cell and model timestep for initial cohorts
-#|   only (trees present at simulation start, dbh > 0.002 m). Cohort-level
-#|   biomass is multiplied by cohort abundance, summed across cohorts, and
-#|   standardised to kg C ha-1.
+#|   Calculates initial-cohort standing stem, foliage and fine-root carbon mass
+#|   for Maliau 2 grid cells at each model timestep. Per-individual cohort
+#|   biomass is multiplied by abundance, summed and standardised to kg C ha-1.
+#|   The CSV includes total and PFT-specific masses; diagnostic figures show
+#|   their spatial and temporal patterns.
 #|
 #| virtual_ecosystem_module:
 #|   - Plant
@@ -20,22 +20,21 @@
 #|   - name: plants_cohort_data.csv
 #|     path: data/scenarios/maliau/maliau_2/out
 #|     description: |
-#|       Virtual Ecosystem plant cohort data including cohort identifiers, cell
-#|       coordinates (cell_x, cell_y), plant functional types, DBH values,
-#|       biomass components (stem, foliage and fine-root carbon), abundance,
-#|       crown GPP, and timesteps. Fine-root carbon is read from root_C_biomass.
+#|       Virtual Ecosystem cohort output containing cohort IDs, cell coordinates,
+#|       PFT, initial and current DBH, stem/foliage/root carbon biomass,
+#|       abundance and timestep data. whole_crown_gpp identifies initialisation
+#|       rows; fine-root carbon is read from root_C_biomass.
 #|   - name: maliau_grid_definition.toml
 #|     path: data/derived/site/maliau
-#|     description: Maliau-2 grid geometry, cell IDs, and cell resolution.
+#|     description: Maliau 2 grid coordinates, CRS and cell resolution used to construct cells and assign cell IDs.
 #|   - name: compiled_configuration.toml
 #|     path: data/scenarios/maliau/maliau_2/out
-#|     description: Simulation start date and update interval.
+#|     description: |
+#|       Compiled simulation configuration. Supplies the start date, cell area
+#|       and timestep duration used to date and standardise biomass.
 #|   - name: tree_standing_carbon_mass_maliau.csv
 #|     path: data/derived/plant/output_data/validation/observed_data_processing
-#|     description: |
-#|       Observed plot data including plot locations, areas, and census dates
-#|       (2011, 2014, 2015, 2017, 2019). Used for spatial matching and diagnostic
-#|       figures only.
+#|     description: Observed plot locations, areas and census dates used for diagnostic figures only.
 #|
 #| output_files:
 #|   - name: tree_standing_carbon_mass_maliau_2.csv
@@ -176,12 +175,15 @@
 #|   - reticulate
 #|
 #| usage_notes: |
-#|   Only initial cohorts are retained (timestep 0, dbh > 0.002 m) to match the
-#|   validation dataset which comprises only 2011 census trees. Initialisation
-#|   rows without whole_crown_gpp are excluded before cohort aggregation to avoid
-#|   double-counting timestep zero. Observed data census dates (2011, 2014,
-#|   2015, 2017, 2019)
-#|   are parsed and available for plot-level diagnostic comparisons.
+#|   Run directly or through master_predicted_outputs_processing.R from this
+#|   script's directory because paths are relative. Initial cohorts are selected
+#|   from timestep-zero rows with dbh_value > 0.002 m; this threshold separates
+#|   them from new recruits and is not the 10 cm census cutoff used in other
+#|   validation workflows. Initialization rows without whole_crown_gpp are
+#|   excluded from aggregation to avoid double-counting timestep zero. The
+#|   observed CSV is only used for diagnostic figures, not to filter model
+#|   output. The repository .venv must be available to reticulate with Pint
+#|   installed (provision the environment with uv).
 #| ---
 
 library(data.table)
