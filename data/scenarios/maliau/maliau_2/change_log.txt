@@ -12,7 +12,7 @@
   - All masses and traits unchanged.
 - References:
   - Issue #917
-  
+
   2026-12-15
 - Module: Animal
 - Author: Siti Nor Baizurah
