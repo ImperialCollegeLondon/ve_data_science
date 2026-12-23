@@ -1,6 +1,19 @@
 # Change log of maliau_2 scenario input data and config
 
-2026-12-15
+2026-12-23
+- Module: Animal
+- Author: Siti Nor Baizurah
+- Files changed:
+  - data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level3.csv
+- Changes made:
+  - Renamed detritivorous_termites to detritivorous_soil_termites (name and
+    offspring_functional_group), to match the full Level 3 table and the
+    validation variable name.
+  - All masses and traits unchanged.
+- References:
+  - Issue #917
+  
+  2026-12-15
 - Module: Animal
 - Author: Siti Nor Baizurah
 - Files changed:
