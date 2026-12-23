@@ -229,47 +229,47 @@ function = "get_fg_population_density"
 [[variable]]
 name = "density_omnivorous_ground_ant_L3"
 description = "Population density of omnivorous ground ants"
-unit = "{count} cm^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_omnivorous_soil_ant_L3"
 description = "Population density of omnivorous soil ants"
-unit = "{count} cm^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_omnivorous_ground_canopy_ant_L3"
 description = "Population density of omnivorous ground-canopy ants"
-unit = "{count} cm^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_carnivorous_ground_canopy_invertebrate_L3"
 description = "Population density of carnivorous ground-canopy invertebrates"
-unit = "{count} cm^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_omnivorous_canopy_ant_wasp_L3"
 description = "Population density of omnivorous canopy ants and wasps"
-unit = "{count} cm^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_carnivorous_canopy_invertebrate_L3"
 description = "Population density of carnivorous canopy invertebrates"
-unit = "{count} cm^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_carnivorous_ground_invertebrate_L3"
 description = "Population density of carnivorous ground invertebrates"
-unit = "{count} cm^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_fungivorous_ground_invertebrate_L3"
 description = "Population density of fungivorous ground invertebrates"
-unit = "{count} cm^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
