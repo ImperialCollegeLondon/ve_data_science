@@ -64,7 +64,7 @@ TRANSECT_AREA_M2 = TRANSECT_LENGTH_M * ASSUMED_WIDTH_M
 # Diet source: user-provided TraitMatrix_SAFE_Functional_Groups_template.csv.
 # All beetles are terrestrial invertebrates as they were found in deadwood.
 fg_to_taxa = {
-    "carnivorous_ground_invertebrates": [
+    "carnivorous_ground_invertebrate": [
         "Carabinae",  # Invertebrate prey: trait matrix csv.
     ],
     "detritivorous_ground_litter_fauna": [
@@ -72,14 +72,14 @@ fg_to_taxa = {
         # Organic matter and FG: assigned by Nick. Matrix says aquatic carnivore.
         "Hydrophilidae",
     ],
-    "fungivorous_ground_invertebrates": [
+    "fungivorous_ground_invertebrate": [
         "Cerylonidae",  # Fungi: trait matrix.
         "Corylophidae",  # Fungi: assigned by Nick.
         "Tenebrionidae",  # Fungi: trait matrix.
         "Leiochrini",  # Fungi: trait matrix.
     ],
     # foliage-feeding in Level 3; other diets are assigned here by Nick.
-    "herbivorous_ground_invertebrates": [
+    "herbivorous_ground_invertebrate": [
         "Limnichidae",  # Foliage: trait matrix.
         "Scolytinae",  # Fruit: trait matrix;
         "Elateridae",  # Roots: trait matrix;
@@ -87,7 +87,7 @@ fg_to_taxa = {
     ],
     # Carnivory and fungi diet: trait matrix. This provisional FG is assigned by Nick
     # and is not in the supplied Level 3 model FG definitions.
-    "omnivorous_ground_invertebrates": [
+    "omnivorous_ground_invertebrate": [
         "Aleocharinae",
         "Osoriinae",
         "Oxytelinae",

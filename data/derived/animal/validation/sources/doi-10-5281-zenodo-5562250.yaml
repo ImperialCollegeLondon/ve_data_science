@@ -34,24 +34,24 @@ datasets:
   preprocess_script: analysis/animal/maliau_quantitative_inventory_2021/preprocess_coleoptera_density.py
   skip_rows: 0
   variables:
-    density_m2_carnivorous_ground_invertebrates:
-      var_canonical: density_carnivorous_ground_invertebrates_L3
+    density_m2_carnivorous_ground_invertebrate:
+      var_canonical: density_carnivorous_ground_invertebrate_L3
       unit: "{count} m^-2"
       description: Approximate density of carnivorous ground invertebrates
     density_m2_detritivorous_ground_litter_fauna:
       var_canonical: density_detritivorous_ground_litter_fauna_L3
       unit: "{count} m^-2"
       description: Approximate density of detritivorous ground litter fauna
-    density_m2_fungivorous_ground_invertebrates:
-      var_canonical: density_fungivorous_ground_invertebrates_L3
+    density_m2_fungivorous_ground_invertebrate:
+      var_canonical: density_fungivorous_ground_invertebrate_L3
       unit: "{count} m^-2"
       description: Approximate density of fungivorous ground invertebrates
-    density_m2_herbivorous_ground_invertebrates:
-      var_canonical: density_herbivorous_ground_invertebrates_L3
+    density_m2_herbivorous_ground_invertebrate:
+      var_canonical: density_herbivorous_ground_invertebrate_L3
       unit: "{count} m^-2"
       description: Approximate density of herbivorous ground invertebrates
-    density_m2_omnivorous_ground_invertebrates:
-      var_canonical: density_omnivorous_ground_invertebrates_L3
+    density_m2_omnivorous_ground_invertebrate:
+      var_canonical: density_omnivorous_ground_invertebrate_L3
       unit: "{count} m^-2"
       description: Approximate density of provisional omnivorous ground invertebrates
   dedup_key:
