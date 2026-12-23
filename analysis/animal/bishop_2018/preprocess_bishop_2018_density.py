@@ -71,7 +71,7 @@ REQUIRED_FIELDS = {
 # Diet and foraging strata come from the SAFE trait matrix. TODO: review the
 # Level 3 assignments; mixed diets are simplified to one functional group.
 fg_to_genera = {
-    "omnivorous_ground_ants": [
+    "omnivorous_ground_ant": [
         "Acanthomyrmex",  # Invertebrates and seeds; terrestrial.
         "Aphaenogaster",  # Carnivore and herbivore; terrestrial.
         "Cardiocondyla",  # Nectar, carrion, seeds and fruit; terrestrial.
@@ -87,20 +87,20 @@ fg_to_genera = {
         "Mayriella",  # Diet missing; assumed ground omnivore.
     ],
     # Soil omnivores are absent from the supplied Level 3 groups.
-    "omnivorous_soil_ants": [
+    "omnivorous_soil_ant": [
         "Acropyga",  # Carnivore, herbivore and saprophage; subterranean.
         "Dorylus",  # Invertebrates and fruit; subterranean.
         "Epelysidris",  # Diet missing; assumed soil omnivore.
     ],
     # The supplied Level 3 groups lack ground-canopy omnivores.
-    "omnivorous_ground_canopy_ants": [
+    "omnivorous_ground_canopy_ant": [
         "Camponotus",  # Carnivore, herbivore and saprophage; ground and canopy.
         "Ochetellus",  # Carnivore, herbivore and saprophage; ground and canopy.
         "Polyrachis",  # Polyrhachis in trait matrix; ground-canopy omnivore.
     ],
     # The supplied Level 3 groups lack ground-canopy carnivores.
     # Assigned carnivore-saprophages without plant traits to carnivores.
-    "carnivorous_ground_canopy_invertebrates": [
+    "carnivorous_ground_canopy_invertebrate": [
         "Anochetus",  # Invertebrates; ground and canopy.
         "Platythyrea",  # Invertebrates; ground and canopy.
         "Pristomyrmex",  # Invertebrates and carrion; ground and canopy.
@@ -109,17 +109,17 @@ fg_to_genera = {
         "Plagiolepis",  # Carnivore and saprophage; ground and canopy.
         "Tetramorium",  # Carnivore and saprophage; ground and canopy.
     ],
-    "omnivorous_canopy_ants_wasps": [
+    "omnivorous_canopy_ant_wasp": [
         "Echinopla",  # Carnivore and herbivore; arboreal.
         "Tetraponera",  # Carnivore, herbivore and saprophage; arboreal.
         "Crematogaster",  # Herbivore and saprophage
     ],
-    "carnivorous_canopy_invertebrates": [
+    "carnivorous_canopy_invertebrate": [
         "Cladomyrma",  # Arboreal coprophage
         "Tapinoma",  # Carnivore and saprophage; arboreal.
         "Technomyrmex",  # Carnivore and saprophage; arboreal.
     ],
-    "carnivorous_ground_invertebrates": [
+    "carnivorous_ground_invertebrate": [
         "Aenictus",  # Invertebrates; terrestrial.
         "Amblyopone",  # Invertebrates; terrestrial.
         "Calyptomyrmex",  # Invertebrates; terrestrial.
@@ -149,7 +149,7 @@ fg_to_genera = {
         "Paraparatrechina",  # Carnivore and saprophage; terrestrial.
         "Pseudolasius",  # Terrestrial coprophage
     ],
-    "fungivorous_ground_invertebrates": [
+    "fungivorous_ground_invertebrate": [
         "Euprenolepis",  # Fungi; terrestrial.
     ],
 }

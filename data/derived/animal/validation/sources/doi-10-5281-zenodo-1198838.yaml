@@ -31,36 +31,36 @@ datasets:
   preprocess_script: analysis/animal/bishop_2018/preprocess_bishop_2018_density.py
   skip_rows: 0
   variables:
-    density_cm2_omnivorous_ground_ants:
-      var_canonical: density_omnivorous_ground_ants_L3
+    density_cm2_omnivorous_ground_ant:
+      var_canonical: density_omnivorous_ground_ant_L3
       unit: "{count} cm^-2"
       description: Ground omnivorous ant density per square centimetre.
-    density_cm2_omnivorous_soil_ants:
-      var_canonical: density_omnivorous_soil_ants_L3
+    density_cm2_omnivorous_soil_ant:
+      var_canonical: density_omnivorous_soil_ant_L3
       unit: "{count} cm^-2"
       description: Soil omnivorous ant density per square centimetre.
-    density_cm2_omnivorous_ground_canopy_ants:
-      var_canonical: density_omnivorous_ground_canopy_ants_L3
+    density_cm2_omnivorous_ground_canopy_ant:
+      var_canonical: density_omnivorous_ground_canopy_ant_L3
       unit: "{count} cm^-2"
       description: Ground-canopy omnivorous ant density per square centimetre.
-    density_cm2_carnivorous_ground_canopy_invertebrates:
-      var_canonical: density_carnivorous_ground_canopy_invertebrates_L3
+    density_cm2_carnivorous_ground_canopy_invertebrate:
+      var_canonical: density_carnivorous_ground_canopy_invertebrate_L3
       unit: "{count} cm^-2"
       description: Ground-canopy carnivorous ant density per square centimetre.
-    density_cm2_omnivorous_canopy_ants_wasps:
-      var_canonical: density_omnivorous_canopy_ants_wasps_L3
+    density_cm2_omnivorous_canopy_ant_wasp:
+      var_canonical: density_omnivorous_canopy_ant_wasp_L3
       unit: "{count} cm^-2"
       description: Canopy omnivorous ant density per square centimetre.
-    density_cm2_carnivorous_canopy_invertebrates:
-      var_canonical: density_carnivorous_canopy_invertebrates_L3
+    density_cm2_carnivorous_canopy_invertebrate:
+      var_canonical: density_carnivorous_canopy_invertebrate_L3
       unit: "{count} cm^-2"
       description: Canopy carnivorous ant density per square centimetre.
-    density_cm2_carnivorous_ground_invertebrates:
-      var_canonical: density_carnivorous_ground_invertebrates_L3
+    density_cm2_carnivorous_ground_invertebrate:
+      var_canonical: density_carnivorous_ground_invertebrate_L3
       unit: "{count} cm^-2"
       description: Ground carnivorous ant density per square centimetre.
-    density_cm2_fungivorous_ground_invertebrates:
-      var_canonical: density_fungivorous_ground_invertebrates_L3
+    density_cm2_fungivorous_ground_invertebrate:
+      var_canonical: density_fungivorous_ground_invertebrate_L3
       unit: "{count} cm^-2"
       description: Ground fungivorous ant density per square centimetre.
   dedup_key:
