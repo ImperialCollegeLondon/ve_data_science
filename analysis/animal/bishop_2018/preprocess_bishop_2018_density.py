@@ -68,7 +68,7 @@ REQUIRED_FIELDS = {
     "Date",
 }
 
-# Diet and foraging strata come from the SAFE trait matrix. Nick reviewed the
+# Diet and foraging strata come from the SAFE trait matrix. TODO: review the
 # Level 3 assignments; mixed diets are simplified to one functional group.
 fg_to_genera = {
     "omnivorous_ground_ants": [
