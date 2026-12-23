@@ -35,7 +35,7 @@ output_files:
     description: |
       One row per second-order point: site, sampling date, abundance and wet
       weight summed over monoliths, number of monoliths, total area sampled,
-      density (individuals per m2 and per ha) and wet biomass (g per m2).
+      density (individuals per m2) and wet biomass (g per m2).
   - name: locations.csv
     path: data/derived/animal/rao_2020/
     description: |
@@ -106,7 +106,6 @@ MONOLITH_AREA_BY_LETTER = {
     "C": LARGE_MONOLITH_AREA_M2,
     "D": LARGE_MONOLITH_AREA_M2,
 }
-M2_PER_HECTARE = 10_000
 
 # Site label for each block (same labels as the Luke 2018 termite data).
 SITE_BY_BLOCK = {
@@ -183,7 +182,6 @@ density = density.rename(columns={"SFE.monolith.point": "location"})
 density["date"] = pd.to_datetime(density["date"]).dt.strftime("%d/%m/%Y")
 
 density["density_m2"] = density["earthworm_abundance"] / density["total_area_m2"]
-density["density_ha"] = density["density_m2"] * M2_PER_HECTARE
 density["biomass_g_m2"] = density["wet_weight_g"] / density["total_area_m2"]
 
 # Phase 6: Export the density table and locations.
