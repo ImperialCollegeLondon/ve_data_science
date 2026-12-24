@@ -225,3 +225,33 @@ name = "density_detritivorous_soil_termite_L3"
 description = "Adult termite density per centimeter squared"
 unit = "{count} km^-2"
 function = "get_fg_population_density"
+
+[[variable]]
+name = "density_carnivorous_ground_invertebrate_L3"
+description = "Density of carnivorous ground invertebrates per square kilometre"
+unit = "{count} km^-2"
+function = "get_fg_population_density"
+
+[[variable]]
+name = "density_detritivorous_ground_litter_fauna_L3"
+description = "Density of detritivorous ground litter fauna per square kilometre"
+unit = "{count} km^-2"
+function = "get_fg_population_density"
+
+[[variable]]
+name = "density_fungivorous_ground_invertebrate_L3"
+description = "Density of fungivorous ground invertebrates per square kilometre"
+unit = "{count} km^-2"
+function = "get_fg_population_density"
+
+[[variable]]
+name = "density_herbivorous_ground_invertebrate_L3"
+description = "Density of herbivorous ground invertebrates per square kilometre"
+unit = "{count} km^-2"
+function = "get_fg_population_density"
+
+[[variable]]
+name = "density_omnivorous_ground_invertebrate_L3"
+description = "Density of omnivorous ground invertebrates per square kilometre"
+unit = "{count} km^-2"
+function = "get_fg_population_density"
