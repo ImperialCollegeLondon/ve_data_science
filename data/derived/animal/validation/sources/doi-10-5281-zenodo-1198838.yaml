@@ -4,12 +4,9 @@ doi: 10.5281/zenodo.1198838
 screening:
   decision: proceed
   reason: relevant_validation_data
-  notes: Dataset includes soil-living ant abundance in soil pit that was 12x12cm wide
-    and 10cm deep. We can then separate the ant taxa into different functional group,
-    here particularly their diet (check SAFE_template for trophic trait) as we know
-    they are soil living inverts. We calculate its density and scale to 0-1 min-max
-    to compare with density from our model output. The workflow will be similar to
-    the coleoptera data sheet from Maliau Quantitative Inventory.
+  notes: Ant morphotype abundance from soil samples is grouped using SAFE dietary
+    and habitat traits. Each P- and W-labelled sample is assumed to represent a
+    12 by 12 cm soil pit. The validation dataset retains Maliau only.
   screened_at: '2026-11-23T09:26:19Z'
 metadata:
   title: Abundance And Morphometrics Of Ant Genera
@@ -27,3 +24,57 @@ metadata:
   - soil communities
   provider: doi_content_search
   retrieved_at: '2026-11-23T09:26:09Z'
+datasets:
+- source_id: bishop_2018_ant_density
+  data_file: data/derived/animal/bishop_2018/bishop_2018_ant_data.csv
+  data_file_original: data/primary/animal/bishop_2018/template_Bishop.xlsx
+  preprocess_script: analysis/animal/bishop_2018/preprocess_bishop_2018_density.py
+  skip_rows: 0
+  variables:
+    density_cm2_omnivorous_ground_ant:
+      var_canonical: density_omnivorous_ground_ant_L3
+      unit: "{count} cm^-2"
+      description: Ground omnivorous ant density per square centimetre.
+    density_cm2_omnivorous_soil_ant:
+      var_canonical: density_omnivorous_soil_ant_L3
+      unit: "{count} cm^-2"
+      description: Soil omnivorous ant density per square centimetre.
+    density_cm2_omnivorous_ground_canopy_ant:
+      var_canonical: density_omnivorous_ground_canopy_ant_L3
+      unit: "{count} cm^-2"
+      description: Ground-canopy omnivorous ant density per square centimetre.
+    density_cm2_carnivorous_ground_canopy_invertebrate:
+      var_canonical: density_carnivorous_ground_canopy_invertebrate_L3
+      unit: "{count} cm^-2"
+      description: Ground-canopy carnivorous ant density per square centimetre.
+    density_cm2_omnivorous_canopy_ant_wasp:
+      var_canonical: density_omnivorous_canopy_ant_wasp_L3
+      unit: "{count} cm^-2"
+      description: Canopy omnivorous ant density per square centimetre.
+    density_cm2_carnivorous_canopy_invertebrate:
+      var_canonical: density_carnivorous_canopy_invertebrate_L3
+      unit: "{count} cm^-2"
+      description: Canopy carnivorous ant density per square centimetre.
+    density_cm2_carnivorous_ground_invertebrate:
+      var_canonical: density_carnivorous_ground_invertebrate_L3
+      unit: "{count} cm^-2"
+      description: Ground carnivorous ant density per square centimetre.
+    density_cm2_fungivorous_ground_invertebrate:
+      var_canonical: density_fungivorous_ground_invertebrate_L3
+      unit: "{count} cm^-2"
+      description: Ground fungivorous ant density per square centimetre.
+  dedup_key:
+  - location
+  - date
+  coordinates:
+    from_file: data/derived/animal/bishop_2018/locations.csv
+    match_data_column: location
+    match_location_column: location
+    latitude_column: latitude
+    longitude_column: longitude
+  temporal:
+    date_column: date
+    format: "%d/%m/%Y"
+    timezone: Asia/Kuching
+    precision: day
+  row_filter: "site == 'maliau'"
