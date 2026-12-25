@@ -1,14 +1,17 @@
 #| ---
-#| title: Tests for join_ve_outputs interval-based matching
+#| title: Tests for joining Virtual Ecosystem outputs to observations
 #|
 #| description: |
-#|     Unit tests for temporal matching in join_ve_outputs_per_row().
-#|     Verifies that observations are matched to nearest VE timestamps
-#|     at both interval boundaries, then aggregated over the matched window.
+#|     Unit tests for temporal and spatial matching in
+#|     join_ve_outputs_per_row(). Verifies that observations are matched to VE
+#|     outputs by time and location, including per-cell animal density, and
+#|     that matched values are aggregated over the observation window.
 #|
-#| virtual_ecosystem_module: Soil
+#| virtual_ecosystem_module: All
 #|
-#| author: Posit Assistant
+#| author:
+#|   - Hao Ran Lai
+#|   - Nicholas Wei Cheng Tan
 #|
 #| status: final
 #|
@@ -284,6 +287,52 @@ test_that("join_ve_outputs_per_row matches landscape density without coordinates
     )
 
   expect_equal(result["value_VE_q50"], c(value_VE_q50 = 100))
+})
+
+test_that("join_ve_outputs_per_row filters cell density to the observation cell", {
+  cell_density <- build_fg_density_arrays(
+    data.frame(
+      functional_group = "termites",
+      time_index = c(0L, 0L),
+      cell_id = c(0L, 1L),
+      population_density = c(10, 20)
+    ),
+    density_scope = "cell",
+    time_index = 0:1,
+    cell_id = 0:1
+  )
+  ve_data <-
+    reshape2::melt(cell_density$cell_density_termites_L5) |>
+    dplyr::mutate(
+      var_canonical = "cell_density_termites_L5",
+      date = as.POSIXct("2016-09-01", tz = "UTC") + time_index * 86400 * 30,
+      lat_min = cell_id * 0.1,
+      lat_max = cell_id * 0.1 + 0.1,
+      lon_min = 117,
+      lon_max = 117.1
+    )
+
+  match_cell <- function(latitude, date) {
+    join_ve_outputs_per_row(
+      ve_data = ve_data,
+      var_canonical = "cell_density_termites_L5",
+      time_start = as.POSIXct(date, tz = "UTC"),
+      time_end = as.POSIXct(NA, tz = "UTC"),
+      latitude = latitude,
+      longitude = 117.05,
+      spatiotemporal_join_class = "spatial_within_temporal_within"
+    )
+  }
+
+  expect_equal(
+    match_cell(0.15, "2016-09-01")["value_VE_q50"],
+    c(value_VE_q50 = 20)
+  )
+  # an absent time step reads as zero density rather than a neighbouring step
+  expect_equal(
+    match_cell(0.15, "2016-10-01")["value_VE_q50"],
+    c(value_VE_q50 = 0)
+  )
 })
 
 test_that("join_ve_outputs_per_row returns NA for unimplemented spatiotemporal classes", {
