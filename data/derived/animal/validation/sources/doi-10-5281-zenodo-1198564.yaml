@@ -25,3 +25,29 @@ metadata:
   - Below ground biodiversity
   provider: doi_content_search
   retrieved_at: '2026-11-20T09:03:02Z'
+datasets:
+- source_id: rao_2020_earthworm_density
+  data_file: data/derived/animal/rao_2020/rao_2020_earthworm_density.csv
+  data_file_original: data/primary/animal/rao_2020/template_Rao.xlsx
+  preprocess_script: analysis/animal/rao_2020/preprocess_rao_2020_density.py
+  skip_rows: 0
+  variables:
+    density_m2:
+      var_canonical: density_detritivorous_soil_earthworms_L3 # trimmed v3 FG: detritivorous_earthworms
+      unit: "{count} m^-2"
+      description: Earthworm density (adults and juveniles) per square metre, OG2 points
+  dedup_key:
+  - location
+  - date
+  coordinates:
+    from_file: data/derived/animal/rao_2020/locations.csv
+    match_data_column: location
+    match_location_column: location
+    latitude_column: latitude
+    longitude_column: longitude
+  temporal:
+    date_column: date
+    format: "%d/%m/%Y"
+    timezone: Asia/Kuching
+    precision: day
+  row_filter: "site == 'maliau'"
