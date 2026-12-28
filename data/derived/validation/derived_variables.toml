@@ -222,12 +222,12 @@ function = "get_fg_population_density"
 
 [[variable]]
 name = "density_detritivorous_soil_termite_L3"
-description = "Adult termite density per centimeter squared"
+description = "Adult termite density per square kilometre"
 unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
-name = "density_detritivorous_soil_earthworms_L3"
-description = "Earthworm density (adults and juveniles) per square metre"
-unit = "{count} m^-2"
+name = "density_detritivorous_soil_earthworm_L3"
+description = "Earthworm density (adults and juveniles) per square kilometre"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
