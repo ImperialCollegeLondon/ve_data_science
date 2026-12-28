@@ -23,11 +23,6 @@ input_files:
       Raw supplementary table containing species density estimates across
       old-growth (Maliau) and logged (SAFE) forest habitats, according to
       the article. See https://doi.org/10.1111/2041-210X.13930
-  - name: animal_functional_groups_Maliau_level5.csv
-    path: data/primary/animal/functional_group/
-    description: |TODO
-      Temporary placeholder for level 5 FG - should be replaced later
-      by master input file - and script updated accordingly.
 
 output_files:
     - name: wearn_2022_density.csv
@@ -76,23 +71,7 @@ input_file = (
 
 output_dir = repo_root / "data" / "derived" / module_name / "wearn_2022"
 output_file = output_dir / "wearn_2022_density.csv"
-## TODO: Change to master input csv and update the script accordingly.
-
-functional_group_level5_options: list[str] = (
-    pd.read_csv(
-        repo_root
-        / "data"
-        / "primary"
-        / module_name
-        / "functional_group"
-        / "animal_functional_groups_Maliau_level5.csv",
-        usecols=["name"],
-    )["name"]
-    .dropna()
-    .tolist()
-)
-
-# Manually map observed species to the exact FG identifiers in the input CSV.
+# Manually map observed species to functional-group identifiers.
 species_to_fg_template: dict[str, list[str]] = {
     "carnivorous_aquatic_mammal": [
         "Oriental_small-clawed_otter",
@@ -160,7 +139,6 @@ settings = {
     "input_file": input_file,
     "output_dir": output_dir,
     "output_file": output_file,
-    "functional_group_level5_options": functional_group_level5_options,
     "species_to_fg_template": species_to_fg_template,
 }
 
@@ -249,15 +227,6 @@ if __name__ == "__main__":
     # Ensure that each species maps to only one functional group.
     if len(mapped_species_names) != len(set(mapped_species_names)):
         raise ValueError("Each species common name must map to one functional group.")
-
-    invalid_functional_groups = sorted(
-        set(species_to_fg_template).difference(functional_group_level5_options)
-    )
-    if invalid_functional_groups:
-        raise ValueError(
-            "Functional groups not found in the input CSV: "
-            + ", ".join(invalid_functional_groups)
-        )
 
     # Create mapping table
     species_fg_mapping = pd.DataFrame(

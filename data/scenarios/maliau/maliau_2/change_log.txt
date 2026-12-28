@@ -1,6 +1,27 @@
 # Change log of maliau_2 scenario input data and config
 
-2026-12-15
+2026-12-28
+- Module: Animal
+- Author: Siti Nor Baizurah
+- Files changed:
+  - data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level3.csv
+  - data/scenarios/maliau/maliau_2/data/main/animal_functional_groups_Maliau_level5.csv
+- Changes made:
+  - Renamed FGs from plural to singular (name and
+    offspring_functional_group), to match the validation variable names.
+  - Level 3: renamed all four FGs:
+    - herbivorous_leaf_insects to herbivorous_leaf_insect
+    - insectivorous_birds to insectivorous_bird
+    - omnivorous_mammals to omnivorous_mammal
+    - detritivorous_termites to detritivorous_soil_termite ("soil" added to
+      match the full Level 3 table)
+  - Level 5: renamed 57 of 62 FGs. The five macrofauna, mesofauna and
+    microfauna FGs keep their names (collective nouns).
+  - All masses and traits unchanged.
+- References:
+  - Issue #917
+
+  2026-12-15
 - Module: Animal
 - Author: Siti Nor Baizurah
 - Files changed:

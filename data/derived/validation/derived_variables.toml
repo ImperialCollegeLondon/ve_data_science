@@ -139,91 +139,91 @@ function = "calculate_ve_realised_tissue_productivity"
 [[variable]]
 name = "density_carnivorous_aquatic_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_carnivorous_arboreal_terrestrial_medium_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_carnivorous_burrowing_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_carnivorous_terrestrial_arboreal_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_herbivorous_terrestrial_large_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_herbivorous_terrestrial_medium_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_herbivorous_terrestrial_small_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_omnivorous_arboreal_primate_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_omnivorous_arboreal_small_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_omnivorous_arboreal_terrestrial_large_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_omnivorous_arboreal_terrestrial_small_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_omnivorous_terrestrial_bird_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_omnivorous_terrestrial_large_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
 name = "density_omnivorous_terrestrial_small_mammal_L5"
 description = "Population density of the animal functional group per square kilometer"
-unit = "km^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
-name = "density_detritivorous_soil_termites_L3"
+name = "density_detritivorous_soil_termite_L3"
 description = "Adult termite density per centimeter squared"
-unit = "{count} cm^-2"
+unit = "{count} km^-2"
 function = "get_fg_population_density"
 
 [[variable]]
