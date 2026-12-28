@@ -1,0 +1,72 @@
+schema_version: 1
+record_id: doi-10-5281-zenodo-5562250
+doi: 10.5281/zenodo.5562250
+screening:
+  decision: proceed
+  reason: relevant_validation_data
+  notes: Maliau quantitative inventory contains a coleoptera abundance survey in deadwood.
+    Survey was done in 100m transects in search of deadwoods which are destructively
+    sampled for beetles. One other datasheet that may be useful is the MajorClades_SP
+    soil pit survey, although only orders of insects are identified.
+  screened_at: '2026-12-19T08:49:27Z'
+metadata:
+  title: The Maliau Quantitative Inventory
+  authors:
+  - Carpenter, Daniel
+  - Calloway, Kerry
+  - Brown, Keiron
+  - Rahman, Homathevi
+  - Effendi, Bahktiar
+  - Eggleton, Paul
+  year: 2021
+  journal: ~
+  publisher: Zenodo
+  url: https://zenodo.org/record/5562250
+  keywords:
+  - invertebrates
+  - deadwood
+  provider: doi_content_search
+  retrieved_at: '2026-12-19T08:45:35Z'
+datasets:
+- source_id: maliau_inventory_2021
+  data_file: data/derived/animal/maliau_quantitative_inventory_2021/coleoptera_density.csv
+  data_file_original: data/primary/animal/maliau_quantitative_inventory_2021/NHM_Quantitative_Inventory.xlsx
+  preprocess_script: analysis/animal/maliau_quantitative_inventory_2021/preprocess_coleoptera_density.py
+  skip_rows: 0
+  variables:
+    density_m2_carnivorous_ground_invertebrate:
+      var_canonical: density_carnivorous_ground_invertebrate_L3
+      unit: "{count} m^-2"
+      description: Approximate density of carnivorous ground invertebrates
+    density_m2_detritivorous_ground_litter_fauna:
+      var_canonical: density_detritivorous_ground_litter_fauna_L3
+      unit: "{count} m^-2"
+      description: Approximate density of detritivorous ground litter fauna
+    density_m2_fungivorous_ground_invertebrate:
+      var_canonical: density_fungivorous_ground_invertebrate_L3
+      unit: "{count} m^-2"
+      description: Approximate density of fungivorous ground invertebrates
+    density_m2_herbivorous_ground_invertebrate:
+      var_canonical: density_herbivorous_ground_invertebrate_L3
+      unit: "{count} m^-2"
+      description: Approximate density of herbivorous ground invertebrates
+    density_m2_omnivorous_ground_invertebrate:
+      var_canonical: density_omnivorous_ground_invertebrate_L3
+      unit: "{count} m^-2"
+      description: Approximate density of provisional omnivorous ground invertebrates
+  dedup_key:
+  - location
+  - survey_start
+  - survey_end
+  coordinates:
+    from_file: data/derived/animal/maliau_quantitative_inventory_2021/locations.csv
+    match_data_column: location
+    match_location_column: location
+    latitude_column: latitude
+    longitude_column: longitude
+  temporal:
+    start_column: survey_start
+    end_column: survey_end
+    format: "%Y-%m-%d"
+    timezone: Asia/Kuching
+    precision: day
