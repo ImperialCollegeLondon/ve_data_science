@@ -1,16 +1,18 @@
 #| ---
-#| title: Tests for soil derived variables functions
+#| title: Tests for derived Virtual Ecosystem variables
 #|
 #| description: |
-#|     Unit tests for the get_derived_variables function and related
-#|     functions that calculate total soil carbon, nitrogen, and
-#|     phosphorus pools per volume, mass, and area bases. Tests verify
-#|     correct summing of constituent pools, unit conversions, and
-#|     stoichiometric calculations from microbial C to N and P pools.
+#|     Unit tests for get_derived_variables() and related functions. Tests
+#|     cover soil carbon, nitrogen, and phosphorus calculations and unit
+#|     conversions, stoichiometric calculations for microbial pools, and
+#|     animal functional-group density arrays by time step, cell ID, and
+#|     x-y grid position.
 #|
-#| virtual_ecosystem_module: Soil
+#| virtual_ecosystem_module: All
 #|
-#| author: Hao Ran Lai
+#| author:
+#|   - Hao Ran Lai
+#|   - Nicholas Wei Cheng Tan
 #|
 #| status: final
 #|
@@ -332,4 +334,91 @@ test_that("get_total_soil_p_per_mass converts volume to mass and get_total_soil_
   soil_layer_depth <- config$core$constants$microbial_simulation_depth
   expect_equal(result_volume_basis / bulk_density_VE, result_mass_basis)
   expect_equal(result_volume_basis * soil_layer_depth, result_area_basis)
+})
+
+test_that("build_fg_density_arrays zero-fills missing steps for landscape density", {
+  density_df <- data.frame(
+    functional_group = "termites",
+    time_index = c(0L, 2L),
+    population_density = c(5, 3)
+  )
+
+  result <- build_fg_density_arrays(
+    density_df,
+    density_scope = "landscape",
+    time_index = 0:3
+  )
+
+  expect_named(result, "density_termites_L5")
+  expect_equal(dim(result[[1]]), c(1L, 4L))
+  expect_equal(as.vector(result[[1]]), c(5, 0, 3, 0))
+  expect_named(dimnames(result[[1]]), c("spatial_scope", "time_index"))
+})
+
+test_that("build_fg_density_arrays builds time_index by cell_id arrays for cell scope", {
+  density_df <- data.frame(
+    functional_group = c("termites", "termites", "ants"),
+    time_index = c(0L, 1L, 1L),
+    cell_id = c(2L, 0L, 1L),
+    population_density = c(4, 6, 8)
+  )
+
+  result <- build_fg_density_arrays(
+    density_df,
+    density_scope = "cell",
+    time_index = 0:2,
+    cell_id = 0:2
+  )
+
+  expect_named(result, c("cell_density_ants_L5", "cell_density_termites_L5"))
+  termites <- result$cell_density_termites_L5
+  expect_named(dimnames(termites), c("time_index", "cell_id"))
+  expect_equal(dim(termites), c(3L, 3L))
+  expect_equal(termites["0", "2"], 4)
+  expect_equal(termites["1", "0"], 6)
+  expect_equal(sum(termites), 10)
+})
+
+test_that("build_fg_density_arrays warns about steps outside the simulation", {
+  density_df <- data.frame(
+    functional_group = "termites",
+    time_index = c(0L, 9L),
+    population_density = c(1, 2)
+  )
+
+  expect_warning(
+    result <- build_fg_density_arrays(
+      density_df,
+      density_scope = "landscape",
+      time_index = 0:1
+    ),
+    "not in the"
+  )
+  expect_equal(sum(result[[1]]), 1)
+})
+
+test_that("cell_density_to_xy_array places cells on the x/y grid", {
+  # 2 x 2 grid with VE ordering: x increases fastest, y decreases by row
+  x <- c(`0` = 100, `1` = 200, `2` = 100, `3` = 200)
+  y <- c(`0` = 400, `1` = 400, `2` = 300, `3` = 300)
+  cell_array <- array(
+    c(1, 2, 3, 4, 10, 20, 30, 40),
+    dim = c(2L, 4L),
+    dimnames = list(time_index = c("0", "1"), cell_id = c("0", "1", "2", "3"))
+  )
+
+  result <- cell_density_to_xy_array(
+    list(cell_density_termites_L5 = cell_array),
+    x = x,
+    y = y
+  )
+
+  expect_named(dimnames(result), c("x", "y", "time_index", "FG"))
+  expect_equal(dimnames(result)$FG, "termites")
+  expect_equal(dimnames(result)$y, c("300", "400"))
+  # cell 1 is at x = 200, y = 400
+  expect_equal(result["200", "400", "0", "termites"], cell_array["0", "1"])
+  # cell 2 is at x = 100, y = 300
+  expect_equal(result["100", "300", "1", "termites"], cell_array["1", "2"])
+  expect_equal(sum(result), sum(cell_array))
 })
